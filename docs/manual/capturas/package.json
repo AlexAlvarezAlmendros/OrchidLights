@@ -1,0 +1,10 @@
+{
+  "name": "orchidlights-manual-capturas",
+  "private": true,
+  "description": "Los guiones que sacan las capturas de docs/manual",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.65.0",
+    "sharp": "^0.35.0"
+  }
+}

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 330" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title>Del foco al botón: las cuatro etapas de un show</title>
+  <rect width="1100" height="330" rx="18" fill="#12131a"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#8b8ca3"/>
+    </marker>
+  </defs>
+  <g fill="#1c1e29" stroke="#34364a" stroke-width="1.5">
+    <rect x="30" y="60" width="230" height="170" rx="14"/>
+    <rect x="300" y="60" width="230" height="170" rx="14"/>
+    <rect x="570" y="60" width="230" height="170" rx="14"/>
+    <rect x="840" y="60" width="230" height="170" rx="14" stroke="#ff2d87"/>
+  </g>
+  <g fill="none" stroke="#8b8ca3" stroke-width="2" marker-end="url(#a)">
+    <path d="M262 145H296"/>
+    <path d="M532 145H566"/>
+    <path d="M802 145H836"/>
+  </g>
+  <g fill="#7c5cff">
+    <circle cx="62" cy="92" r="16"/>
+    <circle cx="332" cy="92" r="16"/>
+    <circle cx="602" cy="92" r="16"/>
+  </g>
+  <circle cx="872" cy="92" r="16" fill="#ff2d87"/>
+  <g fill="#fff" font-size="16" font-weight="700" text-anchor="middle">
+    <text x="62" y="98">1</text>
+    <text x="332" y="98">2</text>
+    <text x="602" y="98">3</text>
+    <text x="872" y="98">4</text>
+  </g>
+  <g fill="#f2f2f8" font-size="21" font-weight="700">
+    <text x="88" y="99">Patch</text>
+    <text x="358" y="99">Funciones</text>
+    <text x="628" y="99">Consola</text>
+    <text x="898" y="99">Directo</text>
+  </g>
+  <g fill="#b9bacd" font-size="15">
+    <text x="48" y="138">Qué focos hay, en qué</text>
+    <text x="48" y="160">dirección DMX y por</text>
+    <text x="48" y="182">dónde sale la señal.</text>
+    <text x="48" y="212" fill="#8f7bff">Montaje › Patch</text>
+
+    <text x="318" y="138">Lo que hacen: escenas,</text>
+    <text x="318" y="160">chasers, movimientos,</text>
+    <text x="318" y="182">matrices, shows.</text>
+    <text x="318" y="212" fill="#8f7bff">Montaje › Funciones</text>
+
+    <text x="588" y="138">Dónde se tocan:</text>
+    <text x="588" y="160">botones, faders, cue</text>
+    <text x="588" y="182">lists y pads.</text>
+    <text x="588" y="212" fill="#8f7bff">Consola › Editar</text>
+
+    <text x="858" y="138">La función: tocar,</text>
+    <text x="858" y="160">mirar la planta, y el</text>
+    <text x="858" y="182">piloto si quieres.</text>
+    <text x="858" y="212" fill="#ff7ab0">Directo › Consola</text>
+  </g>
+  <text x="550" y="34" fill="#f2f2f8" font-size="18" font-weight="700" text-anchor="middle">Un show se monta en este orden</text>
+  <rect x="30" y="258" width="1040" height="46" rx="12" fill="#191b25" stroke="#34364a"/>
+  <text x="550" y="287" fill="#b9bacd" font-size="15" text-anchor="middle">Nada se guarda solo: al terminar cada etapa, <tspan fill="#f2f2f8" font-weight="700">Guardar</tspan>. Y si algo sale mal, <tspan fill="#f2f2f8" font-weight="700">Ctrl+Z</tspan> deshace cualquier edición.</text>
+</svg>

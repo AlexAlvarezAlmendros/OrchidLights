@@ -22,6 +22,10 @@ que llevas en el bolsillo durante el pase.
 
 No es un mando a distancia de una aplicación de escritorio. **Es la aplicación.**
 
+> **¿Cómo se usa?** El [manual de uso](docs/manual/README.md) la recorre
+> funcionalidad por funcionalidad, con una captura de cada pantalla y un show de
+> demostración para seguirlo.
+
 ## Estado
 
 **Versión 0.2.0** — descargas en
