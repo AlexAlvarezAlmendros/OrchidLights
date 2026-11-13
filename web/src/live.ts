@@ -1,4 +1,4 @@
-import type { FunctionState } from './api'
+import type { AutoState, FunctionState, MusicClock } from './api'
 
 /**
  * The live feed.
@@ -40,7 +40,13 @@ export interface LiveHandlers {
   /** An external control moved. Carried live because binding a widget to one
    *  means watching for the next thing the operator touches. */
   onInput?: (universe: number, channel: number, value: number) => void
-  onBeat?: (bpm: number) => void
+  /** A beat of the engine, and where in the bar it falls. */
+  onBeat?: (bpm: number, beat: number, bar: number) => void
+  /** The autopilot's state and the music clock: on a change, and once a bar
+   *  while it is armed. */
+  onAuto?: (state: AutoState, clock: MusicClock) => void
+  /** The autopilot's rules or settings were edited -- by anyone. */
+  onAutoRules?: () => void
   onAccess?: () => void
   onVideo?: (event: VideoEvent) => void
   onFramePage?: (id: number, page: number) => void
@@ -149,7 +155,13 @@ export class Live {
           this.handlers.onInput?.(message.universe, message.channel, message.value)
           break
         case 'beat':
-          this.handlers.onBeat?.(message.bpm)
+          this.handlers.onBeat?.(message.bpm, Number(message.beat ?? 0), Number(message.bar ?? 0))
+          break
+        case 'auto':
+          this.handlers.onAuto?.(message.state, message.clock)
+          break
+        case 'autorules':
+          this.handlers.onAutoRules?.()
           break
         case 'access':
           this.handlers.onAccess?.()

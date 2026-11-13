@@ -14,6 +14,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   type AudioDevices,
+  type AutoRule,
+  type Autopilot,
   type FixtureDetail,
   type FixtureState,
   type FunctionBody,
@@ -23,6 +25,7 @@ import {
 } from './api'
 import { Icon } from './icons'
 import { Palettes } from './paletas'
+import { PilotRule, PilotTable } from './piloto'
 import { ShowTimeline } from './show'
 import { Slider } from './slider'
 import { Sheet, dialogo } from './ui'
@@ -59,6 +62,8 @@ export function Functions({
   running,
   shows,
   revision,
+  pilot,
+  onPilotChanged,
   onToggle,
   onTransport,
   onChanged,
@@ -66,6 +71,9 @@ export function Functions({
 }: {
   /** A function was removed: the shell offers the way back. */
   onDeleted?: (what: string) => void
+  /** The autopilot's rules, or null on a daemon that has none. */
+  pilot?: Autopilot | null
+  onPilotChanged?: () => void
   functions: FunctionState[]
   fixtures: FixtureState[]
   running: Set<number>
@@ -84,6 +92,7 @@ export function Functions({
   /* Making a function is a moment, not a fixture of the screen: most visits
      here are to find one and run or edit it, so the form waits in a sheet. */
   const [creating, setCreating] = useState(false)
+  const [piloting, setPiloting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
@@ -164,10 +173,28 @@ export function Functions({
           >
             Selección
           </button>
+          {pilot && (
+            <button
+              type="button"
+              title="Qué funciones puede elegir el piloto automático, y cuándo"
+              onClick={() => setPiloting(true)}
+            >
+              Piloto{pilot.rules.length > 0 ? ` (${pilot.rules.length})` : ''}
+            </button>
+          )}
           <button type="button" className="primary" onClick={() => setCreating(true)}>
             <Icon name="plus" size={18} /> Nueva función
           </button>
         </div>
+
+        {piloting && pilot && (
+          <PilotTable
+            pilot={pilot}
+            functions={functions}
+            onChanged={() => onPilotChanged?.()}
+            onClose={() => setPiloting(false)}
+          />
+        )}
 
         {selecting && (
           <div className="fields batch-bar">
@@ -417,6 +444,9 @@ export function Functions({
             elapsed={shows[current.id]?.elapsed}
             paused={shows[current.id]?.paused === true}
             running={running.has(current.id)}
+            pilotRule={pilot?.rules.find((rule) => rule.function === current.id)}
+            hasPilot={pilot !== null && pilot !== undefined}
+            onPilotChanged={() => onPilotChanged?.()}
             onRun={run}
             onTransport={onTransport}
             onClose={() => setSelected(null)}
@@ -436,12 +466,18 @@ function FunctionEditor({
   elapsed,
   paused,
   running,
+  pilotRule,
+  hasPilot,
+  onPilotChanged,
   onRun,
   onTransport,
   onClose,
   onDeleted,
 }: {
   onDeleted?: (what: string) => void
+  pilotRule: AutoRule | undefined
+  hasPilot: boolean
+  onPilotChanged: () => void
   fn: FunctionState
   functions: FunctionState[]
   fixtures: FixtureState[]
@@ -573,6 +609,20 @@ function FunctionEditor({
       </div>
 
       <Organization fn={fn} onApply={apply} />
+
+      {/* A show is the whole evening on a timeline, and a script or a sound
+          is not a look: none of them is something to rotate through. */}
+      {hasPilot && !['Show', 'Script', 'Audio', 'Video'].includes(fn.type) && (
+        <PilotRule
+          fn={fn}
+          rule={pilotRule}
+          onRun={(action) =>
+            onRun(action)
+              .then(onPilotChanged)
+              .catch(() => undefined)
+          }
+        />
+      )}
 
       {body?.type === 'Scene' && (
         <>

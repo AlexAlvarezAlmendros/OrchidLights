@@ -7,7 +7,7 @@ import type { OrchidClient } from '@orchid/mcp/client'
 import { describe, expect, it } from 'vitest'
 import { outline } from './indice'
 
-function cliente(vc: unknown = null): OrchidClient {
+function cliente(vc: unknown = null, auto: unknown = null): OrchidClient {
   return {
     project: async () => ({
       path: '/x/boda.qxw',
@@ -61,9 +61,10 @@ function cliente(vc: unknown = null): OrchidClient {
       ],
     }),
     fixtureGroups: async () => [{ id: 0, name: 'Washes', fixtures: [0] }],
-    get: async () => {
-      if (vc === null) throw new Error('404')
-      return vc
+    get: async (path: string) => {
+      const answer = path === '/auto' ? auto : vc
+      if (answer === null) throw new Error('404')
+      return answer
     },
   } as unknown as OrchidClient
 }
@@ -87,6 +88,30 @@ describe('outline', () => {
     expect(text).toContain('- Looks: BOSQUE [Collection, CORRIENDO]')
     expect(text).toContain('- Paletas: Paleta AZUL [Scene]')
     expect(text).toContain('Consola:\n- (vacía)')
+  })
+
+  it('marks what the autopilot may choose, and only that', async () => {
+    const text = await outline(
+      cliente(null, {
+        rules: [
+          { function: 10, role: 'look', energy: ['high'] },
+          { function: 11, role: 'color', energy: ['low', 'mid', 'high'] },
+        ],
+        state: { armed: true },
+      }),
+    )
+
+    // The energy is said when it narrows the rule; all three is the default.
+    expect(text).toContain('- Looks: BOSQUE [Collection, piloto: look high, CORRIENDO]')
+    expect(text).toContain('- Paletas: Paleta AZUL [Scene, piloto: color]')
+    expect(text).toContain('Piloto automático: 2 funciones con regla · ARMADO')
+  })
+
+  it('says nothing about the autopilot on a desk that has no rules', async () => {
+    expect(await outline(cliente())).not.toContain('Piloto')
+    expect(await outline(cliente(null, { rules: [], state: { armed: false } }))).not.toContain(
+      'Piloto',
+    )
   })
 
   it('draws the console as a tree, naming functions and leaving out what is default', async () => {

@@ -85,6 +85,8 @@ function allHandlers() {
     onShow: vi.fn(),
     onInput: vi.fn(),
     onBeat: vi.fn(),
+    onAuto: vi.fn(),
+    onAutoRules: vi.fn(),
     onAccess: vi.fn(),
     onVideo: vi.fn(),
     onFramePage: vi.fn(),
@@ -260,7 +262,29 @@ describe('incoming messages', () => {
     const { handlers, socket } = openLive()
 
     json(socket, { type: 'beat', bpm: 120 })
-    expect(handlers.onBeat).toHaveBeenCalledWith(120)
+    // A daemon from before the music clock sends no position: zero, which is
+    // what the dock reads as "ask the autopilot instead".
+    expect(handlers.onBeat).toHaveBeenCalledWith(120, 0, 0)
+  })
+
+  it('delivers a beat with where it falls in the bar and the phrase', () => {
+    const { handlers, socket } = openLive()
+
+    json(socket, { type: 'beat', bpm: 128, beat: 3, bar: 6 })
+    expect(handlers.onBeat).toHaveBeenCalledWith(128, 3, 6)
+  })
+
+  it("tells the autopilot's state apart from an edit to its rules", () => {
+    const { handlers, socket } = openLive()
+
+    // State and clock travel whole, once a bar: nothing to re-read.
+    json(socket, { type: 'auto', state: { armed: true }, clock: { bpm: 128 } })
+    expect(handlers.onAuto).toHaveBeenCalledWith({ armed: true }, { bpm: 128 })
+    expect(handlers.onAutoRules).not.toHaveBeenCalled()
+
+    // The rules are a document: the message only says "look again".
+    json(socket, { type: 'autorules' })
+    expect(handlers.onAutoRules).toHaveBeenCalledTimes(1)
   })
 
   it('signals an access change with no payload', () => {
@@ -441,7 +465,7 @@ describe('incoming messages', () => {
     expect(socket.reported).toEqual([])
 
     json(socket, { type: 'beat', bpm: 120 })
-    expect(handlers.onBeat).toHaveBeenCalledWith(120)
+    expect(handlers.onBeat).toHaveBeenCalledWith(120, 0, 0)
   })
 
   it('copes when the app registered only the required handlers', () => {
@@ -468,7 +492,7 @@ describe('incoming messages', () => {
     socket.message('{"type": "beat", "bpm":')
     json(socket, { type: 'beat', bpm: 121 })
 
-    expect(handlers.onBeat).toHaveBeenCalledWith(121)
+    expect(handlers.onBeat).toHaveBeenCalledWith(121, 0, 0)
     expect(connectionStates(handlers)).toEqual(['connecting', 'open'])
   })
 })

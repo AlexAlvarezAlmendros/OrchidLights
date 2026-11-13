@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Suspense, lazy } from 'react'
 import {
+  type Autopilot,
   type FixtureState,
   type FunctionState,
   type ProjectState,
@@ -32,6 +33,7 @@ import { MatrixWidget } from './matrix'
 import { Mesa } from './mesa'
 import { Montaje } from './montaje'
 import { Nav } from './nav'
+import { PilotDock } from './piloto'
 import { Plan } from './plan'
 import { type MenuExtra, ProjectMenu } from './proyecto'
 import { splitHeading, toSections } from './sections'
@@ -125,6 +127,17 @@ export function App() {
      the show had stopped. */
   const [shows, setShows] = useState<Record<number, { elapsed: number; paused: boolean }>>({})
   const [beatTick, setBeatTick] = useState(0)
+  /* The autopilot: its rules and settings (a document, re-read when somebody
+     edits it), and its state and the music clock (pushed by the feed). Null
+     against a daemon that has none, and then nothing about it is drawn. */
+  const [pilot, setPilot] = useState<Autopilot | null>(null)
+  const [beatAt, setBeatAt] = useState({ beat: 0, bar: 0 })
+  const reloadPilot = useCallback(() => {
+    api
+      .auto()
+      .then(setPilot)
+      .catch(() => setPilot(null))
+  }, [])
   const [remoteRev, setRemoteRev] = useState(0)
   /* The latest frame of each universe, kept only while the plan is open.
      Sixty frames a second through React state would re-render the whole app;
@@ -331,7 +344,13 @@ export function App() {
       onFramePage: (id, page) => setSharedPages((current) => ({ ...current, [id]: page })),
       onUniverse: (universe, channels) =>
         setFrames((current) => ({ ...current, [universe]: channels })),
-      onBeat: () => setBeatTick((tick) => tick + 1),
+      onBeat: (_bpm, beat, bar) => {
+        setBeatTick((tick) => tick + 1)
+        setBeatAt({ beat, bar })
+      },
+      onAuto: (state, clock) =>
+        setPilot((current) => (current === null ? current : { ...current, state, clock })),
+      onAutoRules: reloadPilot,
       onAccess: () => {
         api
           .access()
@@ -387,6 +406,9 @@ export function App() {
             .layout()
             .then((l) => setLayout(storedRows(l)))
             .catch(() => undefined)
+          /* Another project, another set of rules -- and the function ids
+             they hang from now name other things. */
+          reloadPilot()
         }
         /* The patch screen holds its own state; this is what tells it to look
            again.
@@ -410,6 +432,8 @@ export function App() {
     })
     live.current = feed
     feed.connect(getToken() ?? undefined)
+
+    reloadPilot()
 
     api
       .project()
@@ -478,7 +502,7 @@ export function App() {
     function setErrorMessage(e: unknown) {
       setError(e instanceof Error ? e.message : String(e))
     }
-  }, [])
+  }, [reloadPilot])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -1335,6 +1359,15 @@ export function App() {
 
             <div className="tb-group tb-transport">
               <BpmDock beatTick={beatTick} />
+              <PilotDock
+                pilot={pilot}
+                beat={beatAt}
+                functions={functions}
+                onPilot={(patch) =>
+                  setPilot((current) => (current === null ? current : { ...current, ...patch }))
+                }
+                onError={setToast}
+              />
               <StopAll running={running.size} onError={setToast} />
             </div>
           </div>
@@ -1651,6 +1684,8 @@ export function App() {
               shows={shows}
               running={running}
               revision={revision}
+              pilot={pilot}
+              onPilotChanged={reloadPilot}
               onToggle={toggle}
               onTransport={transport}
               onChanged={reloadFunctions}

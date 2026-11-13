@@ -4890,6 +4890,329 @@ button.linkish.left {
   gap: 0.35rem;
 }
 
+/* ---- The autopilot -------------------------------------------------------- */
+
+/* AUTO and its chevron, a pair like the panic button's: the lever a hand
+   reaches for, and the rest behind it. */
+.pilot-dock {
+  position: relative;
+  display: flex;
+}
+
+.pilot-arm {
+  min-height: 38px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Armed is a state of the whole desk, so it wears the colour that means
+   "armed" everywhere and is readable from across a booth. */
+.pilot-arm[aria-pressed="true"] {
+  color: #1a1206;
+  background: var(--armed);
+  border-color: var(--armed);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--armed) 55%, transparent);
+}
+
+/* Armed and waiting for music: still armed, visibly not doing anything. */
+.pilot-arm[data-parked="true"] {
+  color: var(--armed);
+  background: color-mix(in srgb, var(--armed) 16%, transparent);
+  box-shadow: none;
+}
+
+[data-theme="blackout"] .pilot-arm[aria-pressed="true"] {
+  color: #000;
+  box-shadow: none;
+}
+
+.pilot-more {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: none;
+  padding: 0 0.45rem;
+  min-width: 0;
+}
+
+.pilot-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 40;
+  width: min(92vw, 22rem);
+  max-height: min(80vh, 40rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* The bar keeps its own labels on one line; a panel hanging from it is
+     prose and has to wrap. */
+  white-space: normal;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface-raised);
+  box-shadow: var(--lift);
+}
+
+.pilot-panel .hint {
+  margin: 0;
+}
+
+.pilot-music {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.pilot-music .segmented {
+  align-self: stretch;
+}
+
+.pilot-music .segmented button {
+  flex: 1 1 0;
+}
+
+.pilot-count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.pilot-count strong {
+  font-size: var(--font-title-2);
+  line-height: 1;
+}
+
+.pilot-count .hint:last-child {
+  margin-left: auto;
+}
+
+/* One dot per beat of the bar, the one sounding lit: counting along at a
+   glance is what tells "it will change on the next one" from "it is stuck". */
+.pilot-beats {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-self: center;
+}
+
+.pilot-beats span {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--fill-1);
+}
+
+.pilot-beats span[data-on="true"] {
+  background: var(--armed);
+}
+
+.pilot-beats span:first-child[data-on="true"] {
+  background: var(--live);
+}
+
+.pilot-energy {
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--fill-2);
+  overflow: hidden;
+}
+
+.pilot-energy span {
+  display: block;
+  height: 100%;
+  background: var(--live);
+  transition: width 400ms linear;
+}
+
+.pilot-layers {
+  background: var(--bg-elevated-1);
+}
+
+.pilot-layer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0.25rem 0.4rem;
+}
+
+.pilot-layer-toggle {
+  min-width: 5.4rem;
+  min-height: 38px;
+  justify-content: center;
+}
+
+.pilot-layer-toggle[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.pilot-layer-toggle[aria-pressed="false"] {
+  color: var(--label-3);
+}
+
+.pilot-layer-now {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.pilot-playing {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pilot-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.pilot-actions button {
+  min-height: 44px;
+  justify-content: center;
+}
+
+/* The rule, inside a function's editor. */
+.pilot-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--separator);
+}
+
+.pilot-rule .segmented {
+  align-self: flex-start;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.pilot-energy-pick {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pilot-energy-pick legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-size: var(--font-footnote, 0.8125rem);
+  color: var(--label-2);
+}
+
+.pilot-energy-pick button[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Every rule at once. */
+.pilot-sheet .sheet-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 1.25rem);
+}
+
+.pilot-layer-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pilot-layer-setting {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.pilot-layer-setting > button {
+  min-width: 6rem;
+  justify-content: center;
+}
+
+.pilot-layer-setting > button[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.pilot-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.pilot-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-subhead, 0.9375rem);
+}
+
+.pilot-table th,
+.pilot-table td {
+  padding: 0.35rem 0.4rem;
+  text-align: center;
+  border-top: 1px solid var(--separator);
+}
+
+.pilot-table thead th {
+  border-top: none;
+  font-weight: 600;
+  color: var(--label-2);
+  font-size: var(--font-footnote, 0.8125rem);
+}
+
+.pilot-table th[scope="row"],
+.pilot-table thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+/* What has no rule recedes: the table reads as the list of what the
+   autopilot has, with the rest waiting behind it. */
+.pilot-table tr[data-ruled="false"] th[scope="row"] {
+  color: var(--label-3);
+}
+
+.pilot-table input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.pilot-table select {
+  max-width: 11rem;
+}
+
+@media (max-width: 640px) {
+  /* The phone's bar has no room for a panel hanging off its right edge. */
+  .pilot-panel {
+    position: fixed;
+    top: auto;
+    right: 0.5rem;
+    left: 0.5rem;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    width: auto;
+  }
+
+  .pilot-table .hint {
+    display: none;
+  }
+}
+
 /* ---- Kiosk: the console and nothing else --------------------------------- */
 
 body[data-kiosk="1"] .rail,
