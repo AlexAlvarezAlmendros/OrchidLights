@@ -19,7 +19,15 @@
  * pide explícitamente lo contrario.
  */
 
-import type { Fixture, FixtureGroup, FunctionSummary, OrchidClient, Universe } from '../client.js'
+import type {
+  Autopilot,
+  Fixture,
+  FixtureGroup,
+  FunctionSummary,
+  OrchidClient,
+  Universe,
+} from '../client.js'
+import { checkAuto, planAuto } from './auto.js'
 import { ChannelNames } from './channels.js'
 import { Resolver } from './resolver.js'
 import { type FunctionSpec, SPEC_VERSION, type ShowSpec, type WidgetSpec } from './types.js'
@@ -89,16 +97,23 @@ interface Current {
   bodies: Map<number, Record<string, unknown>>
   channels: ChannelNames
   startupFunction: number
+  /** El piloto automático; `undefined` si el daemon es anterior a él. */
+  auto: Autopilot | undefined
 }
 
 async function read(client: OrchidClient, spec: ShowSpec): Promise<Current> {
-  const [fixtures, functions, universes, groups, plan, project] = await Promise.all([
+  const [fixtures, functions, universes, groups, plan, project, auto] = await Promise.all([
     client.fixtures(),
     client.functions(),
     client.universes(),
     client.fixtureGroups(),
     client.plan(),
     client.project(),
+    // Un daemon anterior al piloto contesta 404, y eso solo es un problema si
+    // el documento lleva reglas: se decide en checkAuto, no aquí.
+    client
+      .auto()
+      .catch(() => undefined),
   ])
 
   // Los cuerpos solo de las funciones que el documento describe: leer los de un
@@ -141,6 +156,7 @@ async function read(client: OrchidClient, spec: ShowSpec): Promise<Current> {
     bodies,
     channels: await ChannelNames.of(client, touched),
     startupFunction: project.startupFunction,
+    auto,
   }
 }
 
@@ -233,6 +249,17 @@ export async function planApply(
   problems.push(...(await checkPatchable(client, spec)))
   problems.push(...(await checkProfiles(client, spec, current)))
   problems.push(...checkTypes(spec, current))
+  problems.push(
+    ...checkAuto(
+      spec,
+      current.auto,
+      // Los nombres que habrá después de aplicar, como en checkReferences.
+      new Set([
+        ...current.functions.map((f) => f.name),
+        ...(spec.functions ?? []).map((f) => f.name),
+      ]),
+    ),
+  )
 
   if (problems.length > 0) return { actions: [], problems }
 
@@ -241,6 +268,9 @@ export async function planApply(
   planFixtures(client, spec, current, actions, options)
   planGroups(client, spec, current, actions, options)
   planFunctions(client, spec, current, actions, options)
+  // Después de las funciones: una regla es de una función, y la función
+  // tiene que existir para que su nombre tenga un id.
+  planAuto(client, spec, current.auto, current.functions, actions, options.prune === true)
   planStartup(client, spec, current, actions)
 
   if (spec.console) actions.push(...(await planConsole(client, spec.console.widgets ?? [])))

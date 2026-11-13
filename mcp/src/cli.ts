@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 import { OrchidClient, OrchidError } from './client.js'
 import { deskOptions } from './config.js'
+import { describePilot } from './pilot.js'
 import { SpecError, applySpec } from './spec/apply.js'
 import { exportSpec } from './spec/export.js'
 import type { ShowSpec } from './spec/types.js'
@@ -28,6 +29,15 @@ const USAGE = `orchidctl — la mesa OrchidLights desde una shell
   orchidctl run <nombre>              arrancar una función
   orchidctl stop [nombre]             pararla; sin nombre, para todo
   orchidctl blackout [on|off]         a oscuras, y de vuelta
+  orchidctl auto                      el piloto automático: armado, capas y música
+  orchidctl auto on | off             armarlo y desarmarlo
+  orchidctl auto next [capa]          que cambie en el siguiente compás
+  orchidctl auto downbeat             «el uno es aquí»
+  orchidctl auto energy <low|mid|high|auto>
+                                      fijar la energía a mano, o devolverla a la medida
+  orchidctl auto layer <capa> <on|off>
+                                      encender o apagar una capa esta noche
+  orchidctl auto suggest              qué rol propondría para cada función sin regla
   orchidctl library <busqueda>        buscar en los 1.735 perfiles
   orchidctl library <fabricante> <modelo>    sus modos y sus canales
   orchidctl save                      escribir el proyecto al disco
@@ -436,6 +446,96 @@ async function main(): Promise<number> {
         `revocado «${target.name}»${result.closed > 0 ? `, ${result.closed} conexión cerrada` : ''}`,
       )
       return 0
+    }
+
+    case 'auto': {
+      const [verb, ...words] = rest
+      const show = async () => {
+        const [auto, functions] = await Promise.all([client.auto(), client.functions()])
+        out(
+          flags,
+          () => console.log(describePilot(auto, new Map(functions.map((f) => [f.id, f.name])))),
+          auto,
+        )
+      }
+
+      switch (verb) {
+        case undefined:
+          await show()
+          return 0
+
+        case 'on':
+        case 'off':
+          await client.put('/auto/state', { armed: verb === 'on' })
+          await show()
+          return 0
+
+        case 'next': {
+          const body = words[0] === undefined ? {} : { layer: words[0] }
+          await client.post('/auto/next', body)
+          console.log(
+            words[0] === undefined
+              ? 'cambian en el siguiente compás'
+              : `${words[0]} cambia en el siguiente compás`,
+          )
+          return 0
+        }
+
+        case 'downbeat':
+          await client.post('/auto/downbeat')
+          console.log('el uno, aquí')
+          return 0
+
+        case 'energy': {
+          const level = words[0]
+          if (level === undefined || !['low', 'mid', 'high', 'auto'].includes(level)) {
+            console.error('orchidctl auto energy <low|mid|high|auto>')
+            return 1
+          }
+          await client.put('/auto/state', { energy: level === 'auto' ? null : level })
+          await show()
+          return 0
+        }
+
+        case 'layer': {
+          const [layer, wanted] = words
+          if (layer === undefined || (wanted !== 'on' && wanted !== 'off')) {
+            console.error('orchidctl auto layer <look|color|position|accent|tempo> <on|off>')
+            return 1
+          }
+          await client.put('/auto/state', { layers: { [layer]: wanted === 'on' } })
+          await show()
+          return 0
+        }
+
+        case 'suggest': {
+          const { suggestions } = await client.get<{
+            suggestions: { function: number; name: string; type: string; role: string }[]
+          }>('/auto/suggest')
+          out(
+            flags,
+            () => {
+              if (suggestions.length === 0) {
+                console.log('todas las funciones tienen ya su regla')
+                return
+              }
+              for (const one of suggestions) {
+                console.log(`${one.role.padEnd(9)} ${one.name}  (${one.type})`)
+              }
+              console.log(
+                '\nEs una propuesta: no se ha escrito nada. Las reglas van en `auto:` de cada función del documento.',
+              )
+            },
+            suggestions,
+          )
+          return 0
+        }
+
+        default:
+          console.error(`no conozco "auto ${verb}".\n`)
+          console.error(USAGE)
+          return 1
+      }
     }
 
     default:

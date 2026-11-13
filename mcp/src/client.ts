@@ -103,6 +103,44 @@ export interface FixtureGroup {
   cells?: { x: number; y: number; fixture: number; head: number }[]
 }
 
+/** Una regla del piloto como la da el daemon: completa, sin valores por omitir. */
+export interface AutoRule {
+  function: number
+  role: 'look' | 'color' | 'position' | 'accent'
+  energy: ('low' | 'mid' | 'high')[]
+  enter: 'bar' | 'phrase' | 'section' | 'drop' | 'break'
+  hold: { min: number; max: number }
+  weight: number
+  speed: number
+}
+
+export interface AutoLayer {
+  enabled: boolean
+  order?: 'random' | 'sequence'
+}
+
+export interface AutoSettings {
+  beatsPerBar: number
+  barsPerPhrase: number
+  manualHold: number
+  layers: Record<'look' | 'color' | 'position' | 'accent' | 'tempo', AutoLayer>
+  silence: { after: number; function: number | null }
+}
+
+export interface Autopilot {
+  settings: AutoSettings
+  rules: AutoRule[]
+  state: {
+    armed: boolean
+    parked: boolean
+    layers: Record<
+      string,
+      { enabled: boolean; current?: number | null; bars?: number; held: number }
+    >
+  }
+  clock: Record<string, unknown>
+}
+
 export interface DmxSnapshot {
   universe: number
   blackout: boolean
@@ -257,6 +295,11 @@ export class OrchidClient {
       inputPlugins: { name: string; lines: string[] }[]
       inputProfiles: string[]
     }>('/io')
+  }
+
+  /** El piloto automático entero: ajustes, reglas, estado y reloj. */
+  auto() {
+    return this.get<Autopilot>('/auto')
   }
 
   dmx(universe: number) {

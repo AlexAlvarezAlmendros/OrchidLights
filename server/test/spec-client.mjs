@@ -31,9 +31,55 @@ function check(what, ok, detail = '') {
   if (!ok) failures++
 }
 
+/* ---- el piloto automático, puesto en el origen ------------------------- */
+
+/* Las reglas cuelgan del id de la función en el daemon y de su nombre en el
+   documento. Se marcan aquí unas cuantas, con valores que NO son los de
+   fábrica, para que si algo se pierde por el camino se note: una regla que
+   vuelve con sus valores por defecto ha dado la vuelta y no ha llevado nada. */
+const marked = (await source.functions()).slice(0, 4)
+await source.put(`/auto/rules/${marked[0].id}`, {
+  role: 'look',
+  energy: ['high'],
+  enter: 'section',
+  hold: { min: 4, max: 0 },
+  weight: 3,
+  speed: 2,
+})
+await source.put(`/auto/rules/${marked[1].id}`, { role: 'color', enter: 'bar' })
+await source.put(`/auto/rules/${marked[2].id}`, { role: 'accent' })
+await source.put('/auto/settings', {
+  barsPerPhrase: 16,
+  manualHold: 8,
+  layers: { look: { order: 'sequence' }, accent: { enabled: true } },
+  silence: { after: 10, function: marked[3].id },
+})
+
+/** Las reglas y los ajustes de una mesa, dichos por nombre de función. */
+async function pilotOf(client) {
+  const [auto, functions] = await Promise.all([client.auto(), client.functions()])
+  const name = new Map(functions.map((fn) => [fn.id, fn.name]))
+  const rules = auto.rules
+    .map(({ function: id, ...rule }) => ({ name: name.get(id), ...rule }))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+  const settings = structuredClone(auto.settings)
+  settings.silence.function =
+    settings.silence.function === null ? null : name.get(settings.silence.function)
+  return { rules, settings }
+}
+
+const sourcePilot = await pilotOf(source)
+
 /* ---- ensayar no cambia nada ------------------------------------------- */
 
 const spec = await exportSpec(source, { console: false })
+check(
+  'las reglas del piloto salen en su función, y los ajustes arriba',
+  spec.functions.filter((fn) => fn.auto !== undefined).length === 3 &&
+    spec.autopilot?.barsPerPhrase === 16 &&
+    spec.autopilot?.silence?.function === marked[3].name,
+  `${spec.functions.filter((fn) => fn.auto !== undefined).length} reglas, silencio en «${spec.autopilot?.silence?.function}»`,
+)
 check(
   'el origen se exporta entero',
   spec.fixtures.length > 0 && spec.functions.length > 0,
@@ -160,6 +206,20 @@ check(
     : `distintos: ${brokenChasers.slice(0, 3).map((fn) => fn.name).join(', ')}`,
 )
 
+/* El piloto, con las mismas reglas en las mismas funciones. Por nombre: los
+   ids de un lado y del otro no tienen por qué coincidir, y aquí no coinciden. */
+const targetPilot = await pilotOf(target)
+check(
+  'las reglas del piloto llegan enteras, cada una a su función',
+  JSON.stringify(targetPilot.rules) === JSON.stringify(sourcePilot.rules),
+  targetPilot.rules.map((rule) => `${rule.name}: ${rule.role}`).join(', '),
+)
+check(
+  'y los ajustes también, con la función del silencio por su nombre',
+  JSON.stringify(targetPilot.settings) === JSON.stringify(sourcePilot.settings),
+  `frase de ${targetPilot.settings.barsPerPhrase}, silencio en «${targetPilot.settings.silence.function}»`,
+)
+
 /* ---- y se deshace entero, de una vez --------------------------------- */
 
 /* El documento son cientos de llamadas, más de las 200 que guarda el anillo.
@@ -186,6 +246,12 @@ check(
   undone.fixtures.length === 0 && undone.functions.length === 0,
   `${undone.fixtures.length} fixtures, ${undone.functions.length} funciones`,
 )
+const emptied = await target.auto()
+check(
+  'piloto incluido: ni una regla, y los ajustes de fábrica',
+  emptied.rules.length === 0 && emptied.settings.barsPerPhrase === 8 && undone.autopilot === undefined,
+  `${emptied.rules.length} reglas, frase de ${emptied.settings.barsPerPhrase}`,
+)
 
 await target.post('/redo', {})
 const redone = await exportSpec(target, { console: false })
@@ -196,6 +262,12 @@ check(
     && redone.functions.length === spec.functions.length
     && scenes.every((fn) => shape(fn) === shape(redoneScenes.get(fn.name))),
   `${redone.fixtures.length} fixtures, ${redone.functions.length} funciones`,
+)
+const restored = await pilotOf(target)
+check(
+  'y el piloto con él',
+  JSON.stringify(restored) === JSON.stringify(sourcePilot),
+  `${restored.rules.length} reglas`,
 )
 
 console.log(failures === 0 ? '\nPASS' : `\nFAIL: ${failures}`)

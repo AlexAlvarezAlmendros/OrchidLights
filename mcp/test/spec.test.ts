@@ -11,6 +11,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { OrchidClient } from '../src/client.js'
 import { SpecError, planApply } from '../src/spec/apply.js'
+import { completeRule, exportAutopilot, exportRule } from '../src/spec/auto.js'
 import { ChannelNames } from '../src/spec/channels.js'
 import type { ShowSpec } from '../src/spec/types.js'
 
@@ -365,6 +366,164 @@ describe('las diferencias fantasma no llegan al plan', () => {
       functions: [{ name: 'Ch', type: 'Chaser', steps: [{ function: 'B' }, { function: 'A' }] }],
     })
     expect(actions.map((a) => a.detail)).toContain('2 pasos')
+  })
+})
+
+/** Una mesa con piloto: la escena «Azul» marcada como look, ajustes de fábrica. */
+const pilot = {
+  settings: {
+    beatsPerBar: 4,
+    barsPerPhrase: 8,
+    manualHold: 16,
+    layers: {
+      look: { enabled: true, order: 'random' },
+      color: { enabled: true, order: 'sequence' },
+      position: { enabled: true, order: 'random' },
+      accent: { enabled: false },
+      tempo: { enabled: true },
+    },
+    silence: { after: 0, function: null },
+  },
+  rules: [
+    {
+      function: 3,
+      role: 'look',
+      energy: ['low', 'mid', 'high'],
+      enter: 'phrase',
+      hold: { min: 8, max: 32 },
+      weight: 1,
+      speed: 1,
+    },
+  ],
+  state: { armed: false, parked: false, layers: {} },
+  clock: {},
+}
+
+describe('el piloto automático en el documento', () => {
+  it('una regla es tan corta como su rol, y lo que falta es lo que pondría el daemon', () => {
+    expect(completeRule({ role: 'look' })).toEqual({
+      role: 'look',
+      energy: ['low', 'mid', 'high'],
+      enter: 'phrase',
+      hold: { min: 8, max: 32 },
+      weight: 1,
+      speed: 1,
+    })
+    // Un acento es otra cosa: entra en el drop y dura un compás.
+    expect(completeRule({ role: 'accent' })).toMatchObject({
+      enter: 'drop',
+      hold: { min: 1, max: 0 },
+    })
+    // La energía, en el orden del daemon y no en el que se escribió.
+    expect(completeRule({ role: 'look', energy: ['high', 'low'] }).energy).toEqual(['low', 'high'])
+  })
+
+  it('se exporta sin lo que ya es el valor por defecto', () => {
+    expect(exportRule(pilot.rules[0] as never)).toEqual({ role: 'look' })
+    expect(
+      exportRule({ ...pilot.rules[0], energy: ['high'], enter: 'drop', weight: 3 } as never),
+    ).toEqual({ role: 'look', energy: ['high'], enter: 'drop', weight: 3 })
+  })
+
+  it('un show sin reglas y con los ajustes de fábrica no exporta piloto', () => {
+    expect(exportAutopilot({ ...pilot, rules: [] } as never, new Map())).toBeUndefined()
+    expect(exportAutopilot(pilot as never, new Map())).toMatchObject({ barsPerPhrase: 8 })
+  })
+
+  it('una regla que ya es la que hay no propone nada, escrita corta o entera', async () => {
+    for (const auto of [
+      { role: 'look' } as const,
+      { role: 'look', energy: ['high', 'mid', 'low'], enter: 'phrase', hold: { min: 8 } } as const,
+    ]) {
+      const { actions, problems } = await planApply(desk({ '/auto': pilot }), {
+        ...base,
+        functions: [{ name: 'Azul', type: 'Scene', auto: { ...auto, energy: undefined } as never }],
+        autopilot: { barsPerPhrase: 8, layers: { color: { order: 'sequence' } } },
+      })
+      expect(problems).toEqual([])
+      expect(actions.map((a) => `${a.section}:${a.kind}:${a.name}`)).toEqual([])
+    }
+  })
+
+  it('una regla distinta es un update, y dice cuál', async () => {
+    const { actions } = await planApply(desk({ '/auto': pilot }), {
+      ...base,
+      functions: [{ name: 'Azul', type: 'Scene', auto: { role: 'look', energy: ['high'] } }],
+    })
+    expect(actions).toHaveLength(1)
+    expect(actions[0]).toMatchObject({ section: 'autopilot', kind: 'update', name: 'Azul' })
+    expect(actions[0]?.detail).toContain('high')
+  })
+
+  it('una función sin `auto` conserva su regla; con `auto: null` la pierde', async () => {
+    const kept = await planApply(desk({ '/auto': pilot }), {
+      ...base,
+      functions: [{ name: 'Azul', type: 'Scene' }],
+    })
+    expect(kept.actions).toEqual([])
+
+    const dropped = await planApply(desk({ '/auto': pilot }), {
+      ...base,
+      functions: [{ name: 'Azul', type: 'Scene', auto: null }],
+    })
+    expect(dropped.actions.map((a) => `${a.section}:${a.kind}:${a.name}`)).toEqual([
+      'autopilot:delete:Azul',
+    ])
+
+    // Con prune, mencionar la función sin su regla es decir que no la tiene.
+    const pruned = await planApply(
+      desk({ '/auto': pilot }),
+      { ...base, functions: [{ name: 'Azul', type: 'Scene' }] },
+      { prune: true },
+    )
+    expect(pruned.actions.map((a) => `${a.section}:${a.kind}:${a.name}`)).toEqual([
+      'autopilot:delete:Azul',
+    ])
+  })
+
+  it('los ajustes solo proponen lo que cambia', async () => {
+    const { actions } = await planApply(desk({ '/auto': pilot }), {
+      ...base,
+      autopilot: { beatsPerBar: 4, barsPerPhrase: 16, layers: { accent: { enabled: true } } },
+    })
+    expect(actions).toHaveLength(1)
+    expect(actions[0]?.detail).toBe('barsPerPhrase → 16, accent encendida')
+  })
+
+  it('una regla mal escrita rechaza el documento entero, diciendo qué vale', async () => {
+    const { problems, actions } = await planApply(desk({ '/auto': pilot }), {
+      ...base,
+      functions: [
+        { name: 'Azul', type: 'Scene', auto: { role: 'lok' as never } },
+        { name: 'Otra', type: 'Scene', auto: { role: 'look', hold: { min: 8, max: 4 }, speed: 3 } },
+      ],
+      autopilot: {
+        beatsPerBar: 0,
+        layers: { tempo: { order: 'random' }, luces: {} } as never,
+        silence: { function: 'Fantasma' },
+      },
+    })
+    const all = problems.join('\n')
+    expect(all).toContain('role "lok"; vale look, color, position o accent')
+    expect(all).toContain('hold.max 4')
+    expect(all).toContain('speed 3')
+    expect(all).toContain('beatsPerBar es 0')
+    expect(all).toContain('la capa "tempo" no tiene orden')
+    expect(all).toContain('ninguna capa "luces"')
+    expect(all).toContain('"Fantasma" no existe')
+    expect(actions).toEqual([])
+  })
+
+  it('contra una mesa sin piloto, un documento con reglas se rechaza en vez de perderlas', async () => {
+    const { problems } = await planApply(desk(), {
+      ...base,
+      functions: [{ name: 'Azul', type: 'Scene', auto: { role: 'look' } }],
+    })
+    expect(problems.join()).toContain('no tiene piloto automático')
+
+    // Y uno sin reglas se aplica como siempre: no es un daemon roto, es uno viejo.
+    const plain = await planApply(desk(), { ...base, functions: [{ name: 'Azul', type: 'Scene' }] })
+    expect(plain.problems).toEqual([])
   })
 })
 

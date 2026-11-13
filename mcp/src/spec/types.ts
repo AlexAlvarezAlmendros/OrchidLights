@@ -105,9 +105,60 @@ export interface EfxHeadSpec {
   mode?: string
 }
 
+/**
+ * Lo que una función es para el piloto automático.
+ *
+ * Solo `role` es obligatorio: lo demás toma el valor por defecto del rol, que
+ * es el que escribiría quien no quiere pensarlo. Una función sin `auto` no
+ * existe para el piloto.
+ */
+export interface AutoRuleSpec {
+  /** La capa: `look` se arranca, `color` se deja encima del look, `position`
+   *  va en la suya y `accent` es un flash que dura `hold.min` compases. */
+  role: 'look' | 'color' | 'position' | 'accent'
+  /** En qué niveles de energía puede sonar. Omitido, en todos. */
+  energy?: ('low' | 'mid' | 'high')[]
+  /** La línea de la música en la que puede entrar. */
+  enter?: 'bar' | 'phrase' | 'section' | 'drop' | 'break'
+  /** Compases: se queda `min` como poco y se cambia al llegar a `max`
+   *  (0 es sin límite). */
+  hold?: { min?: number; max?: number }
+  /** Su parte en el sorteo, de 1 a 10. */
+  weight?: number
+  /** El tempo de los speed dials mientras suena: 0.25, 0.5, 1, 2 o 4. */
+  speed?: number
+}
+
+/** Una capa del piloto: si decide en ella, y cómo elige. */
+export interface AutoLayerSpec {
+  enabled?: boolean
+  /** Solo look, color y position: por sorteo o la siguiente por orden. */
+  order?: 'random' | 'sequence'
+}
+
+/** Lo que el piloto necesita saber del show entero. */
+export interface AutopilotSpec {
+  beatsPerBar?: number
+  barsPerPhrase?: number
+  /** Compases que el piloto deja en paz una capa que el operador tocó. */
+  manualHold?: number
+  layers?: {
+    look?: AutoLayerSpec
+    color?: AutoLayerSpec
+    position?: AutoLayerSpec
+    accent?: AutoLayerSpec
+    tempo?: AutoLayerSpec
+  }
+  /** Sin música durante `after` segundos (0 es nunca), se deja `function`,
+   *  por nombre. `null` es ninguna. */
+  silence?: { after?: number; function?: string | null }
+}
+
 export interface FunctionSpec {
   name: string
   type: string
+  /** La regla del piloto automático. `null` se la quita. */
+  auto?: AutoRuleSpec | null
   /** Carpeta en el árbol de funciones. */
   path?: string
   fadeIn?: number
@@ -193,5 +244,7 @@ export interface ShowSpec {
   fixtures?: FixtureSpec[]
   fixtureGroups?: FixtureGroupSpec[]
   functions?: FunctionSpec[]
+  /** Los ajustes del piloto automático. Las reglas van en cada función. */
+  autopilot?: AutopilotSpec
   console?: ConsoleSpec
 }

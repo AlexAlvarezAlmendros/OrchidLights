@@ -14,6 +14,7 @@
  */
 
 import type { FunctionSummary, OrchidClient } from '../client.js'
+import { exportAutopilot, exportRule } from './auto.js'
 import { ChannelNames } from './channels.js'
 import {
   type ConsoleSpec,
@@ -82,13 +83,17 @@ export async function exportSpec(
   client: OrchidClient,
   options: ExportOptions = {},
 ): Promise<ShowSpec> {
-  const [project, fixtures, functions, universes, plan, groups] = await Promise.all([
+  const [project, fixtures, functions, universes, plan, groups, auto] = await Promise.all([
     client.project(),
     client.fixtures(),
     client.functions(),
     client.universes(),
     client.plan(),
     client.fixtureGroups(),
+    // Un daemon anterior al piloto no tiene la ruta; el documento sale sin él.
+    client
+      .auto()
+      .catch(() => undefined),
   ])
 
   const fixtureName = new Map(fixtures.map((f) => [f.id, f.name]))
@@ -210,9 +215,24 @@ export async function exportSpec(
   }
   const channels = await ChannelNames.of(client, touched)
 
-  spec.functions = functions.map((fn, index) =>
-    exportFunction(fn, bodies[index] ?? {}, { fixtureName, functionName, groupName, channels }),
-  )
+  // La regla del piloto va en su función, que es donde la busca quien lee:
+  // «¿cuándo suena esta escena?» se contesta mirando la escena.
+  const ruleOf = new Map((auto?.rules ?? []).map((rule) => [rule.function, rule]))
+
+  spec.functions = functions.map((fn, index) => {
+    const entry = exportFunction(fn, bodies[index] ?? {}, {
+      fixtureName,
+      functionName,
+      groupName,
+      channels,
+    })
+    const rule = ruleOf.get(fn.id)
+    if (rule) entry.auto = exportRule(rule)
+    return entry
+  })
+
+  const autopilot = exportAutopilot(auto, functionName)
+  if (autopilot) spec.autopilot = autopilot
 
   /* ---- consola -------------------------------------------------------- */
 
