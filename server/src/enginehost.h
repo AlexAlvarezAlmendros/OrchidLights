@@ -33,6 +33,10 @@
 class Doc;
 class ClockScheduler;
 class InputRouter;
+class AudioInput;
+class MusicClock;
+class AutoRules;
+class AutoPilot;
 
 /**
  * Owns the QLC+ engine and everything it needs to actually run: the caches, the
@@ -310,6 +314,27 @@ public:
     /** Drives the console from what the microphone hears. */
     AudioTriggers *audio() const { return m_triggers; }
 
+    /** The one microphone, shared by everything that listens to it. */
+    AudioInput *audioInput() const { return m_input; }
+
+    /** The beat, the bar, the phrase and the energy of the music. */
+    MusicClock *clock() const { return m_clock; }
+
+    /** The autopilot, and the rules it decides from. */
+    AutoPilot *pilot() const { return m_pilot; }
+    AutoRules *autoRules() const { return m_autoRules; }
+
+    /**
+     * Editing the autopilot's rules.
+     *
+     * Edits like any other: held in memory until the project is saved, and
+     * inside the undo ring. A rule rides with its function there, so undoing
+     * a deleted function brings its rule back with it.
+     */
+    bool setAutoRule(quint32 functionId, const struct AutoRule &rule, QString &errorMessage);
+    bool removeAutoRule(quint32 functionId, QString &errorMessage);
+    void setAutoSettings(const struct AutoSettings &settings);
+
     /** The external-input routing table, for whoever needs to ask it. */
     InputRouter *inputRouter() const { return m_router; }
 
@@ -515,12 +540,20 @@ private:
     /** Arm (or re-arm) the autosave countdown after a modification. */
     void armAutosave();
 
+    /** The preserved sections plus the ones this daemon keeps as models and
+     *  only turns back into text to write them. */
+    WorkspaceLoader::Preserved preservedForSave() const;
+
     Doc *m_doc = nullptr;
     LevelSource *m_levels = nullptr;
     class SimpleDeskSource *m_desk = nullptr;
     class QTimer *m_autosave = nullptr;
     SeenInput m_lastInput;
+    AudioInput *m_input = nullptr;
     AudioTriggers *m_triggers = nullptr;
+    MusicClock *m_clock = nullptr;
+    AutoRules *m_autoRules = nullptr;
+    AutoPilot *m_pilot = nullptr;
     InputRouter *m_router = nullptr;
     ClockScheduler *m_scheduler = nullptr;
 

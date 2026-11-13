@@ -4,7 +4,12 @@ add_executable(${module_name}
     main.cpp
     aigateway.cpp aigateway.h
     apiauth.cpp apiauth.h
+    audioinput.cpp audioinput.h
     audiotriggers.cpp audiotriggers.h
+    autopilot.cpp autopilot.h
+    autorules.cpp autorules.h
+    energymeter.cpp energymeter.h
+    musicclock.cpp musicclock.h
     inputrouter.cpp inputrouter.h
     clockscheduler.cpp clockscheduler.h
     widgetactions.cpp widgetactions.h

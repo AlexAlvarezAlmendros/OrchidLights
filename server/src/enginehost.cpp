@@ -39,6 +39,11 @@
 #include "clockscheduler.h"
 #include "inputrouter.h"
 #include "simpledesksource.h"
+#include "audioinput.h"
+#include "musicclock.h"
+#include "autorules.h"
+#include "autopilot.h"
+#include "undoring.h"
 
 #include "qlcfile.h"
 #include "qlcmodifierscache.h"
@@ -63,6 +68,18 @@ EngineHost::EngineHost(QObject *parent)
 
 EngineHost::~EngineHost()
 {
+    /* In this order, and by hand: QObject frees its children in the order
+       they were made, which would take the microphone away before the things
+       that let go of it in their destructors. */
+    delete m_pilot;
+    delete m_clock;
+    delete m_triggers;
+    delete m_input;
+    m_pilot = nullptr;
+    m_clock = nullptr;
+    m_triggers = nullptr;
+    m_input = nullptr;
+
     if (m_doc != nullptr && m_running)
         m_doc->masterTimer()->stop();
 
@@ -210,7 +227,15 @@ bool EngineHost::start(const Options &options, QString &errorMessage)
 
     /* No microphone is opened here: the triggers only ask for one once a
        widget is switched on. */
-    m_triggers = new AudioTriggers(m_doc, m_levels, this);
+    m_input = new AudioInput(m_doc, this);
+    m_triggers = new AudioTriggers(m_doc, m_levels, m_input, this);
+
+    /* The music clock counts the engine's beat into bars and phrases; the
+       autopilot decides on them. Neither does anything until asked: the clock
+       opens no microphone and the autopilot is not armed by loading a show. */
+    m_clock = new MusicClock(m_doc, m_input, this);
+    m_autoRules = new AutoRules(m_doc, this);
+    m_pilot = new AutoPilot(this, m_clock, m_autoRules, this);
 
     /* External input made to act: the bindings preserved in the console XML
        become a routing table, rebuilt on every console edit and project load
@@ -243,7 +268,7 @@ bool EngineHost::start(const Options &options, QString &errorMessage)
         /* Through the same writer as a real save, preserved sections included:
            an autosave that loses the Virtual Console is not a recovery file,
            it is a trap that looks like one. */
-        WorkspaceLoader::save(m_doc, target, m_preserved, ignored);
+        WorkspaceLoader::save(m_doc, target, preservedForSave(), ignored);
     });
 
     connect(m_doc, &Doc::modified, this, [this](bool state) {
@@ -592,6 +617,10 @@ bool EngineHost::dumpToScene(const QString &name, quint32 sceneId, bool nonZeroO
 
 void EngineHost::stopEverything(int fadeMs)
 {
+    /* First, or it would put a look back up on the next bar line. */
+    if (m_pilot != nullptr)
+        m_pilot->noteStopAll();
+
     /* Not a running function, so the timer's stop-all would leave it up. */
     releaseOverrides();
 
@@ -611,11 +640,18 @@ void EngineHost::newProject()
 {
     Q_ASSERT(m_doc != nullptr);
 
+    /* Doc drops its audio capture with its contents; whatever is listening
+       lets go first and picks it back up after. */
+    m_input->suspend();
+    m_autoRules->clear();
+
     m_doc->masterTimer()->stop();
     m_doc->clearContents();
     m_doc->clearErrorLog();
     m_doc->inputOutputMap()->startUniverses();
     m_doc->masterTimer()->start();
+
+    m_input->resume();
 
     /* No path on purpose: the next save must say where. Keeping the old one
        is how a blank workspace gets written over last night's show. */
@@ -872,6 +908,15 @@ bool EngineHost::loadProject(const QString &fileName, QString &errorMessage)
 {
     Q_ASSERT(m_doc != nullptr);
 
+    /* Doc drops its audio capture with its contents; whatever is listening
+       lets go first and picks it back up after. */
+    m_input->suspend();
+
+    /* The rules of the show that is leaving go in one piece, before its
+       functions do: left for Doc to announce function by function, every
+       screen would be told to re-read them once per rule. */
+    m_autoRules->clear();
+
     /* Stop the clock across the swap. Loading rebuilds fixtures and functions
        underneath a timer that is writing DMX from another thread. */
     m_doc->masterTimer()->stop();
@@ -882,6 +927,13 @@ bool EngineHost::loadProject(const QString &fileName, QString &errorMessage)
 
     m_doc->inputOutputMap()->startUniverses();
     m_doc->masterTimer()->start();
+
+    m_input->resume();
+
+    /* The autopilot's rules come out of the preserved sections and into a
+       model of their own: see AutoRules for why they do not stay as text. */
+    if (ok)
+        m_autoRules->load(m_preserved.sections);
 
     if (ok == false)
     {
@@ -956,7 +1008,7 @@ bool EngineHost::saveProject(const QString &fileName, QString &errorMessage)
         return false;
     }
 
-    if (WorkspaceLoader::save(m_doc, target, m_preserved, errorMessage) == false)
+    if (WorkspaceLoader::save(m_doc, target, preservedForSave(), errorMessage) == false)
         return false;
 
     m_projectPath = QFileInfo(target).absoluteFilePath();
@@ -1002,8 +1054,71 @@ QString EngineHost::resolveProjectName(const QString &name) const
     return QDir(m_projectsDirectory).absoluteFilePath(name);
 }
 
+WorkspaceLoader::Preserved EngineHost::preservedForSave() const
+{
+    WorkspaceLoader::Preserved preserved = m_preserved;
+
+    const QString rules = m_autoRules != nullptr ? m_autoRules->toXml() : QString();
+    if (rules.isEmpty() == false)
+        preserved.sections.append(rules);
+
+    return preserved;
+}
+
+bool EngineHost::setAutoRule(quint32 functionId, const AutoRule &rule, QString &errorMessage)
+{
+    /* Function scope, because that is what a rule belongs to: the snapshot
+       of a function carries its rule, so this edit and a deletion undo the
+       same way. */
+    UndoGuard guard(m_doc, UndoRing::FunctionScope, QStringLiteral("setAutoRule"), functionId);
+
+    if (m_doc->function(functionId) == nullptr)
+    {
+        errorMessage = QStringLiteral("No function with id %1").arg(functionId);
+        return false;
+    }
+
+    m_autoRules->setRule(functionId, rule);
+
+    UNDO_COMMIT();
+    m_doc->setModified();
+    return true;
+}
+
+bool EngineHost::removeAutoRule(quint32 functionId, QString &errorMessage)
+{
+    UndoGuard guard(m_doc, UndoRing::FunctionScope, QStringLiteral("removeAutoRule"), functionId);
+
+    if (m_autoRules->hasRule(functionId) == false)
+    {
+        errorMessage = QStringLiteral("Function %1 has no autopilot rule").arg(functionId);
+        return false;
+    }
+
+    m_autoRules->removeRule(functionId);
+
+    UNDO_COMMIT();
+    m_doc->setModified();
+    return true;
+}
+
+void EngineHost::setAutoSettings(const AutoSettings &settings)
+{
+    UndoGuard guard(m_doc, UndoRing::AutoScope, QStringLiteral("setAutoSettings"), 0);
+
+    m_autoRules->setSettings(settings);
+
+    UNDO_COMMIT();
+    m_doc->setModified();
+}
+
 bool EngineHost::setSpeedDial(quint32 widgetId, int milliseconds)
 {
+    /* A tempo set by hand takes the tempo away from the autopilot for a
+       while; its own writes come through here too and say so themselves. */
+    if (m_pilot != nullptr)
+        m_pilot->noteManualTempo();
+
     VcWidget root;
     if (VirtualConsole::parse(m_preserved.sections, root) == false)
         return false;

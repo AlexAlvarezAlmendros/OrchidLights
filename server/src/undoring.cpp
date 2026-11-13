@@ -28,6 +28,7 @@
 
 #include "doc.h"
 #include "enginehost.h"
+#include "autorules.h"
 #include "fixture.h"
 #include "channelsgroup.h"
 #include "fixturegroup.h"
@@ -85,6 +86,21 @@ namespace
         return plan;
     }
 
+    /* A function's snapshot is its XML and, after a NUL, its autopilot rule
+       when it has one. XML text cannot hold a NUL, so the first one found is
+       always the seam. */
+    QByteArray functionXml(const QByteArray &snapshot)
+    {
+        const int seam = snapshot.indexOf('\0');
+        return seam < 0 ? snapshot : snapshot.left(seam);
+    }
+
+    QByteArray functionRule(const QByteArray &snapshot)
+    {
+        const int seam = snapshot.indexOf('\0');
+        return seam < 0 ? QByteArray() : snapshot.mid(seam + 1);
+    }
+
     void restorePlan(Doc *doc, quint32 fixtureId, const QJsonObject &plan)
     {
         MonitorProperties *monitor = doc->monitorProperties();
@@ -128,7 +144,29 @@ QByteArray UndoRing::snapshot(Doc *doc, Scope scope, quint32 id)
             const Function *function = doc->function(id);
             if (function == nullptr)
                 return QByteArray();
-            return writeElement([&](QXmlStreamWriter &w) { function->saveXML(&w); });
+
+            QByteArray snapshot = writeElement([&](QXmlStreamWriter &w) { function->saveXML(&w); });
+
+            /* And its autopilot rule. Doc hands out the lowest free id, so a
+               rule that outlived its function would be inherited by the next
+               one; it goes with the function, and so it has to come back with
+               it. */
+            if (s_ring != nullptr && s_ring->m_engine->autoRules() != nullptr)
+            {
+                const QByteArray rule = s_ring->m_engine->autoRules()->ruleSnapshot(id);
+                if (rule.isEmpty() == false)
+                {
+                    snapshot.append('\0');
+                    snapshot.append(rule);
+                }
+            }
+            return snapshot;
+        }
+        case AutoScope:
+        {
+            if (s_ring == nullptr || s_ring->m_engine->autoRules() == nullptr)
+                return QByteArray();
+            return s_ring->m_engine->autoRules()->settingsSnapshot();
         }
         case FixtureScope:
         {
@@ -382,31 +420,48 @@ bool UndoRing::apply(Doc *doc, const Entry &entry, bool forward, QString &error)
     {
         const Item &item = entry.items.at(i);
         const QByteArray &target = forward ? item.after : item.before;
+        const QByteArray &leaving = forward ? item.before : item.after;
 
         switch (entry.scope)
         {
             case FunctionScope:
             {
-                Function *existing = doc->function(item.id);
-                if (existing != nullptr)
+                /* Only the rule changed: the function itself is left alone,
+                   running or not. Swapping it would stop it, and undoing a
+                   mark on a look is no reason to cut the look. */
+                if (functionXml(target) != functionXml(leaving))
                 {
-                    /* The runner may be holding this. Stopping ONLY this
-                       function is the whole point of entity-sized undo:
-                       everything else keeps playing. */
-                    if (existing->isRunning())
-                        existing->stopAndWait();
-                    doc->deleteFunction(item.id);
-                }
-                if (target.isEmpty())
-                    break;
+                    Function *existing = doc->function(item.id);
+                    if (existing != nullptr)
+                    {
+                        /* The runner may be holding this. Stopping ONLY this
+                           function is the whole point of entity-sized undo:
+                           everything else keeps playing. */
+                        if (existing->isRunning())
+                            existing->stopAndWait();
+                        doc->deleteFunction(item.id);
+                    }
 
-                QXmlStreamReader reader(target);
-                reader.readNextStartElement();
-                if (Function::loader(reader, doc) == false)
-                {
-                    error = QStringLiteral("The engine refused the stored function back");
-                    return false;
+                    if (target.isEmpty() == false)
+                    {
+                        QXmlStreamReader reader(functionXml(target));
+                        reader.readNextStartElement();
+                        if (Function::loader(reader, doc) == false)
+                        {
+                            error = QStringLiteral("The engine refused the stored function back");
+                            return false;
+                        }
+                    }
                 }
+
+                if (m_engine->autoRules() != nullptr)
+                    m_engine->autoRules()->restoreRule(item.id, functionRule(target));
+                break;
+            }
+            case AutoScope:
+            {
+                if (m_engine->autoRules() != nullptr)
+                    m_engine->autoRules()->restoreSettings(target);
                 break;
             }
             case FixtureScope:

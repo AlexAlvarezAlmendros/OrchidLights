@@ -23,21 +23,27 @@
 #include <QtGlobal>
 
 #include "audiotriggers.h"
+#include "audioinput.h"
 #include "levelsource.h"
 
-#include "audiocapture.h"
+#include "audiocapture.h"   // SETTINGS_AUDIO_INPUT_DEVICE
 #include "functionparent.h"
 #include "mastertimer.h"
 #include "function.h"
 #include "doc.h"
 
-AudioTriggers::AudioTriggers(Doc *doc, LevelSource *levels, QObject *parent)
+AudioTriggers::AudioTriggers(Doc *doc, LevelSource *levels, AudioInput *input,
+                             QObject *parent)
     : QObject(parent)
     , m_doc(doc)
     , m_levels(levels)
+    , m_input(input)
 {
     Q_ASSERT(doc != nullptr);
     Q_ASSERT(levels != nullptr);
+    Q_ASSERT(input != nullptr);
+
+    connect(input, &AudioInput::frame, this, &AudioTriggers::onData);
 }
 
 AudioTriggers::~AudioTriggers()
@@ -204,13 +210,9 @@ bool AudioTriggers::selectInput(const QString &name)
     settings.sync();
 
     /* Reopened rather than switched: the capture reads the setting when it
-       opens the device, so a running one would carry on with the old one. */
-    if (m_capturing)
-    {
-        const int bands = m_registeredBands;
-        closeCapture();
-        openCapture(bands);
-    }
+       opens the device, so a running one would carry on with the old one.
+       For everybody listening, not only for the triggers. */
+    m_input->restart();
 
     return true;
 }
@@ -220,52 +222,24 @@ void AudioTriggers::openCapture(int bands)
     if (bands <= 0)
         bands = 16;
 
-    /* Before anything else: a machine with no input at all.
-     *
-     * Doc hands back a capture object either way -- it is the Qt backend that
-     * fails later, quietly -- so without this check the daemon reported that it
-     * was listening on a server with no sound card, which is the exact lie this
-     * whole widget is written to avoid. CI caught it, because a runner is
-     * precisely that machine. */
-    if (availableInputs().isEmpty())
+    /* Asking is what opens the microphone, and it stays open exactly as long
+       as somebody is listening -- the triggers or anyone else. A machine with
+       no input at all is refused here, with the reason. */
+    if (m_input->listen(this, bands) == false)
     {
-        m_reason = QStringLiteral("This machine has no audio input");
+        m_reason = m_input->unavailableReason();
         m_capturing = false;
         return;
     }
 
-    m_capture = m_doc->audioInputCapture();
-    if (m_capture.isNull())
-    {
-        m_reason = QStringLiteral("This machine has no audio capture");
-        return;
-    }
-
-    connect(m_capture.data(), &AudioCapture::dataProcessed, this, &AudioTriggers::onData);
-
-    /* Registering is what opens the microphone: the capture starts its thread
-       on the first band registered and stops on the last unregistered, so the
-       device is held exactly as long as something is listening. initialize()
-       and stop() are the engine's own business and not ours to call. */
-    m_capture->registerBandsNumber(bands);
     m_registeredBands = bands;
-
     m_capturing = true;
     m_reason.clear();
 }
 
 void AudioTriggers::closeCapture()
 {
-    if (m_capture.isNull() == false)
-    {
-        disconnect(m_capture.data(), &AudioCapture::dataProcessed, this, &AudioTriggers::onData);
-
-        if (m_registeredBands > 0)
-            m_capture->unregisterBandsNumber(m_registeredBands);
-
-        m_capture.clear();
-        m_doc->destroyAudioCapture();
-    }
+    m_input->unlisten(this);
 
     m_capturing = false;
     m_registeredBands = 0;
@@ -273,9 +247,13 @@ void AudioTriggers::closeCapture()
     m_volume = 0;
 }
 
-void AudioTriggers::onData(double *bands, int size, double maxMagnitude, quint32 power)
+void AudioTriggers::onData(const QVector<double> &bands, double maxMagnitude, quint32 power)
 {
-    if (bands == nullptr || size <= 0)
+    /* A frame is not addressed to anybody: the capture sends one per band
+       count somebody registered, to every listener. The ones that are not
+       the size these widgets asked for belong to somebody else. */
+    const int size = bands.size();
+    if (m_capturing == false || size <= 0 || size != m_registeredBands)
         return;
 
     /* QLC+'s own arithmetic, and not an obvious one.
@@ -293,7 +271,7 @@ void AudioTriggers::onData(double *bands, int size, double maxMagnitude, quint32
     m_spectrum.resize(size);
     for (int i = 0; i < size; i++)
     {
-        const double band = maxMagnitude > 0.0 ? volume * bands[i] / maxMagnitude : 0.0;
+        const double band = maxMagnitude > 0.0 ? volume * bands.at(i) / maxMagnitude : 0.0;
         m_spectrum[i] = uchar(qBound(0.0, band, 255.0));
     }
 

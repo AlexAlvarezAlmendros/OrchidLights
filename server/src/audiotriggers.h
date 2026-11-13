@@ -27,7 +27,7 @@
 
 #include "virtualconsole.h"
 
-class AudioCapture;
+class AudioInput;
 class LevelSource;
 class Doc;
 
@@ -49,14 +49,17 @@ class Doc;
  * And the capture is not started until a widget asks for it. Opening a
  * microphone is not a neutral act: it is a device the operator may be using for
  * something else, and a daemon that grabs it on every project load would be
- * taking it from them.
+ * taking it from them. It is asked for through AudioInput, which is what
+ * decides when the device opens and closes now that the triggers are not the
+ * only thing listening to it.
  */
 class AudioTriggers : public QObject
 {
     Q_OBJECT
 
 public:
-    AudioTriggers(Doc *doc, LevelSource *levels, QObject *parent = nullptr);
+    AudioTriggers(Doc *doc, LevelSource *levels, AudioInput *input,
+                  QObject *parent = nullptr);
     ~AudioTriggers() override;
 
     /**
@@ -106,7 +109,7 @@ signals:
     void spectrumChanged();
 
 private slots:
-    void onData(double *bands, int size, double maxMagnitude, quint32 power);
+    void onData(const QVector<double> &bands, double maxMagnitude, quint32 power);
 
 private:
     /** One widget's worth of bars, resolved against the project. */
@@ -134,7 +137,7 @@ private:
     Doc *m_doc = nullptr;
     LevelSource *m_levels = nullptr;
 
-    QSharedPointer<AudioCapture> m_capture;
+    AudioInput *m_input = nullptr;
     bool m_capturing = false;
     int m_registeredBands = 0;
     QString m_reason;

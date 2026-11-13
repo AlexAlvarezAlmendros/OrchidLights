@@ -91,6 +91,12 @@ tags:
     description: |
       La clave del proveedor de IA y el proxy que la pone en cada petición. La
       clave vive en el daemon y no vuelve nunca a un cliente.
+  - name: piloto
+    description: |
+      El piloto automático: en cada compás decide qué suena en cada capa del
+      show —look, color, posición, acento y tempo— a partir de la regla que el
+      diseñador dio a cada función. Las reglas y los ajustes son ediciones;
+      armarlo, apagar una capa esta noche y fijar la energía a mano no lo son.
 
 paths:
   /api/v1:
@@ -3431,20 +3437,30 @@ paths:
               schema:
                 type: object
                 properties:
-                  source: {type: string, enum: [internal, midi, audio, none]}
+                  source: {type: string, enum: [internal, audio, none]}
                   bpm: {type: integer}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
     put:
       tags: [io]
       summary: Cambiar la fuente del pulso o los BPM internos.
+      description: |
+        `internal` es el metrónomo del motor; `audio`, el detector de beat
+        sobre la entrada elegida en `/api/v1/audio`; `none` lo apaga. Se guarda
+        con el proyecto, en el formato de QLC+.
+
+        `audio` se rechaza con 400 en una máquina sin entrada de audio, en vez
+        de aceptarse y dejar un pulso que no llega nunca. Mientras el detector
+        no encuentra el beat —los primeros cuatro o cinco segundos, y muchos
+        breakdowns— el daemon lo sostiene al último tempo, para que un chaser
+        en Beats no se quede clavado.
       requestBody:
         content:
           application/json:
             schema:
               type: object
               properties:
-                source: {type: string, enum: [internal, midi, audio, none]}
+                source: {type: string, enum: [internal, audio, none]}
                 bpm: {type: integer}
       responses:
         "200":
@@ -3453,6 +3469,239 @@ paths:
             application/json:
               schema: {type: object, properties: {source: {type: string}, bpm: {type: integer}}}
         "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /api/v1/auto:
+    get:
+      tags: [piloto]
+      summary: El piloto automático entero — ajustes, reglas, estado y reloj.
+      description: |
+        Cuatro cosas en una respuesta, y conviene no confundirlas:
+
+        - `settings` y `rules` son **el show**: ediciones, dentro del undo, que
+          viven en memoria hasta `POST /project/save`.
+        - `state` es **la noche**: si está armado, qué suena en cada capa y qué
+          capas están apagadas ahora. No se guarda y no se deshace.
+        - `clock` es **la música**: de dónde viene el pulso, en qué beat del
+          compás y en qué compás de la frase va, y la energía.
+
+        Una función sin regla no existe para el piloto.
+      responses:
+        "200":
+          description: Todo lo que hay que saber del piloto.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  settings: {$ref: "#/components/schemas/AutoSettings"}
+                  rules:
+                    type: array
+                    items: {$ref: "#/components/schemas/AutoRule"}
+                  state: {$ref: "#/components/schemas/AutoState"}
+                  clock: {$ref: "#/components/schemas/MusicClock"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /api/v1/auto/suggest:
+    get:
+      tags: [piloto]
+      summary: Un rol propuesto para cada función que todavía no tiene regla.
+      description: |
+        Mira lo que escribe cada escena: solo color es `color`, solo pan y tilt
+        es `position`, solo shutter es `accent`, y todo lo demás `look`. No
+        escribe nada: propone, y quien pregunta decide qué reglas crear. Shows,
+        scripts, audio y vídeo no se proponen.
+      responses:
+        "200":
+          description: Las propuestas.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suggestions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        function: {type: integer}
+                        name: {type: string}
+                        type: {type: string}
+                        role: {type: string, enum: [look, color, position, accent]}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /api/v1/auto/settings:
+    put:
+      tags: [piloto]
+      summary: Cambiar los ajustes del piloto.
+      description: |
+        Se superpone a lo que hay: un cuerpo que nombra un campo cambia ese
+        campo. Tiene la misma forma que `settings` en `GET /api/v1/auto`, así
+        que lo que se lee se puede escribir de vuelta. Es una edición.
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AutoSettings"}
+      responses:
+        "200":
+          description: Los ajustes como quedaron.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AutoSettings"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /api/v1/auto/rules/{id}:
+    put:
+      tags: [piloto]
+      summary: Dar a una función su regla, o cambiársela.
+      description: |
+        Solo `role` es obligatorio; lo que falta toma el valor por defecto del
+        rol. Un campo que está y está mal se rechaza diciendo qué se habría
+        aceptado. Es una edición: entra en el undo junto a su función, así que
+        deshacer el borrado de una función devuelve también su regla.
+      parameters:
+        - {$ref: "#/components/parameters/functionId"}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: {type: string, enum: [look, color, position, accent]}
+                energy:
+                  type: array
+                  items: {type: string, enum: [low, mid, high]}
+                enter: {type: string, enum: [bar, phrase, section, drop, break]}
+                hold:
+                  type: object
+                  properties:
+                    min: {type: integer}
+                    max: {type: integer}
+                weight: {type: integer}
+                speed: {type: number}
+      responses:
+        "200":
+          description: La regla como quedó.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AutoRule"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      tags: [piloto]
+      summary: Quitarle la regla a una función.
+      parameters:
+        - {$ref: "#/components/parameters/functionId"}
+      responses:
+        "200":
+          description: Quitada.
+          content:
+            application/json:
+              schema: {type: object, properties: {removed: {type: integer}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/auto/state:
+    put:
+      tags: [piloto]
+      summary: Armar el piloto, apagar una capa esta noche o fijar la energía.
+      description: |
+        **No es una edición.** Nada de esto se guarda con el proyecto ni entra
+        en el undo, y un dispositivo de operador puede hacerlo.
+
+        Armar con el metrónomo apagado lo enciende: sin pulso no hay nada que
+        decidir. Desarmar deja la mesa como está. `STOP ALL` desarma.
+
+        `layers` apaga o enciende capas por encima de lo que dice el proyecto,
+        hasta que se cargue otro. `energy` fija el nivel a mano, y `null` se lo
+        devuelve a la medida — es el fader para una sala sin micrófono.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                armed: {type: boolean}
+                layers:
+                  type: object
+                  properties:
+                    look: {type: boolean}
+                    color: {type: boolean}
+                    position: {type: boolean}
+                    accent: {type: boolean}
+                    tempo: {type: boolean}
+                energy:
+                  type: [string, "null"]
+                  enum: [low, mid, high, null]
+      responses:
+        "200":
+          description: El estado y el reloj como quedaron.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state: {$ref: "#/components/schemas/AutoState"}
+                  clock: {$ref: "#/components/schemas/MusicClock"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /api/v1/auto/next:
+    post:
+      tags: [piloto]
+      summary: Que cambie ya, en el siguiente compás.
+      description: |
+        Sin `layer`, las tres capas de estado. Devuelve la capa al piloto si la
+        tenía el operador. 409 si no está armado.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                layer: {type: string, enum: [look, color, position]}
+      responses:
+        "202":
+          description: Aceptado; el cambio cae en la siguiente línea de compás.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state: {$ref: "#/components/schemas/AutoState"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+
+  /api/v1/auto/downbeat:
+    post:
+      tags: [piloto]
+      summary: «El uno es aquí».
+      description: |
+        El detector encuentra un pulso, no dónde empieza el compás. Esto se lo
+        dice: el beat más cercano a la llamada abre un compás y una frase. Un
+        *drop* detectado hace lo mismo sin que nadie lo pida.
+      responses:
+        "202":
+          description: El reloj, recolocado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clock: {$ref: "#/components/schemas/MusicClock"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
 
@@ -3909,6 +4158,149 @@ components:
           schema: {$ref: "#/components/schemas/Error"}
 
   schemas:
+    AutoRule:
+      type: object
+      description: |
+        Lo que una función es para el piloto: en qué capa va, cuándo puede
+        sonar y cómo entra.
+      properties:
+        function: {type: integer, description: "El id de la función a la que pertenece."}
+        role:
+          type: string
+          enum: [look, color, position, accent]
+          description: |
+            La capa. `look` se arranca; `color` se deja **encima** del look
+            (la capa `override`, solo sus canales de color); `position` se
+            arranca en su propia capa; `accent` es un flash que dura
+            `hold.min` compases.
+        energy:
+          type: array
+          items: {type: string, enum: [low, mid, high]}
+          description: En qué niveles de energía puede sonar. Vacío u omitido, en todos.
+        enter:
+          type: string
+          enum: [bar, phrase, section, drop, break]
+          description: |
+            La línea de la música en la que puede entrar. `bar` vale también en
+            frase y sección, y `phrase` en sección; `drop` y `break` solo son
+            ellos mismos. `section` es «cuando cambia el nivel de energía».
+        hold:
+          type: object
+          description: |
+            Compases. Se queda `min` como poco, y se cambia al llegar a `max`
+            aunque la música no haya dado una línea donde hacerlo; `max: 0` es
+            sin límite.
+          properties:
+            min: {type: integer, minimum: 1}
+            max: {type: integer, minimum: 0}
+        weight: {type: integer, minimum: 1, maximum: 10, description: "Su parte en el sorteo."}
+        speed:
+          type: number
+          enum: [0.25, 0.5, 1, 2, 4]
+          description: El tempo de los speed dials mientras suena, en múltiplos del beat.
+
+    AutoSettings:
+      type: object
+      description: Lo que el piloto necesita saber del show entero.
+      properties:
+        beatsPerBar: {type: integer, minimum: 1, maximum: 16}
+        barsPerPhrase: {type: integer, minimum: 1, maximum: 64}
+        manualHold:
+          type: integer
+          description: |
+            Compases que el piloto deja en paz una capa después de que el
+            operador pulse algo en ella. 0 es no respetarlo.
+        layers:
+          type: object
+          properties:
+            look: {$ref: "#/components/schemas/AutoLayerSetting"}
+            color: {$ref: "#/components/schemas/AutoLayerSetting"}
+            position: {$ref: "#/components/schemas/AutoLayerSetting"}
+            accent: {type: object, properties: {enabled: {type: boolean}}}
+            tempo: {type: object, properties: {enabled: {type: boolean}}}
+        silence:
+          type: object
+          description: |
+            Qué hacer cuando deja de sonar música: pasados `after` segundos
+            (0 es nunca) se baja todo lo que el piloto tiene arriba y se deja
+            `function`, si hay alguna.
+          properties:
+            after: {type: integer, minimum: 0, maximum: 600}
+            function: {type: [integer, "null"]}
+
+    AutoLayerSetting:
+      type: object
+      properties:
+        enabled: {type: boolean}
+        order:
+          type: string
+          enum: [random, sequence]
+          description: Por sorteo ponderado, o la siguiente por orden de id.
+
+    AutoState:
+      type: object
+      description: Lo que el piloto está haciendo ahora. No se guarda.
+      properties:
+        armed: {type: boolean}
+        parked:
+          type: boolean
+          description: Hay silencio y el piloto espera a que vuelva la música.
+        layers:
+          type: object
+          properties:
+            look: {$ref: "#/components/schemas/AutoLayerState"}
+            color: {$ref: "#/components/schemas/AutoLayerState"}
+            position: {$ref: "#/components/schemas/AutoLayerState"}
+            accent: {$ref: "#/components/schemas/AutoLayerState"}
+            tempo:
+              type: object
+              properties:
+                enabled: {type: boolean}
+                held: {type: integer}
+
+    AutoLayerState:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Lo efectivo — el ajuste del proyecto o lo que se cambió esta noche.
+        current: {type: [integer, "null"], description: "La función que suena en la capa."}
+        bars: {type: integer, description: "Compases que lleva."}
+        held:
+          type: integer
+          description: Compases que le quedan en manos del operador; 0 si es del piloto.
+
+    MusicClock:
+      type: object
+      description: Dónde está la música.
+      properties:
+        source: {type: string, enum: [internal, audio, none]}
+        bpm: {type: integer}
+        steady:
+          type: boolean
+          description: |
+            El tempo ha dejado de moverse. Solo entonces lo sigue la capa de
+            tempo: un dial que persigue cada estimación hace tropezar un chaser.
+        beat: {type: integer, description: "El beat dentro del compás, desde 1."}
+        bar: {type: integer, description: "El compás dentro de la frase, desde 1."}
+        beatsPerBar: {type: integer}
+        barsPerPhrase: {type: integer}
+        energy:
+          type: number
+          description: |
+            De 0 a 1, contra lo más fuerte de los últimos minutos: no es
+            volumen, así que no depende de la ganancia de la entrada.
+        level: {type: string, enum: [low, mid, high]}
+        manualLevel:
+          type: string
+          enum: [low, mid, high]
+          description: Solo cuando la energía está fijada a mano.
+        hearing: {type: boolean, description: "La entrada de audio está abierta."}
+        silent: {type: boolean}
+        unavailable:
+          type: string
+          description: Por qué no se oye nada, cuando debería y no se puede.
+
     Error:
       type: object
       description: Todo fallo se contesta así, con una frase que se le puede enseñar a un operador.

@@ -334,6 +334,21 @@ jobs:
       - name: Smoke test - audio triggers say what they can and cannot hear
         run: ./server/test/audio-smoke.sh orchidlightsd server/test/data/vc-audio.qxw
 
+      # The autopilot, on the engine's own metronome and with the energy set by
+      # hand, so every bar line falls where the test can count it: one look at
+      # a time and never none, the energy changing what may play, the operator
+      # winning a layer and the panic button disarming, and the rules surviving
+      # undo, a save and a function that takes a dead one's id.
+      - name: Smoke test - the autopilot decides on the bar line and yields to a hand
+        run: ./server/test/auto-smoke.sh orchidlightsd
+
+      # What the autopilot hears, on a track whose answers are known: sixty
+      # synthesised seconds with an intro, a breakdown and a drop, through the
+      # engine's own capture with the sound card swapped for a pipe. The bench
+      # is built with the daemon and never installed, hence the build tree.
+      - name: Smoke test - the ear tells an intro, a breakdown and a drop apart
+        run: ./server/test/ear-smoke.sh build/server/tools/orchid-earbench
+
       # A channels group is one fader over channels picked by hand. The CRUD is
       # the easy half; the half that matters is that a channel dropped from a
       # group, or a group deleted, is let go of at zero rather than left latched

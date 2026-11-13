@@ -18,6 +18,7 @@
 */
 
 #include "widgetactions.h"
+#include "autopilot.h"
 
 #include "collection.h"
 #include "doc.h"
@@ -190,6 +191,12 @@ int WidgetActions::pressButton(EngineHost *engine, const VcWidget &widget, bool 
     /* Toggle is what a button means when its file says nothing else. */
     const QString action =
         widget.action.isEmpty() ? QStringLiteral("Toggle") : widget.action;
+
+    /* A press is somebody's hand on the show. Told to the autopilot here and
+       not further down: what a press drags along with it -- the palette a
+       solo frame releases when a look starts -- was not touched by anybody. */
+    if (on && widget.hasFunction && engine->pilot() != nullptr)
+        engine->pilot()->noteManual(widget.functionId);
 
     if (action == QStringLiteral("Flash"))
     {
