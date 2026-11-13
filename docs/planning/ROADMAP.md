@@ -960,6 +960,36 @@ que no debe ni pedir.
   cronometradas del plan.
 - [ ] Menú propio para los `<select>`, y medir el cristal en una tablet barata.
 
+### F12 — Piloto automático: la mesa que escucha
+
+> El plan entero, con lo medido, lo que cambió por el camino y lo pendiente, en
+> [`F12-piloto-automatico.md`](F12-piloto-automatico.md).
+
+Un modo que se arma con AUTO y, mientras suena música, cambia looks, colores,
+posiciones y tempo en las líneas de la música, eligiendo entre las funciones a
+las que el diseñador dio una regla: en qué capa van, con qué energía pueden
+sonar y en qué línea entran. Vive en el daemon y pulsa botones, no escribe DMX.
+
+- [x] **P0–P6 en código** (2026-11-13): el reloj musical (beat, compás, frase,
+  energía, *drop* y bajón), las reglas en una sección propia del `.qxw`, el
+  piloto con sus cinco capas, 8 operaciones de API, el documento YAML con
+  `auto:` y `autopilot:`, `orchidctl auto`, la herramienta `orchid_auto`, y en
+  la interfaz AUTO, la regla en el editor de cada función y la tabla del
+  piloto.
+  - Medido con 35 temas: el detector del motor acierta el BPM, pero se salta
+    beats en 34 de ellos y en uno de cada tres calla cinco segundos o más. De
+    ahí el **volante**, que sostiene el pulso al último tempo, y que la capa de
+    tempo solo siga un tempo asentado.
+  - `AudioInput`: el micrófono lo abre y lo cierra un solo sitio. Antes lo
+    cerraban los disparadores de audio por su cuenta, debajo de quien más lo
+    estuviera usando.
+  - El operador gana: una pulsación le quita la capa al piloto unos compases, y
+    STOP ALL lo desarma. Armado no se guarda.
+- [ ] **Una noche con música por la entrada de línea**: la cadena entera con
+  audio entrando no se ha visto todavía, solo sus piezas.
+- [ ] `ui-smoke.sh` del piloto, el panel en el móvil y en el tema de pase, las
+  cadenas en inglés.
+
 ## 5. Riesgos
 
 
