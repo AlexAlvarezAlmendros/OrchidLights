@@ -97,7 +97,7 @@ cambie o borre algo.
 
 ![El modo operador](img/11-operador.png)
 
-- **Para activarlo**, pulsa el botón **Operador** de la barra superior.
+- **Para activarlo**, pulsa el botón **Operador** de la barra superior: es el del candado, y en ventanas anchas lleva además su nombre.
 - **Para salir**, mantén pulsado ese mismo botón.
 
 En este modo desaparecen la barra lateral, los modos Ordenar y Editar y los

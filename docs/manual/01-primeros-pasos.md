@@ -49,7 +49,8 @@ Al arrancarlo desde una terminal puedes añadir estas opciones:
 | 8 | **Niveles** | Los faders (controles deslizantes) de la consola, agrupados a la derecha. |
 
 El botón que hay en lo alto de la barra lateral la reduce a iconos, para dejar
-más espacio a la zona de trabajo.
+más espacio a la zona de trabajo. En una ventana de menos de 1440 px de ancho
+se reduce sola.
 
 ### La ventana en un móvil
 

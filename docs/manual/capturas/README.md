@@ -77,8 +77,10 @@ python3 server/test/ai-fake-provider.py 19989 "$TMP/fake.log" &
 
 Unas pocas reglas, por si añades una captura:
 
-- **La ventana es de 1600 × 900.** Es la más estrecha en la que la barra del
-  show cabe entera con la barra lateral desplegada.
+- **La ventana es de 1600 × 900.** Con ese ancho la barra lateral se ve
+  desplegada (por debajo de 1440 px se pliega sola) y la barra superior cabe
+  entera. `comprobar-barra.mjs` no saca ninguna captura: mide, en una docena de
+  anchos, que en la barra no se pisa nada y que BLACKOUT no se sale.
 - **Cada página empieza guardando el proyecto**, para que no salgan ni el botón
   *Guardar* ni el aviso de recuperación.
 - **Las llamadas se dibujan sobre la página**, no sobre la imagen: `mark(page,

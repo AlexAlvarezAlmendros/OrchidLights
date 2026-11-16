@@ -15,7 +15,7 @@ está pasando en directo (tempo, parar, intensidad general y apagar todo).
 | 2 | **Ajustes** | Abre los ajustes: aspecto, tamaño, idioma, móviles y asistente. Ver [Ajustes](11-ajustes-y-atajos.md). |
 | 3 | **Tocar · Ordenar · Editar** | Solo aparece en la Consola. Elige entre usar los botones, moverlos de sitio o configurarlos. Ver [Consola](05-consola.md). |
 | 4 | **Deshacer · Rehacer** | Deshace el último cambio (`Ctrl+Z`) o lo vuelve a aplicar (`Ctrl+Mayús+Z`). |
-| 5 | **Operador** | Oculta todo lo que sirve para editar y deja solo la consola. Ver [Dispositivos y acceso](10-dispositivos-y-acceso.md). |
+| 5 | **Operador** (el candado) | Oculta todo lo que sirve para editar y deja solo la consola. Ver [Dispositivos y acceso](10-dispositivos-y-acceso.md). |
 | 6 | **BPM · número · TAP** | Controla el tempo: enciende el metrónomo, fija la velocidad o la marca a golpes. |
 | 7 | **AUTO** | Enciende el piloto automático. La flecha de al lado abre sus opciones. Ver [Piloto automático](08-piloto-automatico.md). |
 | 8 | **STOP** | Para todas las funciones que están en marcha. El número indica cuántas hay. La flecha permite pararlas poco a poco. |

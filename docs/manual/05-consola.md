@@ -209,9 +209,10 @@ Hay dos modos más:
 - **Grand Master**: el fader hace lo mismo que el Grand Master de la barra
   superior.
 
-> **Atención con el submaster:** un submaster recién creado está en cero, y en
-> cero deja sin luz todos los botones de su marco. Si acabas de añadir uno y
-> los botones han dejado de encender los focos, súbelo.
+> **Un submaster recién creado está al máximo**, para que no cambie nada hasta
+> que lo muevas. Al bajarlo, baja la luz de todos los botones de su marco; a
+> cero los deja sin luz. Si los botones de un marco no encienden los focos,
+> comprueba que su submaster no está bajado.
 
 ### Ajustes de cue list, XY pad, reloj y marco
 
