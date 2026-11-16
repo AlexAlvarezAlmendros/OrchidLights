@@ -174,6 +174,14 @@ const EN: Record<string, string> = {
   'Qué quieres montar o cambiar…': 'What do you want to build or change…',
   Razonamiento: 'Reasoning',
   'trabajando…': 'working…',
+  /* A task handed to the assistant from where the work is. */
+  opcional: 'optional',
+  'Lo que ha hecho': 'What it did',
+  'Se deshace con Deshacer, de una vez.': 'Undo takes it back in one step.',
+  Cerrar: 'Close',
+  Cancelar: 'Cancel',
+  Hacerlo: 'Do it',
+  'Probar otra vez': 'Try again',
 }
 
 export function t(text: string): string {

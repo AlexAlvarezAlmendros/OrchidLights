@@ -11,7 +11,8 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type AutoRule, type Autopilot, type FunctionState, api } from './api'
+import { type AiSettings, type AutoRule, type Autopilot, type FunctionState, api } from './api'
+import { reglasConIA } from './encargos'
 import { PilotDock, PilotRule, PilotTable } from './piloto'
 
 vi.mock('./api', () => ({
@@ -26,8 +27,10 @@ vi.mock('./api', () => ({
     undoBatch: vi.fn(),
     undoBatchEnd: vi.fn(),
     setBeat: vi.fn(),
+    aiSettings: vi.fn(),
   },
 }))
+vi.mock('./encargos', () => ({ reglasConIA: vi.fn() }))
 
 const fn = (id: number, name: string, type = 'Scene'): FunctionState => ({
   id,
@@ -413,6 +416,56 @@ describe('PilotTable', () => {
     expect(await screen.findByText('No function with id 2')).toBeInTheDocument()
     // An open batch would swallow the next person's edits into this one.
     expect(api.undoBatchEnd).toHaveBeenCalled()
+  })
+
+  describe('with an assistant', () => {
+    const AI = {
+      provider: 'anthropic',
+      providers: { anthropic: { configured: true }, openai: { configured: false } },
+    } as AiSettings
+
+    it('is not offered on a desk that has none set up', async () => {
+      vi.mocked(api.aiSettings).mockResolvedValue({
+        ...AI,
+        providers: { ...AI.providers, anthropic: { ...AI.providers.anthropic, configured: false } },
+      })
+      mount()
+
+      await waitFor(() => expect(api.aiSettings).toHaveBeenCalled())
+      expect(screen.queryByRole('button', { name: 'Proponer con IA' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Proponer las 2 sin marcar/ })).toBeEnabled()
+    })
+
+    it('hands the model the unmarked functions and re-reads the rules when it is done', async () => {
+      const user = userEvent.setup()
+      vi.mocked(api.aiSettings).mockResolvedValue(AI)
+      vi.mocked(reglasConIA).mockResolvedValue('2 reglas: 1 color, 1 posición.')
+      const { onChanged } = mount()
+
+      await user.click(await screen.findByRole('button', { name: 'Proponer con IA' }))
+      await user.type(screen.getByLabelText(/Qué debe tener en cuenta/), 'Es una boda')
+      await user.click(screen.getByRole('button', { name: 'Hacerlo' }))
+
+      expect(await screen.findByText(/2 reglas: 1 color, 1 posición\./)).toBeInTheDocument()
+      const [asked] = vi.mocked(reglasConIA).mock.calls[0] ?? []
+      /* Rojo and Frente: Persecución has its rule and a Show cannot have one. */
+      expect(asked?.pendientes.map((one) => one.name)).toEqual(['Rojo', 'Frente'])
+      expect(asked?.funciones).toBe(FUNCTIONS)
+      expect(asked?.instruccion).toBe('Es una boda')
+      expect(asked?.ajustes).toBe(AI)
+      expect(onChanged).toHaveBeenCalled()
+      /* The plain proposal was not run alongside. */
+      expect(api.autoSuggest).not.toHaveBeenCalled()
+    })
+
+    it('has nothing to offer when every function is marked', async () => {
+      vi.mocked(api.aiSettings).mockResolvedValue(AI)
+      mount({
+        pilot: pilot({ rules: [rule(), rule({ function: 2 }), rule({ function: 3 })] }),
+      })
+
+      expect(await screen.findByRole('button', { name: 'Proponer con IA' })).toBeDisabled()
+    })
   })
 
   it('a setting names one field and sends one field', async () => {

@@ -430,6 +430,13 @@ jobs:
       - name: Smoke test - the assistant builds what it says, through the proxy
         run: ./server/test/ai-ui-smoke.sh orchidlightsd
 
+      # The assistant asked from where the work is: a button board, a script
+      # and the autopilot's rules, each from its own screen. The scripted
+      # model hands in a wrong answer once on purpose, and the desk has to
+      # send it back rather than write it.
+      - name: Smoke test - one-shot assistant tasks write what was checked, as one undo
+        run: ./server/test/ai-tasks-smoke.sh orchidlightsd
+
       - name: Smoke test - an unresolvable fixture is reported, not swallowed
         run: |
           set -euo pipefail

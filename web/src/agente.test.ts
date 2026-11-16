@@ -207,4 +207,28 @@ describe('a turn', () => {
 
     expect(eventos.at(-1)).toEqual({ tipo: 'aviso', texto: expect.stringMatching(/vueltas/) })
   })
+
+  it('ends after a round of tools when told it has what it came for, without another call', async () => {
+    const { h, ejecutar } = herramienta('entregar')
+    const g = guion([
+      respuesta('herramientas', [{ id: 'a', nombre: 'entregar', entrada: { nombre: 'x' } }]),
+      respuesta('fin'),
+    ])
+    const llamar = vi.spyOn(g.dialecto, 'llamar')
+
+    await turno({
+      dialecto: g.dialecto,
+      herramientas: [h],
+      contexto: contexto(),
+      texto: 'hola',
+      adjuntos: [],
+      evento: () => undefined,
+      hasta: () => ejecutar.mock.calls.length > 0,
+    })
+
+    expect(llamar).toHaveBeenCalledTimes(1)
+    /* The call still got its answer: a history with a tool left unanswered is
+       one the provider refuses. */
+    expect(g.resultados).toEqual([[{ id: 'a', contenido: 'hecho', error: false }]])
+  })
 })

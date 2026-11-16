@@ -26,6 +26,7 @@ import {
   type FunctionState,
   api,
 } from './api'
+import { TareaIA, useIA } from './ia'
 import { Icon } from './icons'
 import { Segmented, Sheet, useDismiss } from './ui'
 
@@ -470,10 +471,14 @@ export function PilotTable({
 }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /* The assistant, when this desk has one set up. */
+  const ia = useIA()
+  const [asking, setAsking] = useState(false)
 
   const candidates = functions.filter((fn) => !NOT_A_LOOK.has(fn.type))
   const ruleOf = new Map(pilot.rules.map((rule) => [rule.function, rule]))
-  const unmarked = candidates.filter((fn) => !ruleOf.has(fn.id)).length
+  const pending = candidates.filter((fn) => !ruleOf.has(fn.id))
+  const unmarked = pending.length
 
   const run = (action: () => Promise<unknown>) => {
     setError(null)
@@ -520,15 +525,46 @@ export function PilotTable({
       <section className="settings-group" aria-label="Reglas">
         <div className="pilot-table-head">
           <h3 className="group-title">Reglas ({pilot.rules.length})</h3>
-          <button
-            type="button"
-            disabled={busy || unmarked === 0}
-            title="Solo color es un color, solo pan y tilt una posición, solo shutter un acento; lo demás, un look. Se deshace de una vez."
-            onClick={() => void propose()}
-          >
-            Proponer {unmarked > 0 ? `las ${unmarked} sin marcar` : ''}
-          </button>
+          <div className="pilot-table-actions">
+            <button
+              type="button"
+              disabled={busy || unmarked === 0}
+              title="Solo color es un color, solo pan y tilt una posición, solo shutter un acento; lo demás, un look. Se deshace de una vez."
+              onClick={() => void propose()}
+            >
+              Proponer {unmarked > 0 ? `las ${unmarked} sin marcar` : ''}
+            </button>
+            {ia && (
+              <button
+                type="button"
+                disabled={busy || unmarked === 0}
+                title="La IA mira qué es cada función sin marcar y le da capa, energía y cuándo entra. Se deshace de una vez."
+                onClick={() => setAsking(true)}
+              >
+                Proponer con IA
+              </button>
+            )}
+          </div>
         </div>
+
+        {asking && ia && (
+          <TareaIA
+            titulo="Proponer con IA"
+            explicacion={`La IA mira las ${unmarked} funciones sin marcar —su nombre, su carpeta y lo que escriben— y da a cada una su capa, con qué energía suena y cuándo entra. Las que no son del show las deja sin regla y dice por qué. Las reglas que ya hay no las toca.`}
+            etiqueta="Qué debe tener en cuenta"
+            ejemplo="Es una boda: nada de estrobos, y los looks de «Baile» solo con energía alta"
+            hacer={async (instruccion, control) => {
+              const { reglasConIA } = await import('./encargos')
+              const resumen = await reglasConIA(
+                { ajustes: ia, pendientes: pending, funciones: functions, pilot, instruccion },
+                control,
+              )
+              onChanged()
+              return resumen
+            }}
+            onClose={() => setAsking(false)}
+          />
+        )}
 
         {candidates.length === 0 ? (
           <p className="hint">Este proyecto no tiene funciones que marcar.</p>

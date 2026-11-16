@@ -87,6 +87,17 @@ describe('Anthropic', () => {
     expect(r).toEqual({ llamadas: [], fin: 'fin', uso: { entrada: 1050, salida: 40 } })
   })
 
+  it('thinks as hard as it is told to: a one-shot task asks for less than a show', async () => {
+    const { cliente, pedidos } = anthropicFalso([
+      async () => mensaje([{ type: 'text', text: 'hola' }], 'end_turn'),
+    ])
+    const d = new DialectoAnthropic(cliente, 'claude-opus-5-5', [HERRAMIENTA], 'S', 'medium')
+    d.usuario('una botonera', [])
+    await d.llamar(EVENTOS, new AbortController().signal)
+
+    expect((pedidos[0] as Record<string, unknown>).output_config).toEqual({ effort: 'medium' })
+  })
+
   it('sends an older model none of what it would refuse', async () => {
     const { cliente, pedidos } = anthropicFalso([async () => mensaje([], 'end_turn')])
     const d = new DialectoAnthropic(cliente, 'claude-3-haiku', [HERRAMIENTA], 'S')

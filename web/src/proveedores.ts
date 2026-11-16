@@ -83,6 +83,9 @@ export class DialectoAnthropic implements Dialecto {
     private readonly modelo: string,
     private readonly herramientas: Herramienta[],
     private readonly sistema: string,
+    /** Building a show is many steps that depend on each other, and that is
+     *  what the default is for. A one-shot task asks for less. */
+    private readonly esfuerzo: 'low' | 'medium' | 'high' = 'high',
   ) {}
 
   usuario(texto: string, adjuntos: Adjunto[]) {
@@ -124,8 +127,7 @@ export class DialectoAnthropic implements Dialecto {
         ...(actual
           ? {
               thinking: { type: 'adaptive', display: 'summarized' },
-              /* Building a show is many steps that depend on each other. */
-              output_config: { effort: 'high' },
+              output_config: { effort: this.esfuerzo },
             }
           : {}),
         /* A safety classifier can decline a request; this re-runs it on the

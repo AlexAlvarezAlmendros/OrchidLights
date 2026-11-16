@@ -929,6 +929,71 @@ que no debe ni pedir.
     Escenas exactas, chasers paso a paso; EFX, matrices RGB y shows no se
     previsualizan, y la vista lo dice en vez de enseñar algo falso.
   - Marcada **CIEGO** de forma que nadie la confunda con la sala.
+- [ ] **F10.6 — La IA donde ya está el trabajo.** Hecho todo menos la medida
+      con un modelo de verdad (2026-11-16).
+  - [x] **Tres funciones que ya existían ganan un segundo botón**, que solo se
+    pinta si el asistente está configurado: **«Botonera con IA»** en la
+    selección de Funciones, **«Proponer con IA»** en la tabla del piloto y
+    **«Escribir con IA»** en el editor de scripts. El botón de siempre sigue
+    donde estaba y hace lo mismo; una mesa sin asistente no ve nada nuevo.
+  - [x] **El modelo decide y la mesa escribe.** Una tarea le da al modelo los
+    datos —cada función con una línea de lo que escribe: «8 fixtures: Blue
+    255, Dimmer 255»—, le deja mirar con herramientas de solo lectura
+    (`ver_funcion`, `ver_fixture`) y recoge **una** respuesta por una
+    herramienta de entrega. Esa respuesta la comprueba el código, y una que no
+    pasa vuelve al modelo como error para que la corrija; a la tercera, la
+    tarea falla diciendo por qué. Lo que se escribe sale por las mismas rutas
+    REST que el botón manual, en **un lote de undo**. Nada de lo que dice el
+    modelo se ejecuta tal cual: uno flojo da una botonera peor, no una consola
+    rota. El motor de tareas se niega a arrancar si entre lo que se le da para
+    mirar hay una herramienta que escribe o enciende.
+  - [x] **La botonera**: el modelo pone a cada botón texto, color y acción, y
+    reparte las funciones en grupos, que son marcos o marcos solo. Se comprueba
+    que cada función elegida está en exactamente un botón y que los colores lo
+    son; un `override` sobre algo que no es una escena se escribe como el
+    `toggle` que el motor haría de él.
+  - [x] **Las reglas del piloto**: donde el botón de siempre saca la capa de los
+    canales, el modelo da además la energía, la línea de entrada y los
+    compases, con las reglas que el proyecto ya tiene como criterio y lo que
+    diría el detector como pista. Puede dejar una función **sin regla, con el
+    motivo** —la luz de sala no es del show—, y la hoja lo dice. Se comprueba
+    lo que el daemon rechazaría, antes de pedírselo, y que `color` solo cae
+    sobre una escena.
+  - [x] **El script**: el programa se escribe a partir de una frase, con las
+    funciones y las fixtures del proyecto por id. La comprobación del motor
+    (`/script/check`) mira la forma de cada línea y deja pasar
+    `startfunction:999` y una orden que no existe, así que el significado se
+    comprueba aquí: órdenes que el motor tiene, ids que existen, canales que
+    la fixture tiene, saltos a etiquetas que están. **`systemcommand` se
+    rechaza siempre**: ejecuta programas en el equipo de la mesa, y eso no lo
+    decide la respuesta de un modelo.
+  - [x] **Esfuerzo medio y ni una llamada de más**: una tarea es una respuesta
+    con los datos ya en la mesa y alguien esperando el botón que pulsó. El
+    turno termina en cuanto la entrega vale, sin volver al modelo para oírle
+    decir que ha acabado. Va por el mismo proxy, así que el modelo fijado, la
+    clave y el tope por dispositivo son los del asistente.
+  - [x] La hoja es una para las tres: una frase opcional con lo que se quiere
+    —obligatoria en el script—, cada paso del modelo según ocurre, **Parar**, y
+    al final lo que quedó hecho. Mientras trabaja no se cierra con un toque
+    fuera: se para con Parar. Los SDKs siguen en su trozo aparte, y las tareas
+    son otro de 10 KB comprimidos que solo baja al pedir la primera.
+  - [x] Tests: 75 nuevos con dobles, entre el motor de tareas, las tres
+    comprobaciones, lo que se escribe, la hoja y los tres botones. Y
+    **`ai-tasks-smoke.sh`, de punta a punta y en CI**: los tres botones
+    pulsados en Chrome, el SDK de verdad por el proxy y un proveedor falso que
+    entrega mal una vez a propósito —una función sin botón, un
+    `systemcommand`—. Comprueba que lo corregido está en la mesa y lo malo no,
+    que tres deshacer la dejan como estaba, y que al proveedor solo le llegan
+    herramientas de mirar y de entregar.
+  - [ ] **Medirlo con un modelo de verdad**, como F10.2: el mismo show pasado
+    por las tres tareas con Opus y con un modelo local, y las botoneras y
+    reglas resultantes miradas por quien ilumina. Los tres textos de
+    instrucciones salen de pensarlos, no de medirlos. Gasta tokens, así que
+    espera a una clave y a un sí.
+  - Lo que queda fuera, dicho aquí: «Crear faders», «Renombrar numerando» y las
+    palettes siguen sin su versión con IA. El motor es el mismo para todas —una
+    tarea nueva son sus instrucciones, su comprobación y lo que escribe—, así
+    que se añaden cuando se vea cuáles se echan de menos.
 
 #### Lo que no hace, dicho aquí
 

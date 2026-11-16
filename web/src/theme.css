@@ -5156,6 +5156,14 @@ button.linkish.left {
   flex-wrap: wrap;
 }
 
+/* The plain proposal and, on a desk with an assistant, the one that asks it:
+   one group, so the second reads as the other way of doing the first. */
+.pilot-table-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .pilot-table {
   width: 100%;
   border-collapse: collapse;
@@ -5692,6 +5700,30 @@ h2.section[data-note="true"] {
 
 .chat-changes [data-kind="delete"] {
   color: var(--danger);
+}
+
+/* A task asked of the assistant from another screen: the same quiet lines as
+   the conversation's tool steps, since they are the same thing seen from
+   somewhere else. */
+.ai-task-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--font-subhead);
+  color: var(--text-dim);
+}
+
+.ai-task-steps li {
+  border-left: 3px solid var(--border);
+  padding-left: 0.75rem;
+}
+
+.ai-task-result {
+  display: block;
+  border-left: 3px solid var(--live);
+  padding-left: 0.75rem;
 }
 
 .chat-notice {

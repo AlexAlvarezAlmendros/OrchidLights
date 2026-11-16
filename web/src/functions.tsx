@@ -23,6 +23,7 @@ import {
   type FunctionUsage,
   api,
 } from './api'
+import { TareaIA, useIA } from './ia'
 import { Icon } from './icons'
 import { Palettes } from './paletas'
 import { PilotRule, PilotTable } from './piloto'
@@ -99,6 +100,10 @@ export function Functions({
   const [selecting, setSelecting] = useState(false)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   const [batchName, setBatchName] = useState('')
+  /* The assistant, when this desk has one set up: the buttons that ask it
+     are not drawn otherwise. */
+  const ia = useIA()
+  const [boardWithAI, setBoardWithAI] = useState(false)
 
   const run = useCallback(
     async (action: () => Promise<unknown>) => {
@@ -259,6 +264,16 @@ export function Functions({
             >
               Crear botonera
             </button>
+            {ia && (
+              <button
+                type="button"
+                disabled={checked.size === 0}
+                title="La IA agrupa las elegidas, y da a cada botón su texto, su color y su acción"
+                onClick={() => setBoardWithAI(true)}
+              >
+                Botonera con IA
+              </button>
+            )}
             <button
               type="button"
               disabled={checked.size === 0}
@@ -308,6 +323,30 @@ export function Functions({
               Mover a carpeta
             </button>
           </div>
+        )}
+
+        {boardWithAI && ia && (
+          <TareaIA
+            titulo="Botonera con IA"
+            explicacion={`La IA mira las ${checked.size} funciones elegidas y monta con ellas una botonera en la consola: las agrupa por lo que son, y da a cada botón un texto corto, el color de lo que hace y su acción.`}
+            etiqueta="Cómo la quieres"
+            ejemplo="Los colores en una fila y los movimientos en otra; el estrobo, de mantener pulsado"
+            hacer={async (instruccion, control) => {
+              const { botoneraConIA } = await import('./encargos')
+              const resumen = await botoneraConIA(
+                {
+                  ajustes: ia,
+                  funciones: functions.filter((f) => checked.has(f.id)),
+                  nombre: batchName,
+                  instruccion,
+                },
+                control,
+              )
+              onChanged()
+              return resumen
+            }}
+            onClose={() => setBoardWithAI(false)}
+          />
         )}
 
         {creating && (
@@ -636,7 +675,9 @@ function FunctionEditor({
       )}
       {body?.type === 'EFX' && <EfxBody fn={fn} body={body} fixtures={fixtures} onApply={apply} />}
       {body?.type === 'RGBMatrix' && <MatrixBody fn={fn} body={body} onApply={apply} />}
-      {body?.type === 'Script' && <ScriptBody fn={fn} body={body} onApply={apply} />}
+      {body?.type === 'Script' && (
+        <ScriptBody fn={fn} body={body} functions={functions} fixtures={fixtures} onApply={apply} />
+      )}
       {body?.type === 'Audio' && (
         <>
           <TextBody
@@ -1712,14 +1753,21 @@ function Organization({
 function ScriptBody({
   fn,
   body,
+  functions,
+  fixtures,
   onApply,
 }: {
   fn: FunctionState
   body: FunctionBody
+  /** What a script starts and writes to: the model is given both by id. */
+  functions: FunctionState[]
+  fixtures: FixtureState[]
   onApply: (action: () => Promise<unknown>) => Promise<void>
 }) {
   const [draft, setDraft] = useState(body.data ?? '')
   const [errors, setErrors] = useState<number[] | null>(null)
+  const ia = useIA()
+  const [writing, setWriting] = useState(false)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the id on purpose
   useEffect(() => {
@@ -1780,6 +1828,15 @@ function ScriptBody({
         >
           Comprobar sintaxis
         </button>
+        {ia && (
+          <button
+            type="button"
+            title="Cuéntale qué tiene que hacer el script y la IA escribe el programa"
+            onClick={() => setWriting(true)}
+          >
+            Escribir con IA
+          </button>
+        )}
         {errors !== null && (
           <span className="hint" data-warn={errors.length > 0}>
             {errors.length === 0
@@ -1788,6 +1845,49 @@ function ScriptBody({
           </span>
         )}
       </div>
+      {writing && ia && (
+        <TareaIA
+          titulo="Escribir el script con IA"
+          explicacion={
+            draft.trim() === ''
+              ? 'Cuenta qué tiene que hacer y la IA escribe el programa, con las funciones y las fixtures de este proyecto. Lo comprueba el motor antes de guardarlo.'
+              : 'Cuenta qué tiene que hacer o qué hay que cambiar: la IA parte del programa que ya hay y lo entrega entero. Lo comprueba el motor antes de guardarlo.'
+          }
+          etiqueta="Qué tiene que hacer"
+          ejemplo="Arranca «Azul frontal», espera 10 segundos, pásalo a «Rojo» y repite hasta que lo pare"
+          obligatoria
+          hacer={async (instruccion, control) => {
+            const { scriptConIA } = await import('./encargos')
+            const programa = await scriptConIA(
+              {
+                ajustes: ia,
+                funcion: fn,
+                programa: draft,
+                funciones: functions,
+                fixtures,
+                instruccion,
+              },
+              control,
+            )
+            /* The same call a hand-typed program takes on leaving the field.
+               `onApply` shows a refusal on the screen behind and swallows it;
+               this sheet has to know too. */
+            let refused: unknown = null
+            await onApply(() =>
+              api.setBody(fn.id, { data: programa }).catch((cause: unknown) => {
+                refused = cause
+                throw cause
+              }),
+            )
+            if (refused !== null) throw refused
+            setDraft(programa)
+            setErrors(null)
+            const lines = programa.split('\n').length
+            return `Programa escrito: ${lines} ${lines === 1 ? 'línea' : 'líneas'}.`
+          }}
+          onClose={() => setWriting(false)}
+        />
+      )}
     </div>
   )
 }
