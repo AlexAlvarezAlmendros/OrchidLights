@@ -13,10 +13,17 @@ import { OrchidClient } from '../src/client.js'
 import { SpecError, planApply } from '../src/spec/apply.js'
 import { completeRule, exportAutopilot, exportRule } from '../src/spec/auto.js'
 import { ChannelNames } from '../src/spec/channels.js'
+import { Resolver } from '../src/spec/resolver.js'
 import type { ShowSpec } from '../src/spec/types.js'
 
 /** Una mesa con lo justo, servida desde un objeto. */
-function desk(overrides: Record<string, unknown> = {}): OrchidClient {
+interface Call {
+  method: string
+  path: string
+  body: unknown
+}
+
+function desk(overrides: Record<string, unknown> = {}, calls: Call[] = []): OrchidClient {
   const answers: Record<string, unknown> = {
     '/fixtures': [
       {
@@ -68,7 +75,11 @@ function desk(overrides: Record<string, unknown> = {}): OrchidClient {
   // Interceptado en request(): todo lo tipado de arriba pasa por aquí, así que
   // el código bajo prueba es el de verdad y no una copia.
   Object.defineProperty(client, 'request', {
-    value: async (_method: string, path: string) => {
+    value: async (method: string, path: string, body?: unknown) => {
+      calls.push({ method, path, body })
+      // Una escritura contesta lo que el test diga con «POST /ruta», y si no,
+      // un objeto vacío: aquí importa lo que se mandó, no lo que volvió.
+      if (method !== 'GET') return answers[`${method} ${path}`] ?? {}
       if (path in answers) return answers[path]
       const error = new Error(`404 ${path}`)
       throw error
@@ -524,6 +535,216 @@ describe('el piloto automático en el documento', () => {
     // Y uno sin reglas se aplica como siempre: no es un daemon roto, es uno viejo.
     const plain = await planApply(desk(), { ...base, functions: [{ name: 'Azul', type: 'Scene' }] })
     expect(plain.problems).toEqual([])
+  })
+})
+
+describe('la consola del documento', () => {
+  const button = { id: 1, type: 'button', caption: 'Azul', functionId: 3, action: 'Toggle' }
+  const console_ = (children: unknown[]) => ({
+    '/vc': { type: 'virtualconsole', children: [{ id: 9, type: 'frame', children }] },
+  })
+
+  it('en un proyecto sin consola se crea, en vez de perderse sin decir nada', async () => {
+    // desk() no contesta /vc: es el 404 de un proyecto nacido en el daemon.
+    const { actions, problems } = await planApply(desk(), {
+      ...base,
+      console: { widgets: [{ type: 'button', caption: 'Azul', functionId: 'Azul' }] },
+    })
+    expect(problems).toEqual([])
+    expect(actions.map((a) => [a.section, a.kind, a.name])).toEqual([
+      ['console', 'create', '/Azul'],
+    ])
+  })
+
+  it('«Button» y «button» son el mismo widget, y «flash» la misma acción que «Flash»', async () => {
+    const { actions } = await planApply(desk(console_([{ ...button, action: 'Flash' }])), {
+      ...base,
+      console: {
+        widgets: [{ type: 'Button', caption: 'Azul', functionId: 'Azul', action: 'flash' }],
+      },
+    })
+    expect(actions).toEqual([])
+  })
+
+  it('una lista escrita a mano es el contenido del marco principal', async () => {
+    const calls: Call[] = []
+    const client = desk({ ...console_([button]), 'POST /vc/widgets': { id: 2 } }, calls)
+    const { actions } = await planApply(client, {
+      ...base,
+      console: {
+        widgets: [
+          { type: 'button', caption: 'Azul', functionId: 'Azul' },
+          { type: 'label', caption: 'LOOKS' },
+        ],
+      },
+    })
+    // El que ya está no se toca; el nuevo se crea dentro del marco principal.
+    expect(actions.map((a) => [a.kind, a.name])).toEqual([['create', '/LOOKS']])
+
+    await actions[0]?.run(new Resolver(client))
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ type: 'label', parent: 9 })
+  })
+
+  it('y el árbol entero que saca el exportador sigue casando', async () => {
+    const { actions } = await planApply(desk(console_([button])), {
+      ...base,
+      console: {
+        widgets: [
+          {
+            type: 'frame',
+            children: [{ type: 'button', caption: 'Azul', functionId: 'Azul', action: 'Toggle' }],
+          },
+        ],
+      },
+    })
+    expect(actions).toEqual([])
+  })
+})
+
+describe('la rejilla de un grupo se manda entera', () => {
+  it('un grupo descrito solo con celdas nace con ellas', async () => {
+    const calls: Call[] = []
+    const client = desk({ 'POST /fixture-groups': { id: 5 } }, calls)
+    const { actions, problems } = await planApply(client, {
+      ...base,
+      fixtureGroups: [{ name: 'Pares', cells: [{ x: 1, y: 0, fixture: 'Cabeza L' }] }],
+    })
+    expect(problems).toEqual([])
+    expect(actions.map((a) => [a.section, a.kind, a.name])).toEqual([
+      ['fixtureGroups', 'create', 'Pares'],
+    ])
+
+    await actions[0]?.run(new Resolver(client))
+    const writes = calls.filter((c) => c.method !== 'GET')
+    expect(writes).toEqual([
+      { method: 'POST', path: '/fixture-groups', body: { name: 'Pares', fixtures: [0] } },
+      {
+        method: 'PATCH',
+        path: '/fixture-groups/5',
+        body: { size: { width: 2, height: 1 }, cells: [{ x: 1, y: 0, fixture: 0, head: 0 }] },
+      },
+    ])
+  })
+
+  it('cambiar el tamaño manda tamaño y celdas, no un `size` suelto que el daemon ignora', async () => {
+    const calls: Call[] = []
+    const client = desk(
+      {
+        '/fixture-groups': [
+          {
+            id: 0,
+            name: 'Frontales',
+            size: { height: 1, width: 1 },
+            fixtures: [0],
+            cells: [{ x: 0, y: 0, fixture: 0, head: 0 }],
+          },
+        ],
+      },
+      calls,
+    )
+    const { actions } = await planApply(client, {
+      ...base,
+      fixtureGroups: [{ name: 'Frontales', fixtures: ['Cabeza L'], size: { width: 2, height: 1 } }],
+    })
+    expect(actions.map((a) => [a.kind, a.detail])).toEqual([['update', 'rejilla']])
+
+    await actions[0]?.run(new Resolver(client))
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+      size: { width: 2, height: 1 },
+      cells: [{ x: 0, y: 0, fixture: 0, head: 0 }],
+    })
+  })
+
+  it('las celdas escritas se comparan: mover una fixture de celda es un cambio', async () => {
+    const group = {
+      id: 0,
+      name: 'Frontales',
+      size: { height: 1, width: 2 },
+      fixtures: [0],
+      cells: [{ x: 0, y: 0, fixture: 0, head: 0 }],
+    }
+    const same = await planApply(desk({ '/fixture-groups': [group] }), {
+      ...base,
+      fixtureGroups: [
+        {
+          name: 'Frontales',
+          fixtures: ['Cabeza L'],
+          size: { width: 2, height: 1 },
+          cells: [{ x: 0, y: 0, fixture: 'Cabeza L' }],
+        },
+      ],
+    })
+    expect(same.actions).toEqual([])
+
+    const moved = await planApply(desk({ '/fixture-groups': [group] }), {
+      ...base,
+      fixtureGroups: [
+        {
+          name: 'Frontales',
+          fixtures: ['Cabeza L'],
+          size: { width: 2, height: 1 },
+          cells: [{ x: 1, y: 0, fixture: 'Cabeza L' }],
+        },
+      ],
+    })
+    expect(moved.actions.map((a) => [a.kind, a.detail])).toEqual([['update', 'rejilla']])
+  })
+
+  it('más fixtures que celdas se dice antes de tocar nada', async () => {
+    const { problems } = await planApply(
+      desk({
+        '/fixtures': [
+          { id: 0, name: 'A', universe: 1, address: 1, channels: 1 },
+          { id: 1, name: 'B', universe: 1, address: 2, channels: 1 },
+        ],
+      }),
+      {
+        ...base,
+        fixtureGroups: [{ name: 'Par', fixtures: ['A', 'B'], size: { width: 1, height: 1 } }],
+      },
+    )
+    expect(problems).toEqual([
+      'fixtureGroups: "Par" tiene 2 fixtures y una rejilla de 1×1, donde caben 1',
+    ])
+  })
+})
+
+describe('un EFX que ya es el pedido no se vuelve a escribir', () => {
+  it('la geometría se compara por las claves que el documento nombra', async () => {
+    const efx = {
+      '/functions': [{ id: 3, name: 'Círculo', type: 'EFX', fadeIn: 0, fadeOut: 0, duration: 0 }],
+      '/functions/3/body': {
+        algorithm: 'Circle',
+        heads: [],
+        // El daemon la devuelve entera, con lo que el documento no menciona.
+        geometry: {
+          width: 90,
+          height: 60,
+          xOffset: 127,
+          yOffset: 110,
+          rotation: 0,
+          xFrequency: 2,
+          yFrequency: 3,
+        },
+      },
+    }
+    const settled = await planApply(desk(efx), {
+      ...base,
+      functions: [
+        { name: 'Círculo', type: 'EFX', algorithm: 'Circle', geometry: { width: 90, height: 60 } },
+      ],
+    })
+    expect(settled.actions).toEqual([])
+
+    const wider = await planApply(desk(efx), {
+      ...base,
+      functions: [
+        { name: 'Círculo', type: 'EFX', algorithm: 'Circle', geometry: { width: 120, height: 60 } },
+      ],
+    })
+    expect(wider.actions.map((a) => [a.section, a.kind, a.name])).toEqual([
+      ['functions', 'update', 'Círculo'],
+    ])
   })
 })
 
