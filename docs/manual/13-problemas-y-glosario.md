@@ -2,91 +2,104 @@
 
 [← Escritorio y agentes](12-escritorio-y-agentes.md) · [Índice](README.md)
 
-## «No se enciende nada»
+Este capítulo tiene dos partes: una lista de problemas frecuentes con su
+solución, y un glosario con el significado de las palabras técnicas del manual.
 
-Sigue la señal de izquierda a derecha y encontrarás dónde se corta:
+## Si no se enciende ningún foco
 
-![El camino de la señal](img/d-senal.svg)
+Revisa estos puntos en orden. Siguen el recorrido de la señal, desde la función
+hasta el foco:
 
-| Mira | Dónde | Qué buscas |
+![El recorrido de la señal](img/d-senal.svg)
+
+| Paso | Qué comprobar | Dónde mirar | Cómo arreglarlo |
+|---|---|---|---|
+| 1 | ¿Está activado el BLACKOUT? | En la barra superior, el botón dice *SALIR DE BLACKOUT*. | Púlsalo. |
+| 2 | ¿Hay alguna función en marcha? | En la barra superior, el botón STOP no tiene número. | Enciende una función. |
+| 3 | ¿Está bajado el Grand Master? | En la barra superior, *GM* marca 0 % o un valor bajo. | Púlsalo y súbelo. |
+| 4 | ¿Hay un fader submaster a cero? | En *Consola › Niveles*. | Súbelo. |
+| 5 | ¿Cambian los valores de los canales? | En *Directo › Mesa*. | Si cambian, el programa funciona y el problema está en la salida o en el foco. |
+| 6 | ¿Tiene salida el universo? | En *Patch › Universos*, el campo *Salida* dice «ninguna». | Elige una salida. |
+| 7 | ¿Coinciden la dirección y el modo con los del foco? | En *Patch › Fixtures*. | Pon la misma dirección y el mismo modo que en el menú del foco. |
+
+## Otros problemas frecuentes
+
+| Problema | Causa habitual | Solución |
 |---|---|---|
-| 1. ¿Hay **BLACKOUT**? | La barra | El botón dice *SALIR DE BLACKOUT*. |
-| 2. ¿Está la función **en marcha**? | La barra: *STOP n* | Si pone *STOP* sin número, no corre nada. |
-| 3. ¿El **Grand Master** está subido? | La barra: *GM 100%* | Un GM a 0 % apaga toda la intensidad. |
-| 4. ¿Hay un **submaster** a cero? | Consola › Niveles | Un submaster recién creado nace a 0 y apaga su marco. |
-| 5. ¿Salen valores? | Mesa | Si los canales se mueven aquí, la mesa está haciendo su parte. |
-| 6. ¿El universo **tiene salida**? | Patch › Universos | *(ninguna — este universo no llega a nada)*. |
-| 7. ¿Dirección y **modo** coinciden con el foco? | Patch › Fixtures | El modo de la mesa tiene que ser el del menú del foco. |
-
-Con una terminal, `orchidctl dmx 1` dice lo que sale por el universo 1 después
-del Grand Master: es lo que reciben las lámparas.
-
-## Otros tropiezos
-
-| Pasa esto | Suele ser |
-|---|---|
-| **El color sale mal en todo el rig** | El modo equivocado, o las direcciones desplazadas un canal. |
-| **Pulso un color sobre un chaser y sale otro distinto** | El botón está en *Toggle* y los colores se mezclan. Ponlo en *Override*. → [Paletas](05-consola.md#paletas-recolorear-sin-parar) |
-| **La lista de salidas está vacía** | El motor se arrancó con `--no-output`. |
-| **No puedo editar la consola** | El show viene de QLC+ 4: *Consola › Editar › Asignar identificadores*. |
-| **Un foco sale como «sin definición»** | Falta su perfil `.qxf`. Cópialo a `~/.orchidlights/fixtures` (también se leen los de `~/.qlcplus/fixtures`). |
-| **El ala MIDI no mueve nada** | El universo no tiene *Entrada*, o le falta el *Perfil de entrada*. Los faders motorizados necesitan además *Feedback*. |
-| **El móvil no llega a la mesa** | La mesa solo escucha en su equipo: arráncala con `--listen-all` y empareja el móvil. |
-| **«Este daemon pide un token»** | Estás entrando desde otro equipo sin llave. Empareja el dispositivo. → [capítulo 10](10-dispositivos-y-acceso.md) |
-| **Aviso de «copia de recuperación»** | La mesa se cerró con cambios sin guardar. *Recuperar* trae lo que tenías. |
-| **El piloto no hace nada** | Ninguna función tiene regla, la capa está apagada, o no hay pulso: arranca el metrónomo o elige *Audio*. |
-| **El piloto cambia a destiempo** | No sabe dónde está el «uno»: **Uno aquí**. |
-| **Ctrl+Z no para un chaser** | Arrancar una función no es una edición. Usa STOP. |
-| **Abrí el show en QLC+ y he perdido el orden y las reglas** | QLC+ no conserva lo que no conoce. Recupéralo de `orchidctl export`. |
-| **He cerrado sin guardar** | Al abrir, la mesa ofrece la copia de recuperación. |
-| **La mesa no arranca: «no encuentra la librería»** | Indícale dónde está con `--fixtures <carpeta>`. |
+| Los colores salen cambiados en todos los focos. | El modo o la dirección no coinciden con los del foco. | Corrígelos en *Patch › Fixtures*. |
+| Pulso un color sobre una secuencia y sale otro distinto. | El botón es normal y los colores se suman. | Cambia el botón a *Override*. Ver [Paletas de color](05-consola.md#paletas-de-color). |
+| La lista de salidas está vacía. | El programa se arrancó con `--no-output`. | Arráncalo sin esa opción. |
+| No puedo editar la consola. | El proyecto viene de QLC+ 4. | En *Consola › Editar*, pulsa **Asignar identificadores**. |
+| Un foco aparece como «sin definición». | El programa no conoce ese modelo. | Copia su archivo `.qxf` a la carpeta `~/.orchidlights/fixtures`. |
+| El controlador MIDI no hace nada. | El universo no tiene entrada. | En *Patch › Universos*, elige la *Entrada* y su *Perfil de entrada*. |
+| El móvil no puede entrar. | El programa solo acepta conexiones de su propio equipo. | Arráncalo con `--listen-all` y empareja el móvil. Ver el [capítulo 10](10-dispositivos-y-acceso.md). |
+| Aparece «Este daemon pide un token». | Estás entrando desde otro equipo sin estar emparejado. | Empareja el dispositivo. |
+| Aparece un aviso de «copia de recuperación». | El programa se cerró con cambios sin guardar. | Pulsa **Recuperar** para no perderlos. |
+| El piloto automático no hace nada. | Ninguna función tiene regla, o no hay ritmo. | Marca funciones en *Funciones › Piloto* y enciende el metrónomo (BPM). |
+| El piloto cambia fuera de ritmo. | No sabe dónde empieza el compás. | Pulsa **Uno aquí** al empezar un compás. |
+| `Ctrl+Z` no para una función. | Deshacer solo anula cambios del proyecto. | Usa STOP. |
+| He perdido el orden de la consola o las reglas del piloto. | Guardaste el proyecto desde QLC+. | Recupéralos de una copia hecha con `orchidctl export`. |
+| El programa no arranca y dice que no encuentra la librería. | No encuentra la lista de modelos de focos. | Arráncalo con `--fixtures` seguido de la carpeta donde está. |
 
 ## Glosario
 
-| Palabra | Qué significa aquí |
+| Palabra | Significado |
 |---|---|
-| **Acento** | Capa del piloto para golpes breves: un estrobo, un blinder. |
-| **ArtNet · sACN (E1.31)** | DMX por red. Lo más habitual para sacar la señal. |
-| **Blackout** | Todo a oscuras: para las funciones y cierra la salida. |
-| **BPM** | Pulsos por minuto: el tempo. |
-| **Canal** | Uno de los 512 valores de un universo. Cada foco usa varios. |
-| **Chaser** | Función que encadena otras, paso a paso. |
-| **Colección** | Función que arranca varias a la vez. |
-| **Cue** | Un paso de una lista, con su nombre y sus tiempos. |
-| **Cue list** | Widget para ir pasando los cues de un chaser a mano. |
-| **Daemon · motor** | El programa que calcula las luces y sirve la mesa. |
-| **Dirección** | El primer canal DMX de un foco, del 1 al 512. |
-| **DMX** | El protocolo con el que se controlan los focos. |
-| **Drop** | El momento en que la música rompe. |
-| **EFX** | Función que mueve cabezas dibujando figuras. |
-| **Energía** | Lo intensa que suena la música ahora, comparada con los últimos minutos. |
-| **Escena** | Función que pone unos canales a unos valores. |
-| **Feedback** | La señal que vuelve a un ala para encender sus LED y mover sus faders. |
-| **Fixture** | Un aparato de luz, con su perfil. |
-| **Flash** | Encender mientras se sujeta el botón. |
-| **Función** | Cualquier cosa que la mesa sabe hacer: escena, chaser, EFX… |
-| **Grand Master (GM)** | El fader que gobierna la intensidad de todo el rig. |
-| **HTP** | *Highest takes precedence*: gana el valor más alto. Así se mezcla la intensidad. |
-| **LTP** | *Latest takes precedence*: gana el último. Así se mezclan pan, tilt y gobos. |
-| **Llave maestra** | El token del equipo de la mesa: lo abre todo. |
-| **Look** | Un aspecto del escenario: una escena, o varias cosas a la vez. |
-| **Marco solo** | Grupo de botones donde solo hay uno encendido a la vez. |
-| **Modo** | La variante de canales en la que trabaja un foco. |
-| **Override** | Dejar una escena encima de lo que corre, sustituyendo sus canales. |
-| **Paleta** | Escena con solo color, puesta encima con *override*. |
-| **Palette** | Valor con nombre (un color, una posición) que comparten varias escenas. |
-| **Pan · Tilt** | Giro horizontal y vertical de una cabeza móvil. |
-| **Passthrough** | La entrada de un universo sale tal cual por su salida. |
-| **Patch** | Qué foco está en qué dirección de qué universo, y por dónde sale. |
-| **Perfil** | La descripción de un foco (`.qxf`) o de un ala (perfil de entrada). |
-| **Playback** | Fader que lleva la intensidad de una función. |
-| **Regla** | Lo que una función es para el piloto: capa, energía y cuándo entra. |
-| **Secuencia** | Chaser con valores propios por paso, sobre una misma escena. |
-| **Show** | Función con línea de tiempo y pistas. También, el proyecto entero. |
-| **Sujetar · Soltar** | Mandar a mano sobre un canal, y devolvérselo al show. |
-| **Submaster** | Fader que escala lo que cuelga de su marco. |
-| **Universo** | 512 canales DMX que salen por una salida. |
-| **Volcar** | Convertir lo que sujetas a mano en una escena. |
-| **Widget** | Un control de la consola. |
+| **Acento** | Capa del piloto automático para efectos breves, como un estrobo. |
+| **ArtNet** | Sistema para enviar DMX por una red de ordenadores. |
+| **Blackout** | Apagado instantáneo de todos los focos. |
+| **BPM** | Pulsos por minuto. Mide la velocidad de la música. |
+| **Cabeza móvil** | Foco que puede girar y cambiar de dirección. |
+| **Canal** | Un valor de 0 a 255 que controla una cosa de un foco: su rojo, su intensidad, su giro, etc. |
+| **Chaser** | Función que enciende otras funciones una detrás de otra. |
+| **Colección** | Función que enciende varias funciones a la vez. |
+| **Compás** | Grupo de pulsos de la música. Normalmente son 4. |
+| **Consola** | Pantalla con los botones y faders para manejar el show. |
+| **Cue** | Cada paso de una lista, con su nombre y sus tiempos. |
+| **Cue list** | Control de la consola que muestra los pasos de un chaser para avanzar por ellos a mano. |
+| **Dimmer** | Canal que controla la intensidad de la luz. También, un regulador de intensidad. |
+| **Dirección** | Número del primer canal DMX que ocupa un foco, del 1 al 512. |
+| **DMX** | Sistema estándar para controlar aparatos de iluminación. |
+| **Drop** | Momento en que la música estalla después de una subida. |
+| **E1.31 (sACN)** | Otro sistema para enviar DMX por una red. |
+| **EFX** | Función que mueve cabezas móviles dibujando una figura. |
+| **Emparejar** | Dar de alta un móvil o una tableta para que pueda entrar en el programa. |
+| **Energía** | Intensidad de la música en un momento, comparada con los minutos anteriores. |
+| **Escena** | Función que pone unos canales en unos valores fijos. |
+| **Fader** | Control deslizante. |
+| **Feedback** | Señal que el programa envía a un controlador para encender sus luces o mover sus faders. |
+| **Fixture** | Aparato de iluminación: un foco, una cabeza móvil, un regulador. |
+| **Flash** | Tipo de botón que solo está encendido mientras se mantiene pulsado. |
+| **Frase** | Grupo de compases de la música. Normalmente son 8. |
+| **Función** | Acción que el programa hace con los focos: una escena, un chaser, un movimiento, etc. |
+| **Grand Master (GM)** | Control que regula la intensidad de todos los focos a la vez. |
+| **HTP** | Forma de mezclar valores en la que gana el más alto. Se usa para la intensidad y el color. |
+| **Llave** | Código que permite a un dispositivo entrar en el programa. |
+| **Llave maestra** | Código que da acceso completo al programa. |
+| **Look** | Aspecto general de la iluminación en un momento. También, la capa principal del piloto automático. |
+| **LTP** | Forma de mezclar valores en la que gana el último que llega. Se usa para el movimiento. |
+| **Marco** | Recuadro que agrupa controles en la consola. |
+| **Marco solo** | Marco en el que solo puede haber un botón encendido a la vez. |
+| **Matriz RGB** | Función que dibuja un efecto de color animado sobre un grupo de focos. |
+| **MIDI** | Sistema de conexión de controladores con faders y botones físicos. |
+| **Modo** | Configuración de un foco que decide cuántos canales usa. |
+| **Motor** | La parte del programa que calcula las luces y envía la señal. |
+| **Override** | Tipo de botón que pone una escena por encima de lo que está encendido. |
+| **Paleta de color** | Botón que cambia el color de lo que está encendido sin pararlo. |
+| **Palette** | Valor guardado con un nombre para usarlo en varias escenas. |
+| **Pan · Tilt** | Giro horizontal y giro vertical de una cabeza móvil. |
+| **PAR** | Tipo de foco fijo muy común. |
+| **Passthrough** | Opción que envía directamente a la salida lo que llega por la entrada. |
+| **Patch** | Lista de los focos del proyecto, con su dirección y su salida. |
+| **Perfil de entrada** | Lista de los mandos de un controlador externo, con su nombre. |
+| **Playback** | Modo de fader que regula la intensidad de una función. |
+| **Regla** | Indicación de si el piloto automático puede usar una función y cuándo. |
+| **Secuencia** | Función con varios pasos, cada uno con sus propios valores. |
+| **Show** | Función que coloca otras funciones en una línea de tiempo. También se llama así al proyecto completo. |
+| **Soltar** | Dejar de controlar un canal a mano. |
+| **Submaster** | Modo de fader que regula la intensidad de los controles de su marco. |
+| **Universo** | Línea DMX con 512 canales. |
+| **Volcar** | Guardar como escena los valores puestos a mano. |
+| **Widget** | Cada control de la consola: botón, fader, etc. |
 
 [← Escritorio y agentes](12-escritorio-y-agentes.md) · [Índice](README.md)

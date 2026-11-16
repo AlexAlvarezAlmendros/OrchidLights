@@ -2,108 +2,121 @@
 
 [← Mesa](06-mesa.md) · [Índice](README.md) · [Piloto automático →](08-piloto-automatico.md)
 
-Dos vistas del mismo rig: la **Planta** lo enseña desde arriba, en 2D, y es para
-el directo; el **Escenario** lo enseña en 3D, con los haces, y es para montar y
-para ver cómo queda sin encender la sala.
+La Planta y el Escenario son dos pantallas que muestran dónde está colocado
+cada foco y qué luz está dando en ese momento.
+
+- La **Planta** es un plano visto desde arriba, en dos dimensiones.
+- El **Escenario** es una vista en tres dimensiones, con los haces de luz.
+
+Sirven para colocar los focos en su sitio, para ver el resultado sin necesidad
+de encender los aparatos reales y para controlar focos concretos tocándolos.
 
 ## Planta
 
-![La planta, con un look rojo en marcha](img/07-planta.png)
+La Planta es un plano del escenario visto desde arriba. Está en
+*Directo › Planta*.
 
-1. **Cada lámpara, con el color que está dando ahora mismo.** Un círculo de
-   puntos es un foco apagado.
-2. **Las funciones a mano**: los chasers y efectos del show, para arrancarlos
-   desde aquí, y un BLACKOUT.
-3. **Sin colocar**: los fixtures que están en el patch pero todavía no en el
-   escenario. Púlsalos para ponerlos en el centro y arrastra desde ahí.
-4. **Escenario**: las medidas, las unidades (metros o pies) y una **imagen de
-   fondo** —el plano de la sala— sobre la que colocar.
+![La planta, con una escena roja en marcha](img/07-planta.png)
 
-**Toca una lámpara para elegirla; arrástrala para colocarla.** La rejilla va en
-las unidades del escenario: aquí, 10 × 6 metros.
+| Nº | Elemento | Qué es |
+|---|---|---|
+| 1 | **Un foco** | Cada círculo es un foco, con el color que está dando en ese momento. Un círculo de puntos sin relleno es un foco apagado. |
+| 2 | **Botones de funciones** | Los chasers y movimientos del proyecto, para encenderlos desde aquí. A la derecha hay un botón de BLACKOUT. |
+| 3 | **Sin colocar** | Los focos del proyecto que todavía no están en el plano. Al pulsar uno, aparece en el centro para que lo arrastres a su sitio. |
+| 4 | **Escenario** | Los ajustes del plano: las medidas del escenario, la unidad (metros o pies) y una imagen de fondo, por ejemplo el plano de la sala. |
 
-### Una lámpara
+Para **mover un foco**, arrástralo. Para **seleccionarlo**, púlsalo.
 
-![Una lámpara elegida en la planta](img/07-planta-una.png)
+### Controlar un foco desde la planta
 
-Al tocar un foco se abre su mesa de bolsillo:
+Al pulsar un foco se abre un panel para controlarlo directamente.
 
-- **Intensidad**, con un fader.
-- **Ocho colores** de un toque.
-- **Soltar**, para devolvérsela al show.
-- **Propiedades**: gel (el color con que se dibuja un foco convencional),
-  rotación, **altura**, inclinación, zoom fijo, **pan y tilt invertidos** —un
-  foco colgado boca abajo se apunta al revés— y *Añadir enlazada*, para dibujar
-  la misma lámpara dos veces (un dímer que alimenta dos focos).
+![Un foco seleccionado en la planta](img/07-planta-una.png)
 
-> **Es una mesa, no una edición.** Lo que haces con el fader y los colores
-> sujeta el foco a mano, como en la [Mesa](06-mesa.md): no toca el proyecto ni
-> sobrevive a una recarga. Para guardarlo, [vuélcalo](06-mesa.md#volcar-a-escena).
-> Lo que sí es edición —y se deshace con `Ctrl+Z`— es **mover** la lámpara y
-> cambiar sus propiedades.
-
-### Varias a la vez
-
-![Cuatro lámparas elegidas a la vez](img/07-planta-varias.png)
-
-Arrastra sobre el fondo para dibujar un recuadro y eliges todas las que caen
-dentro. El panel pasa a decir *4 lámparas* y añade cuatro herramientas:
-
-| Botón | Hace |
+| Control | Para qué sirve |
 |---|---|
-| **Alinear en fila** | Todas a la misma profundidad |
-| **Alinear en columna** | Todas a la misma anchura |
-| **Distribuir a lo ancho** | Equidistantes de izquierda a derecha |
-| **Distribuir en profundidad** | Equidistantes de fondo a boca |
+| **Intensidad** | Subir o bajar su luz. |
+| **Los ocho colores** | Ponerlo de ese color con un toque. |
+| **Propiedades** | Cambiar datos del foco en el plano: su altura, su rotación, su inclinación, el color con el que se dibuja y si el giro (pan) o la inclinación (tilt) están invertidos. |
+| **Soltar** | Dejar de controlarlo a mano. |
 
-Con intensidad y color a la vez para todas: es la forma más rápida de montar un
-look a ojo.
+Hay que distinguir dos tipos de cambios:
 
-## Escenario (3D)
+- **La intensidad y el color** que pones aquí son un control a mano, igual que
+  en la [Mesa](06-mesa.md). No se guardan en el proyecto. Para conservarlos,
+  usa [Volcar a escena](06-mesa.md#volcar-a-escena).
+- **La posición y las propiedades** sí son cambios del proyecto. Se guardan al
+  pulsar Guardar y se pueden deshacer con `Ctrl+Z`.
+
+### Controlar varios focos a la vez
+
+Para seleccionar varios focos, arrastra sobre el fondo del plano dibujando un
+recuadro. Quedan seleccionados todos los que estén dentro.
+
+![Cuatro focos seleccionados a la vez](img/07-planta-varias.png)
+
+El panel muestra cuántos hay seleccionados y permite cambiar la intensidad y el
+color de todos a la vez. Además tiene cuatro botones para colocarlos:
+
+| Botón | Qué hace |
+|---|---|
+| **Alinear en fila** | Los pone todos a la misma distancia del fondo. |
+| **Alinear en columna** | Los pone todos en la misma posición de izquierda a derecha. |
+| **Distribuir a lo ancho** | Los separa a la misma distancia unos de otros, de izquierda a derecha. |
+| **Distribuir en profundidad** | Los separa a la misma distancia unos de otros, de delante a atrás. |
+
+## Escenario (vista 3D)
+
+El Escenario es una vista en tres dimensiones de los focos y de la luz que dan.
+Sirve para ver cómo queda el show sin encender los aparatos reales, y para
+colocar los focos a su altura. Está en *Montaje › Escenario*.
 
 ![El escenario en 3D](img/08-escenario.png)
 
-El rig como cuelga y los haces como arden: cada foco con su modelo, su color,
-su apertura y su charco de luz en el suelo.
+Cada foco se dibuja con su forma, y su haz de luz con el color y la dirección
+que tiene en ese momento.
 
-- **Libre**: arrastra para orbitar, rueda para acercarte.
-- **Cenital, Frontal, Lateral**: tres vistas fijas.
-- **Calidad**: *Alta* o *Ligera*, para equipos modestos y tabletas.
-- **Toca una lámpara** para elegirla; **toca el suelo** y todas las móviles
-  apuntan ahí.
+| Control | Para qué sirve |
+|---|---|
+| **Libre** | Mover la vista con libertad: arrastra para girarla y usa la rueda del ratón para acercarte o alejarte. |
+| **Cenital · Frontal · Lateral** | Ver el escenario desde arriba, de frente o de lado. |
+| **Calidad** | *Alta* se ve mejor; *Ligera* va más rápido en equipos poco potentes. |
+| **Editar** | Entrar en el modo para mover y girar focos. |
+
+Al pulsar un foco, se selecciona. Al pulsar el suelo, todas las cabezas móviles
+apuntan a ese punto.
 
 ![Las vistas cenital, frontal y lateral](img/08-vistas.png)
 
-### Editar el escenario
+### Colocar los focos en la vista 3D
+
+El modo Editar sirve para mover, girar, añadir y quitar focos en la vista 3D.
 
 ![El modo Editar del 3D](img/08-editar.png)
 
-| Nº | Botón | Tecla | Hace |
+| Nº | Botón | Tecla | Qué hace |
 |---|---|---|---|
-| 1 | **Listo** | | Sale del modo edición. |
-| 2 | **Mover** | `G` | Flechas para desplazar el foco elegido. |
-| 3 | **Girar** | `R` | Aros para rotarlo: colgarlo, tumbarlo, encararlo. |
-| 4 | **Quitar** | `Supr` | Lo saca del escenario. **Sigue en el patch.** |
-| 5 | **Añadir… · Colocar** | | Trae al escenario un fixture que no estaba. |
+| 1 | **Listo** | | Sale del modo Editar. |
+| 2 | **Mover** | `G` | Muestra unas flechas en el foco seleccionado para desplazarlo. |
+| 3 | **Girar** | `R` | Muestra unos aros en el foco seleccionado para girarlo. |
+| 4 | **Quitar** | `Supr` | Quita el foco de la vista. El foco sigue existiendo en el proyecto. |
+| 5 | **Añadir… · Colocar** | | Trae a la vista un foco del proyecto que no estaba colocado. |
 
-En edición, de cada foco baja una **plomada** hasta el suelo: un foco flotando en
-negro no dice a qué altura cuelga. Más teclas: `F` encuadra lo elegido, `Esc`
-suelta la selección, mantener `Ctrl` activa el **imán** a la rejilla, y `Ctrl+Z`
+En este modo, de cada foco baja una línea vertical hasta el suelo. Sirve para
+ver a qué altura está.
+
+Otras teclas útiles: `F` centra la vista en el foco seleccionado, `Esc` quita
+la selección, mantener `Ctrl` ajusta el movimiento a la cuadrícula y `Ctrl+Z`
 deshace.
 
-> **Colgado o de pie.** Un foco a ras de suelo se dibuja de pie sobre su base;
-> por encima, colgado. Las máquinas que nunca cuelgan (humo, niebla) van siempre
-> al suelo.
+### En qué se mide cada cosa
 
-### Las medidas
-
-| | Se mide en |
+| Dato | Unidad |
 |---|---|
-| El escenario (ancho, alto, fondo) | **Metros o pies**: 12 de ancho, no 12000 |
-| La posición de cada foco | **Milímetros** contra esa rejilla |
-| Las rotaciones | Grados |
+| Las medidas del escenario (ancho, alto y fondo) | Metros o pies. Por ejemplo, 12 de ancho. |
+| La posición de cada foco | Milímetros. Por ejemplo, 2000 son dos metros. |
+| Los giros | Grados. |
 
-La colocación se guarda en el mismo sitio que la usa QLC+, así que el plano abre
-igual allí.
+La colocación de los focos también se ve en QLC+ si abres allí el proyecto.
 
 [← Mesa](06-mesa.md) · [Índice](README.md) · [Piloto automático →](08-piloto-automatico.md)

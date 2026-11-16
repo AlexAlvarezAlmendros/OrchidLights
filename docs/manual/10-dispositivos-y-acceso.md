@@ -2,92 +2,117 @@
 
 [← Asistente](09-asistente.md) · [Índice](README.md) · [Ajustes y atajos →](11-ajustes-y-atajos.md)
 
-La mesa es una página web, así que cualquier móvil de la red puede ser una
-consola. Este capítulo es sobre **quién entra** y **qué puede hacer**.
+Este capítulo explica cómo usar el programa desde otros dispositivos, como un
+móvil o una tableta, y cómo decidir qué puede hacer cada uno. Sirve para que
+otra persona pueda manejar las luces desde su móvil sin poder borrar ni
+cambiar el show.
 
-## Quién puede entrar
+## Quién puede entrar en el programa
 
-| Desde | Qué pide |
+| Desde dónde | Qué hace falta |
 |---|---|
-| **El propio equipo de la mesa** | Nada. El sistema operativo ya es la frontera. |
-| **Otro equipo de la red** | La mesa tiene que haberse arrancado con `--listen-all`, y cada dispositivo entra con **su propia llave**. |
+| **El mismo equipo donde está el programa** | Nada. Se entra directamente. |
+| **Otro equipo de la misma red** (un móvil, una tableta) | Dos cosas: arrancar el programa con la opción `--listen-all`, y dar de alta ese dispositivo (se llama *emparejarlo*). |
 
-Por defecto la mesa **solo escucha en su propio equipo**. Abrirla a la red es
-una decisión: una mesa alcanzable desde el wifi de la sala es una mesa que
-cualquiera en ese wifi podría dejar a oscuras.
+Si no usas `--listen-all`, el programa solo se puede usar desde su propio
+equipo. Es así por seguridad: de lo contrario, cualquiera conectado al mismo
+wifi podría apagar las luces.
 
 ```bash
 orchidlightsd --listen-all mi-show.qxw
 ```
 
-## Emparejar un móvil
+## Emparejar un móvil o una tableta
 
-*Ajustes › Dispositivos*, desde el equipo de la mesa:
+Emparejar es dar de alta un dispositivo para que pueda entrar en el programa.
+Al emparejarlo, el programa le da una **llave**: un código propio de ese
+dispositivo que le permite entrar.
+
+Se hace en *Ajustes › Dispositivos*, desde el equipo del programa.
 
 ![La pantalla de dispositivos](img/11-dispositivos.png)
 
-1. **Acceso desde la red**: la dirección de la mesa, con su código QR. *(En la
-   captura la mesa solo escucha en su equipo, y lo avisa.)*
-2. **Dispositivos**: escribe un **nombre** («Truss izquierdo», «iPad de
-   diseño»), elige el **rol** y pulsa **Emparejar**.
-3. Aparece **la llave de ese dispositivo**. Con la mesa abierta a la red viene
-   dentro de un QR, listo para escanear con el móvil; con la mesa cerrada, como
-   en la captura, se enseña escrita y la mesa te recuerda que el móvil no
-   llegará hasta arrancarla con `--listen-all`.
+1. En **Nombre**, escribe un nombre para reconocer el dispositivo, por ejemplo
+   «Móvil de Ana».
+2. En **Rol**, elige qué podrá hacer (ver la tabla de roles).
+3. Pulsa **Emparejar**.
+4. Aparece la llave del dispositivo, en forma de código QR. Escanéalo con la
+   cámara del móvil: se abrirá el programa en su navegador.
 
 ![Un dispositivo recién emparejado](img/11-emparejar.png)
 
-> **La llave solo se enseña una vez.** Escanéala antes de pulsar *Hecho*: la
-> mesa no la guarda, solo su huella. Si se pierde, revoca el dispositivo y
-> emparéjalo de nuevo.
+En la imagen, el programa no está abierto a la red (no se usó `--listen-all`).
+Por eso avisa de que el móvil no podrá entrar, y muestra la llave como texto en
+lugar de como código QR.
+
+> **La llave solo se muestra una vez.** Escanéala antes de pulsar *Hecho*. Si
+> la pierdes, borra el dispositivo con *Revocar* y emparéjalo otra vez.
 
 ### Los dos roles
 
+El rol decide qué puede hacer un dispositivo.
+
 | Rol | Puede | No puede |
 |---|---|---|
-| **Operar** | La consola, la Mesa, BLACKOUT, Grand Master, STOP y el piloto | Crear ni editar nada, cargar ni guardar proyectos, deshacer |
-| **Diseñar** | Toda la mesa | Tocar el disco, apagar la mesa, emparejar a otros |
+| **Operar** | Usar la consola y la Mesa, apagar todo (BLACKOUT), parar (STOP), regular el Grand Master y encender el piloto automático. | Crear, cambiar ni borrar nada. Abrir ni guardar proyectos. Deshacer. |
+| **Diseñar** | Todo lo anterior, y además crear y cambiar focos, funciones y controles. | Abrir archivos del disco, apagar el programa y emparejar otros dispositivos. |
 
-Un móvil que se presta para pasar cues es **Operar**. La tableta del diseñador,
-**Diseñar**.
+Usa **Operar** para quien solo va a manejar las luces durante el show. Usa
+**Diseñar** para quien va a preparar el show.
 
-### Revocar y desconectar
+### Quitar el acceso a un dispositivo
 
-- Cada dispositivo de la lista dice cuándo se le vio por última vez (*sin
-  estrenar*, *visto a las…*, *conectado*), deja cambiarle el rol y tiene su
-  botón **Revocar**: la llave deja de valer y, si estaba dentro, **se le echa en
-  el acto**.
-- **Conectados** enseña quién hay ahora mismo, y **Desconectar** lo saca.
+La lista de dispositivos sirve para ver quién tiene acceso y quitárselo.
+
+- Junto a cada dispositivo se indica su estado: *sin estrenar* (nunca ha
+  entrado), *visto a las…* (la última vez que entró) o *conectado*.
+- **Revocar** le quita el acceso. Su llave deja de funcionar y, si estaba
+  dentro, se le desconecta al momento.
+- En la sección **Conectados** aparecen los dispositivos que están dentro en
+  ese momento. **Desconectar** expulsa a uno.
 
 ## La llave maestra
 
-El equipo de la mesa tiene una llave que lo abre todo —el disco y el apagado
-incluidos—: está en `~/.orchidlights/api-token` y **no sale de ese equipo**.
+La llave maestra es el código que da acceso completo al programa, incluido
+abrir archivos y apagarlo. Sirve para entrar con todos los permisos desde otro
+equipo.
 
-Si abres la mesa desde otro equipo sin llave, te la pide:
+Está guardada en el archivo `~/.orchidlights/api-token` del equipo del
+programa.
 
-> *Conectar con la mesa — Este daemon pide un token. Está en el archivo
-> `~/.orchidlights/api-token`.*
+Si entras desde otro equipo sin haber sido emparejado, el programa te pide este
+código con el mensaje «Este daemon pide un token».
 
-Para un móvil, no la uses: emparéjalo. Rotarla es borrar ese archivo y volver a
-arrancar.
+**No des la llave maestra a un móvil.** Para un móvil, usa siempre el
+emparejamiento, que permite limitar lo que puede hacer y quitarle el acceso.
+
+Para cambiar la llave maestra, borra ese archivo y vuelve a arrancar el
+programa.
 
 ## Modo operador
 
-El botón **Operador** de la barra deja la pantalla **solo con la consola**: sin
-barra lateral, sin Ordenar ni Editar, sin ajustes de montaje.
+El modo operador oculta todo lo que sirve para editar y deja en pantalla solo
+la consola. Sirve para dejar la pantalla a otra persona sin riesgo de que
+cambie o borre algo.
 
 ![El modo operador](img/11-operador.png)
 
-Para salir, **mantén pulsado** el botón *Operador*. Es para la pantalla que va a
-tocar otra persona durante la función: nada de lo que pulse puede desmontar el
-show.
+- **Para activarlo**, pulsa el botón **Operador** de la barra superior.
+- **Para salir**, mantén pulsado ese mismo botón.
 
-## Kiosko
+En este modo desaparecen la barra lateral, los modos Ordenar y Editar y los
+ajustes.
 
-En la aplicación de escritorio, arrancar con `--kiosk` (o `--operate`) va un
-paso más allá: cierra la **máscara de acceso en el motor**, de modo que los
-móviles de la misma mesa obedecen la misma jaula, y la ventana entra con una
-llave de operador propia. Salir del kiosko pide un PIN.
+## Modo kiosko
+
+El modo kiosko es una versión más estricta del modo operador, disponible en la
+aplicación de escritorio. Sirve para un equipo que va a estar a la vista del
+público o en manos de otras personas.
+
+Se activa arrancando la aplicación con la opción `--kiosk`. Se diferencia del
+modo operador en dos cosas:
+
+- Para salir hay que escribir un PIN.
+- La limitación afecta también a los móviles conectados al mismo programa.
 
 [← Asistente](09-asistente.md) · [Índice](README.md) · [Ajustes y atajos →](11-ajustes-y-atajos.md)

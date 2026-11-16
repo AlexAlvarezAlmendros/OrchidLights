@@ -2,84 +2,97 @@
 
 [← Dispositivos y acceso](10-dispositivos-y-acceso.md) · [Índice](README.md) · [Escritorio y agentes →](12-escritorio-y-agentes.md)
 
+Este capítulo explica cómo cambiar el aspecto del programa y qué teclas rápidas
+se pueden usar.
+
 ## Ajustes
 
-El engranaje de la barra:
+Los ajustes sirven para adaptar el programa a tu pantalla y a tus gustos. Se
+abren con el botón de la rueda dentada de la barra superior.
 
-<img src="img/12-ajustes.png" width="430" alt="La hoja de ajustes">
+<img src="img/12-ajustes.png" width="430" alt="La ventana de ajustes">
 
-| Ajuste | Qué hace |
+| Ajuste | Para qué sirve |
 |---|---|
-| **Tema** | Cuatro, uno por cada luz de sala. Abajo. |
-| **Escala** | 85 %, 100 %, 115 % o 130 %: el tamaño de toda la mesa. Súbela en una tableta que se toca con prisa. |
-| **Idioma** | Español o inglés. |
-| **Dispositivos** | Móviles y tabletas. → [capítulo 10](10-dispositivos-y-acceso.md) |
-| **Asistente** | Proveedor, clave y modelo. → [capítulo 9](09-asistente.md) |
+| **Tema** | Elegir los colores del programa: claro, gris, oscuro o rojo (explicados abajo). |
+| **Escala** | Cambiar el tamaño de todos los botones y textos: 85 %, 100 %, 115 % o 130 %. Un tamaño mayor es más cómodo en una tableta. |
+| **Idioma** | Elegir español o inglés. |
+| **Dispositivos** | Dar acceso a móviles y tabletas. Ver el [capítulo 10](10-dispositivos-y-acceso.md). |
+| **Asistente** | Configurar la inteligencia artificial. Ver el [capítulo 9](09-asistente.md). |
 
-El tema, la escala y el idioma **son de cada pantalla**: el móvil puede ir en
-*Pase* y el portátil en *Claro*. No se guardan en el proyecto.
+El tema, la escala y el idioma **se guardan en cada dispositivo**, no en el
+proyecto. Por ejemplo, el móvil puede estar en rojo y el ordenador en claro.
 
-> El zoom del navegador (`Ctrl` + rueda) está desactivado a propósito: un zoom
-> accidental a mitad de función es una mesa cuyos botones se han movido. Usa
-> **Escala**.
+> El zoom del navegador (`Ctrl` + rueda del ratón) está desactivado, para que
+> los botones no cambien de tamaño por accidente durante un show. Para cambiar
+> el tamaño, usa **Escala**.
 
 ## Los cuatro temas
 
+Un tema es un conjunto de colores para la pantalla. Sirve para que la pantalla
+se vea bien según la luz que haya en la sala.
+
 ![Los cuatro temas: Claro, Gris, Oscuro y Pase](img/12-temas.png)
 
-| Tema | Para cuándo |
+| Tema | Cuándo usarlo |
 |---|---|
-| **Claro** (arriba, izquierda) | Montar el show en una oficina, de día. La planta y el 3D siguen a oscuras: una lámpara blanca no se ve sobre blanco. |
-| **Gris** (arriba, derecha) | La media luz, con la luz de trabajo encendida. |
-| **Oscuro** (abajo, izquierda) | La función. Es el que viene por defecto. |
-| **Pase** (abajo, derecha) | Durante el pase: **solo rojo**. La visión nocturna tarda veinte minutos en recuperarse, y una pantalla blanca entre cajas le cuesta el escenario al operador. |
+| **Claro** (arriba a la izquierda) | Con mucha luz: en una oficina o de día. |
+| **Gris** (arriba a la derecha) | Con luz media: en la sala con las luces de trabajo encendidas. |
+| **Oscuro** (abajo a la izquierda) | Con poca luz: durante el show. Es el tema inicial. |
+| **Pase** (abajo a la derecha) | En oscuridad total: toda la pantalla en rojo. La luz roja no deslumbra, así que sigues viendo bien el escenario después de mirar la pantalla. |
 
-El modo **Pase** anula los colores de los botones —se eligieron para focos, no
-para una pantalla que se mira a oscuras— y trae un **atenuador** propio, que
-baja por debajo del mínimo de la pantalla. `Ctrl+Alt+P` entra y sale, y al salir
-vuelve al tema que había. También está en el menú del proyecto.
+El tema **Pase** quita los colores de los botones, porque todo se muestra en
+rojo, y añade un control para bajar todavía más el brillo de la pantalla.
 
-La mesa respeta además las preferencias del sistema: menos movimiento, menos
-transparencia, más contraste y colores forzados.
+Se activa y desactiva con `Ctrl+Alt+P` o desde el menú del proyecto. Al
+desactivarlo vuelve el tema que tenías antes.
 
 ## Atajos de teclado
 
-### En toda la mesa
+Un atajo es una combinación de teclas que hace una acción sin usar el ratón.
 
-| Tecla | Hace |
+### Atajos que funcionan en todas las pantallas
+
+| Tecla | Qué hace |
 |---|---|
-| `Ctrl+Z` | Deshacer |
-| `Ctrl+Mayús+Z` · `Ctrl+Y` | Rehacer |
-| `Ctrl+K` | Abrir el Asistente |
-| `Ctrl+Alt+P` | Entrar y salir del modo Pase |
-| `Ctrl+Mayús+Esc` | **Pánico**: parar todas las funciones |
-| `Esc` | Cerrar el panel o la hoja abierta; en *Ordenar*, devolver el widget a su sitio |
-| `Ctrl+F11` | Pantalla completa (aplicación de escritorio) |
+| `Ctrl+Z` | Deshace el último cambio. |
+| `Ctrl+Mayús+Z` o `Ctrl+Y` | Rehace el cambio deshecho. |
+| `Ctrl+K` | Abre el Asistente. |
+| `Ctrl+Alt+P` | Activa o desactiva el tema Pase (pantalla en rojo). |
+| `Ctrl+Mayús+Esc` | Para todas las funciones. |
+| `Esc` | Cierra el panel o la ventana que esté abierta. |
+| `Ctrl+F11` | Pantalla completa. Solo en la aplicación de escritorio. |
 
-Deshacer y rehacer no actúan mientras escribes en una casilla: ahí son los del
-texto.
+Mientras escribes en un cuadro de texto, `Ctrl+Z` deshace lo que has escrito,
+no los cambios del proyecto.
 
-### En el Escenario 3D, editando
+### Atajos de la vista 3D, en modo Editar
 
-| Tecla | Hace |
+| Tecla | Qué hace |
 |---|---|
-| `G` | Mover |
-| `R` | Girar |
-| `F` | Encuadrar lo elegido |
-| `Supr` | Quitar del escenario |
-| `Esc` | Soltar la selección |
-| `Ctrl` (mantener) | Imán a la rejilla |
+| `G` | Activa la herramienta de mover. |
+| `R` | Activa la herramienta de girar. |
+| `F` | Centra la vista en el foco seleccionado. |
+| `Supr` | Quita el foco seleccionado de la vista. |
+| `Esc` | Quita la selección. |
+| `Ctrl` (mantenida) | Ajusta el movimiento a la cuadrícula. |
 
-### En la Mesa
+### Atajos de la Mesa
 
-| Tecla | Hace |
+| Tecla | Qué hace |
 |---|---|
-| `Intro` | Ejecutar la orden escrita |
+| `Intro` | Ejecuta la orden escrita. |
 
-### Los tuyos
+### Atajos propios para los botones de la consola
 
-Cada **botón de la consola** puede tener su tecla: en *Consola › Editar*, elige
-el botón, y en su panel **Tecla › Capturar**. Las teclas se guardan en el
-proyecto con la misma escritura que usa QLC+, así que valen en las dos.
+Puedes asignar una tecla a cualquier botón de la consola, para encenderlo desde
+el teclado:
+
+1. Ve a *Consola › Editar* y selecciona el botón.
+2. En su panel, busca **Tecla** y pulsa **Capturar**.
+3. Pulsa la tecla que quieras asignar.
+
+Estas teclas se guardan en el proyecto, y también funcionan si lo abres en
+QLC+.
 
 [← Dispositivos y acceso](10-dispositivos-y-acceso.md) · [Índice](README.md) · [Escritorio y agentes →](12-escritorio-y-agentes.md)

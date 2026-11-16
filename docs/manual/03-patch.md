@@ -1,119 +1,172 @@
 # 3 · Patch
 
-[← La barra del show](02-barra-del-show.md) · [Índice](README.md) · [Funciones →](04-funciones.md)
+[← La barra superior](02-barra-del-show.md) · [Índice](README.md) · [Funciones →](04-funciones.md)
 
-*Montaje › Patch* es donde le dices a la mesa **qué hay enchufado**: qué focos,
-en qué dirección y por dónde sale la señal. Tiene cinco pestañas: **Universos**,
-**Fixtures**, **Grupos**, **Canales** y **Audio**.
+El Patch es la pantalla donde le dices al programa qué aparatos tienes
+conectados. Sirve para indicar tres cosas: qué focos hay, qué dirección DMX
+tiene cada uno y por qué conexión se les envía la señal.
+
+Está en *Montaje › Patch* y tiene cinco pestañas: **Universos**, **Fixtures**,
+**Grupos**, **Canales** y **Audio**.
+
+Antes de empezar, este esquema explica las tres palabras que más se usan aquí:
 
 ![Universo, dirección y canal](img/d-direcciones.svg)
 
-## Universos: por dónde sale (y entra) la señal
+- Un **universo** es una línea DMX con 512 canales.
+- La **dirección** de un foco es el número del primer canal que ocupa. Es el
+  mismo número que se configura en el propio foco.
+- El **modo** de un foco decide cuántos canales ocupa. Un mismo foco puede
+  tener, por ejemplo, un modo de 5 canales y otro de 12.
 
-Un universo son 512 canales DMX. Cada tarjeta es uno:
+## Universos
+
+La pestaña Universos sirve para configurar por dónde sale la señal de cada
+universo hacia los focos, y por dónde entran las órdenes de controladores
+externos.
+
+Cada universo es una tarjeta como esta:
 
 ![La tarjeta de un universo](img/03-universo.png)
 
-| Nº | Campo | Para qué |
+| Nº | Campo | Para qué sirve |
 |---|---|---|
-| 1 | **Nombre** | Ponle el del sitio: «Escenario», «Sala», «Truss». |
-| 2 | **Salida** | El plugin y la línea por los que sale: ArtNet, E1.31 (sACN), DMX USB, OSC, MIDI… Sin salida, el aviso es literal: *este universo no llega a nada*. |
-| 3 | **Salida 2** | Una segunda línea para el mismo universo (por ejemplo, ArtNet y además un adaptador USB). |
-| 4 | **Ajustes del plugin** | Lo propio de esa salida: cuántos canales manda, a qué IP… Escribe el parámetro, el valor y **Aplicar**. |
-| 5 | **Entrada** | Un ala MIDI, otra mesa por ArtNet, OSC. Al elegirla aparecen **Perfil de entrada** (qué es cada mando) y **Feedback** (por dónde vuelve la señal a los LED y faders motorizados del ala). |
-| 6 | **Passthrough** | Lo que entra por la entrada sale tal cual por la salida, sin pasar por la mesa. |
-| 7 | **ver los 512 canales** | El mapa del universo: qué ocupa cada fixture y qué queda libre. |
-| 8 | **Eliminar universo** | Con *Deshacer* a mano. |
+| 1 | **Nombre** | Poner un nombre al universo para reconocerlo, por ejemplo «Escenario». |
+| 2 | **Salida** | Elegir la conexión por la que se envía la señal a los focos: la red (ArtNet o E1.31), un adaptador USB a DMX, etc. Si no eliges ninguna, los focos de este universo no reciben nada. |
+| 3 | **Salida 2** | Enviar el mismo universo por una segunda conexión a la vez. |
+| 4 | **Ajustes del plugin** | Cambiar opciones propias de la conexión elegida, por ejemplo a qué dirección IP se envía. |
+| 5 | **Entrada** | Elegir un dispositivo externo que controla el programa: un controlador MIDI, otra mesa de luces, etc. Al elegirlo aparecen dos campos más: **Perfil de entrada** y **Feedback** (explicados abajo). |
+| 6 | **Passthrough** | Hacer que lo que llega por la entrada salga directamente por la salida, sin que el programa lo cambie. |
+| 7 | **ver los 512 canales** | Mostrar un mapa con los canales que ocupa cada foco. |
+| 8 | **Eliminar universo** | Borrar el universo. |
 
-Debajo de la última tarjeta está **+ Añadir universo**.
+Debajo de la última tarjeta está el botón **+ Añadir universo**.
 
-> **Los nombres de salida son los de tu máquina.** La lista enseña las líneas
-> que existen aquí y ahora: tus tarjetas de red, tus adaptadores USB. Si no
-> aparece ninguna, el motor se arrancó con `--no-output`.
+**Feedback** es la conexión por la que el programa envía información de vuelta
+al controlador. Sirve para que se enciendan las luces de sus botones o se
+muevan sus faders motorizados cuando algo cambia en el programa.
+
+> **Si la lista de salidas está vacía**, el programa se arrancó con la opción
+> `--no-output`, que desactiva las salidas. Arráncalo sin esa opción.
 
 ### El mapa del universo
 
-![El mapa de un universo: cada fixture, un color](img/03-mapa-universo.png)
+El mapa del universo es un dibujo de los 512 canales que muestra cuáles están
+ocupados y por qué foco. Sirve para comprobar que dos focos no ocupan los
+mismos canales y para ver cuánto espacio queda libre.
 
-Cada bloque de color es un fixture y cada cuadrito un canal. De un vistazo se ve
-si dos focos se pisan o cuánto sitio queda: *100 canales usados, 412 libres*.
+![El mapa de un universo: cada foco, un color](img/03-mapa-universo.png)
+
+Cada cuadrado es un canal y cada color es un foco. Encima se indica cuántos
+canales están usados y cuántos libres.
 
 ### Perfiles de entrada
 
-Un perfil le pone nombre a los mandos de un ala: sin él llegan «el canal 81»; con
-él, «Fader 1».
+Los perfiles de entrada sirven para configurar dispositivos externos de
+control, como cualquier controlador MIDI. Un perfil es la lista de los mandos
+de un dispositivo (faders, botones, ruedas), cada uno con su nombre.
+
+Sin perfil, el programa solo ve números («canal 81»). Con perfil, ve nombres
+(«Fader 1»).
 
 ![Perfiles de entrada](img/03-perfiles-entrada.png)
 
-- La mesa trae perfiles de las alas más comunes (Behringer BCF2000, Akai APC,
-  KORG nanoKONTROL, Novation Launchpad…). Esos **se consultan, no se tocan**.
-- Para la tuya: escribe *fabricante* y *modelo* y **Crear**. Después **mueve
-  cada mando del ala y su canal se escribe solo**; ponle nombre y tipo y
-  **Guardar canal**.
+- El programa incluye perfiles de los controladores más comunes (Behringer
+  BCF2000, Akai APC, KORG nanoKONTROL, Novation Launchpad, etc.). Esos perfiles
+  se pueden consultar pero no modificar.
+- **Para crear el perfil de tu controlador:**
+  1. Escribe el fabricante y el modelo y pulsa **Crear**.
+  2. Mueve un mando del controlador. El programa detecta cuál es y escribe su
+     número.
+  3. Ponle un nombre, elige su tipo y pulsa **Guardar canal**.
+  4. Repite los pasos 2 y 3 con cada mando.
 
-## Fixtures: los focos
+## Fixtures
+
+La pestaña Fixtures es la lista de todos los aparatos de iluminación del
+proyecto. Sirve para añadir focos, cambiarles el nombre o la dirección y
+borrarlos.
 
 ![La lista de fixtures](img/03-fixtures.png)
 
-| Nº | | Para qué |
+| Nº | Campo o botón | Para qué sirve |
 |---|---|---|
-| 1 | **Nombre** | Se edita aquí mismo. Usa nombres que digan dónde está: «Par 1», «Wash L». |
-| 2 | **Universo** | En cuál vive. |
-| 3 | **Dirección** | La dirección DMX, **desde 1**: la misma que pones en el foco. |
-| 4 | **Rango · modo** | Los canales que ocupa y el modo en que está. |
-| 5 | **Duplicar** | Otro igual, en el primer hueco donde quepa. |
-| 6 | **Sustituir** | Cambiarlo por otro modelo llevándose el show. |
-| 7 | **Modificadores** | La curva de cada canal. |
-| 8 | **Eliminar** | Con *Deshacer*. |
+| 1 | **Nombre** | Cambiar el nombre del foco. Conviene usar nombres que digan dónde está, como «Par 1» o «Wash L». |
+| 2 | **Universo** | Elegir a qué universo está conectado. |
+| 3 | **Dirección** | Escribir su dirección DMX. Tiene que ser la misma que está configurada en el foco. |
+| 4 | **Canales y modo** | Informa de los canales que ocupa y del modo en que está. |
+| 5 | **Duplicar** | Crear otro foco igual, en los primeros canales libres. |
+| 6 | **Sustituir** | Cambiar el foco por otro modelo sin perder lo que ya tenías programado. |
+| 7 | **Modificadores** | Cambiar cómo responde cada canal del foco. |
+| 8 | **Eliminar** | Borrar el foco. |
 
-Un fixture marcado **· sin definición** es uno cuyo perfil no se ha encontrado en
-la librería: funciona como un dímer genérico hasta que instales su `.qxf`.
+Si junto a un foco aparece **· sin definición**, el programa no conoce ese
+modelo. El foco se trata como un regulador simple hasta que instales su
+archivo de definición (un archivo `.qxf`).
 
 ### Añadir fixtures
 
+Este formulario sirve para dar de alta focos nuevos.
+
 ![El formulario de añadir fixtures](img/03-anadir-fixtures.png)
 
-1. **Busca el fabricante** (hay 143) y elígelo.
-2. **Modelo**, tal como lo nombra la librería: más de 1.700 perfiles.
-3. **Modo**: decide cuántos canales ocupa. **Tiene que ser el mismo que has
-   puesto en el menú del foco**; si no, el rig se enciende y no obedece.
-4. **Universo**.
-5. **Dirección** del primero.
-6. **Cantidad**: para patchear la tira entera de una vez.
-7. **Hueco**: canales libres entre uno y el siguiente.
-8. **Añadir**. Antes, la línea de debajo te dice lo que va a pasar: *1 × 14
-   canales, de 1 a 14*.
+| Nº | Campo | Qué poner |
+|---|---|---|
+| 1 | **Fabricante** | Escribe parte del nombre para buscarlo y elígelo en la lista. |
+| 2 | **Modelo** | El modelo exacto del foco. El programa conoce más de 1.700 modelos. |
+| 3 | **Modo** | El mismo modo que está configurado en el menú del foco. Si no coinciden, el foco se enciende pero no hace lo que le pides. |
+| 4 | **Universo** | El universo al que está conectado. |
+| 5 | **Dirección** | La dirección DMX del primer foco. |
+| 6 | **Cantidad** | Cuántos focos iguales quieres añadir de una vez. |
+| 7 | **Hueco** | Cuántos canales libres dejar entre un foco y el siguiente. |
+| 8 | **Añadir** | Crea los focos. Antes de pulsar, la línea de encima indica qué canales van a ocupar. |
 
-> **¿Un dímer sin más?** Fabricante *Generic*, modelo *Generic*, y el modo es
-> el número de canales.
+> **Para un regulador de intensidad sencillo** que no está en la lista, elige
+> el fabricante *Generic* y el modelo *Generic*. El modo indica cuántos canales
+> tiene.
 
-### Sustituir un modelo por otro
+### Sustituir un foco por otro modelo
+
+Sustituir sirve para cambiar un foco por otro de distinto modelo sin tener que
+volver a programar el show. Es útil cuando un foco se estropea y lo reemplazas
+por uno diferente.
 
 ![Sustituir un fixture](img/03-sustituir.png)
 
-Se rompe un foco y lo cambias por otro distinto. **Sustituir** lleva el show al
-nuevo: escenas, EFX, grupos y faders siguen funcionando, con los canales
-emparejados **por lo que hacen** (el rojo con el rojo, el pan con el pan), no por
-su número.
+Eliges el nuevo fabricante, modelo y modo, y pulsas **Sustituir**. Todo lo que
+usaba el foco antiguo (escenas, movimientos, grupos, faders) pasa a usar el
+nuevo. El programa empareja los canales por su función: el rojo del antiguo con
+el rojo del nuevo, el giro con el giro, etc.
 
 ### Modificadores de canal
 
+Un modificador cambia la forma en que responde un canal de un foco. Sirve, por
+ejemplo, para invertir un movimiento que va al revés o para que un regulador
+suba la luz de forma más suave.
+
 ![Modificadores de canal](img/03-modificadores.png)
 
-La curva por la que pasa un canal justo antes de salir: invertir un pan, hacer
-un dímer logarítmico. **Es parte del patch, no de una escena**: afecta a todo lo
-que mueva ese canal.
+Se elige un modificador para cada canal. El modificador se aplica siempre, en
+todas las funciones que usen ese canal.
 
 ### Panel RGB
 
+El asistente de panel RGB sirve para añadir de una vez un panel o una pantalla
+de LED formada por muchos puntos de luz (píxeles). Sin él habría que añadir los
+puntos uno a uno.
+
 ![El asistente de panel RGB](img/03-panel-rgb.png)
 
-Para un muro de píxeles: dile filas, columnas, por qué esquina empieza el cable
-y si va en **serpiente** (vuelve en cada fila) o en **zigzag** (todas iguales), y
-crea de una vez los fixtures y el grupo. Si una fila no cabe en el universo,
-salta al siguiente.
+Indicas el número de filas y columnas, por qué esquina empieza el cableado y
+cómo recorre el cable el panel:
 
-### Dos herramientas de taller
+- **Serpiente**: el cable va hacia un lado en una fila y vuelve en la siguiente.
+- **Zigzag**: todas las filas empiezan por el mismo lado.
+
+Al pulsar **Crear panel**, el programa crea los focos y un grupo con ellos ya
+ordenados.
+
+### Calculadora DIP y resumen
 
 <table>
 <tr>
@@ -121,36 +174,49 @@ salta al siguiente.
 <td width="50%"><img src="img/03-resumen-rig.png" alt="Resumen del rig"></td>
 </tr>
 <tr>
-<td><b>Calculadora DIP</b> — escribes la dirección y te dibuja los interruptores, o al revés.</td>
-<td><b>Resumen del rig</b> — direcciones, canales, peso y potencia, con totales. <b>Imprimir</b> saca la hoja para el montaje.</td>
+<td><b>Calculadora DIP</b>: sirve para saber cómo colocar los pequeños interruptores (DIP) con los que algunos focos antiguos fijan su dirección DMX. Escribes la dirección y te muestra la posición de cada interruptor.</td>
+<td><b>Resumen del rig</b>: es una tabla con todos los focos, sus direcciones, canales, peso y consumo eléctrico, con los totales. Sirve para preparar el montaje. El botón <b>Imprimir</b> la saca en papel.</td>
 </tr>
 </table>
 
 ## Grupos de fixtures
 
-Un grupo junta fixtures enteros **en una rejilla**. Esa rejilla es el lienzo
-sobre el que corren las [matrices RGB](04-funciones.md#matriz-rgb).
+Un grupo de fixtures es un conjunto de focos colocados en una cuadrícula.
+Sirve para aplicar efectos que recorren varios focos, como una ola de color que
+pasa de uno a otro. Los grupos los usan las
+[matrices RGB](04-funciones.md#matriz-rgb).
 
-![Un grupo de fixtures y su rejilla](img/03-grupos.png)
+![Un grupo de fixtures y su cuadrícula](img/03-grupos.png)
 
-- **Nuevo grupo**: nombre y *Crear grupo*; después **Añadir fixture…**.
-- **Ancho y Alto** dan forma a la rejilla; cada celda dice qué foco va en ella.
-- **Girar** y **espejar** recolocan la rejilla entera cuando el efecto corre al
-  revés de como cuelga el rig.
+1. Escribe un nombre en *Nuevo grupo* y pulsa **Crear grupo**.
+2. Añade los focos con **Añadir fixture…**.
+3. Indica el **Ancho** y el **Alto** de la cuadrícula.
+4. En cada casilla de la cuadrícula, elige qué foco va en esa posición. Debe
+   coincidir con la posición real de los focos.
+
+Los botones de **Girar** rotan o voltean la cuadrícula completa. Sirven para
+corregirla si el efecto se mueve en sentido contrario al esperado.
 
 ## Grupos de canales
 
+Un grupo de canales es un conjunto de canales sueltos de distintos focos que se
+manejan juntos con un solo fader. Sirve, por ejemplo, para subir a la vez la
+intensidad de varios focos distintos.
+
 ![Un grupo de canales](img/03-canales.png)
 
-Un grupo de canales junta **canales sueltos** —el dímer de uno, el estrobo de
-otro— bajo un único fader. No es lo mismo que un grupo de fixtures: aquel junta
-focos enteros para que un efecto corra por ellos.
+No es lo mismo que un grupo de fixtures: un grupo de fixtures reúne focos
+enteros; un grupo de canales reúne canales concretos.
 
 ## Audio
 
-Aquí se elige **por dónde escucha** la mesa (para los *triggers de audio* de la
-consola y para el [piloto automático](08-piloto-automatico.md)) y **por dónde
-suena** (para las funciones de audio). El micrófono no se abre hasta que alguien
-lo enciende.
+La pestaña Audio sirve para elegir qué entrada y qué salida de sonido usa el
+programa.
 
-[← La barra del show](02-barra-del-show.md) · [Índice](README.md) · [Funciones →](04-funciones.md)
+- **Entrada**: el micrófono o la línea por la que el programa escucha la
+  música. La usan el [piloto automático](08-piloto-automatico.md) y los
+  controles de la consola que reaccionan al sonido. El micrófono no se activa
+  hasta que alguna de esas funciones lo necesita.
+- **Salida**: los altavoces por los que suenan las funciones de audio.
+
+[← La barra superior](02-barra-del-show.md) · [Índice](README.md) · [Funciones →](04-funciones.md)

@@ -2,57 +2,94 @@
 
 [← Funciones](04-funciones.md) · [Índice](README.md) · [Mesa →](06-mesa.md)
 
-La **Consola** es la mesa que tocas durante la función: tus botones, tus faders,
-tus listas de cues. Tiene tres modos, y el conmutador está en la barra:
+La Consola es la pantalla con los botones, faders y demás controles con los que
+se maneja el show en directo. Sirve para encender y regular las funciones con
+un toque, sin entrar en ningún editor.
 
-| Modo | Para qué | Qué pasa al tocar un control |
+Cada control de la consola se llama **widget**. Tú decides qué widgets hay y
+qué hace cada uno.
+
+Está en *Directo › Consola* y tiene tres modos, que se eligen en la barra
+superior:
+
+| Modo | Para qué sirve | Qué pasa al pulsar un control |
 |---|---|---|
-| **Tocar** | La función | Dispara lo que tiene asignado |
-| **Ordenar** | Recolocar | Lo coges para moverlo; **no dispara nada** |
-| **Editar** | Montar | Se abre su panel de propiedades |
+| **Tocar** | Usar la consola durante el show. | Hace su función: enciende, apaga o regula. |
+| **Ordenar** | Cambiar los controles de sitio. | Se selecciona para moverlo. No enciende nada. |
+| **Editar** | Crear controles y configurarlos. | Se abre un panel con sus ajustes. No enciende nada. |
 
-## Tocar
+## Modo Tocar: usar la consola
 
 ![La consola en marcha](img/05-consola-tocar.png)
 
-| Nº | Qué es |
+| Nº | Elemento | Qué es |
+|---|---|---|
+| 1 | **Sección** | Un título que agrupa los controles de debajo. Se crea añadiendo un widget de tipo *Etiqueta*. |
+| 2 | **Botón encendido** | La función «Persecución» está en marcha. Se reconoce por el color y por el símbolo ▶. |
+| 3 | **Botón apagado** | La función «Azul noche» está parada. |
+| 4 | **Botón de paleta** | «CIAN» cambia el color de lo que está encendido, sin pararlo. |
+| 5 | **Botón de posición** | «Cruce» apunta las cabezas móviles hacia un sitio. |
+| 6 | **Botón de flash** | «ESTROBO» solo está encendido mientras lo mantienes pulsado. |
+| 7 | **Niveles** | Los faders de la consola, agrupados a la derecha. En el móvil se abren con el botón *Niveles*. |
+| 8 | **Cue list** | La lista de pasos de un chaser, para avanzar por ellos a mano. |
+
+### Marcos y marcos solo
+
+Un **marco** es un recuadro que agrupa varios controles. En la imagen se ve como
+una línea de puntos alrededor de los botones.
+
+Un **marco solo** es un marco en el que solo puede haber un botón encendido a
+la vez: al encender uno, se apaga el que estaba encendido. Sirve para las cosas
+que no tienen sentido juntas, como dos colores de fondo distintos.
+
+En el ejemplo, los botones de *Looks* están en un marco solo: al pulsar
+«Persecución» se apaga el que estuviera encendido antes.
+
+### Paletas de color
+
+Una paleta de color es un botón que cambia el color de lo que está encendido
+sin pararlo. Sirve para que una secuencia que está en marcha pase, por ejemplo,
+de rojo a azul sin perder su ritmo ni su movimiento.
+
+Hace falta un tipo especial de botón, llamado **override**, por la forma en que
+se mezclan los colores:
+
+![Botón normal frente a botón override](img/d-override.svg)
+
+- Con un **botón normal**, si enciendes una escena azul mientras hay una
+  secuencia roja, los dos colores se suman y sale magenta.
+- Con un **botón override**, la escena azul sustituye al color de la secuencia.
+  Sale azul, y la secuencia sigue funcionando.
+
+**Para crear una paleta de color:**
+
+1. Crea una escena que tenga **solo los canales de color** (rojo, verde y azul)
+   de los focos. No le pongas intensidad ni movimiento.
+2. Crea un botón y asígnale esa escena.
+3. En el panel del botón, en *Al pulsar*, elige **Override**.
+4. Pon todos los botones de paleta dentro de un **marco solo**, para que al
+   pulsar una se quite la anterior.
+
+## Los tipos de control
+
+Estos son los controles que se pueden añadir a una consola:
+
+| Control | Qué es y para qué sirve |
 |---|---|
-| 1 | **Una sección.** Cada *etiqueta* de la consola se convierte en un título, y lo que hay hasta la siguiente es su sección. |
-| 2 | **Un botón encendido**: «Persecución» está en marcha. El ▶ y el color lleno lo dicen de lejos. |
-| 3 | **Un botón apagado** del mismo marco. Los *Looks* están en un **marco solo**: encender uno apaga el anterior. |
-| 4 | **Una paleta puesta encima.** «CIAN» recolorea la persecución sin pararla. |
-| 5 | **Una posición**, en su propio marco solo: una a la vez. |
-| 6 | **Un flash**: «ESTROBO» da luz mientras lo sujetas. |
-| 7 | **Niveles**: los faders, juntos a la derecha. En el móvil se abren con el botón *Niveles*. |
-| 8 | **Una cue list**: los pasos de un chaser, para ir pasándolos a mano. |
+| **Botón** | Enciende y apaga una función. |
+| **Fader** | Un control deslizante. Regula canales, la intensidad de una función o la de un grupo de botones. |
+| **Knob** | Igual que un fader, pero con forma de rueda. |
+| **Etiqueta** | Un texto. Sirve de título para una sección. |
+| **Marco** | Un recuadro que agrupa controles. Puede tener varias páginas. |
+| **Marco solo** | Un marco en el que solo hay un botón encendido a la vez. |
+| **Cue list** | Muestra los pasos de un chaser y permite avanzar por ellos a mano. |
+| **XY pad** | Un recuadro para mover cabezas móviles arrastrando un punto. |
+| **Dial de tempo** | Cambia la velocidad de una o varias funciones. |
+| **Reloj** | Muestra la hora, un cronómetro o una cuenta atrás, y puede encender funciones a una hora fijada. |
+| **Triggers de audio** | Enciende funciones según el volumen de cada frecuencia del sonido. |
+| **Matriz** | Controla una matriz RGB: sus colores y su efecto. |
 
-La línea de puntos alrededor de un grupo de botones es un **marco**. Si es un
-*marco solo*, dentro manda la exclusión: **uno encendido cada vez**.
-
-> **No es el lienzo de QLC+ encogido.** Un show diseñado a 1920×1080 metido en
-> un móvil daría botones de 30 px. La consola lee la *intención* del diseño —lo
-> que estaba en fila sigue en fila, en su orden— y lo refluye al ancho que hay.
-
-### Paletas: recolorear sin parar
-
-![Toggle frente a override](img/d-override.svg)
-
-El color de una lámpara se mezcla por **HTP**: gana el valor más alto de cada
-canal. Por eso arrancar una escena azul encima de un chaser rojo no da azul: da
-magenta. Un botón en modo **override** deja su escena *encima* de todo lo que
-corre: el chaser sigue con su ritmo, su intensidad y su movimiento, y solo el
-color pasa a ser el de la paleta.
-
-Tres reglas para que funcione:
-
-1. La paleta es una **escena** que lleva **solo los canales de color**. Ni
-   dímer ni pan ni tilt: esos son del look.
-2. El botón tiene **Al pulsar: Override** (o la casilla *Pisa lo que corre*).
-3. Mete las paletas en **su propio marco solo, dentro del de los looks**.
-   Pulsar otra paleta suelta la anterior; arrancar otro look suelta la paleta,
-   porque cada look entra con sus colores.
-
-## Los controles, uno a uno
+Así se ven y se usan cuatro de ellos:
 
 <table>
 <tr>
@@ -60,64 +97,60 @@ Tres reglas para que funcione:
 <td width="50%"><img src="img/05-w-niveles.png" alt="Los faders en el panel Niveles"></td>
 </tr>
 <tr>
-<td><b>Cue list</b> — ⏮ anterior, ▶/■ arrancar y parar, ⏭ siguiente. El paso en curso va resaltado, con sus tiempos de entrada y de espera. Con el <i>fader lateral</i> activado, el paso se hace a mano, como un crossfade.</td>
-<td><b>Faders</b> — según su modo, sujetan canales, llevan una función o escalan un marco entero. El porcentaje va arriba a la derecha.</td>
+<td><b>Cue list</b>. Los tres botones de arriba sirven para ir al paso anterior (⏮), encender o parar la lista (▶ / ■) e ir al paso siguiente (⏭). El paso que está activo aparece resaltado. Los números de la derecha son su tiempo de entrada y el tiempo que se mantiene.</td>
+<td><b>Faders</b>. Arrastra el control para cambiar el valor. El porcentaje aparece arriba a la derecha.</td>
 </tr>
 <tr>
 <td><img src="img/05-w-xypad.png" width="360" alt="Un XY pad"></td>
 <td><img src="img/05-w-reloj.png" width="240" alt="Un reloj"></td>
 </tr>
 <tr>
-<td><b>XY pad</b> — mueve el punto y las cabezas lo siguen: horizontal es pan, vertical es tilt. Debajo, la posición.</td>
-<td><b>Reloj</b> — la hora, un cronómetro o una cuenta atrás. Y una <b>agenda</b>: funciones que arrancan solas a su hora.</td>
+<td><b>XY pad</b>. Arrastra el punto: de lado a lado giran las cabezas (pan) y de arriba abajo se inclinan (tilt). Los números de debajo indican la posición.</td>
+<td><b>Reloj</b>. Muestra la hora actual.</td>
 </tr>
 </table>
 
-Todo lo que se puede poner en una consola:
+## Modo Ordenar: cambiar los controles de sitio
 
-| Widget | Qué es |
-|---|---|
-| **Botón** | Arranca, hace flash o pone encima una función. También puede ser *Blackout* o *Stop All*. |
-| **Fader** | Cuatro modos: nivel, playback, submaster y ajuste. Hay un quinto que **es** el Grand Master. |
-| **Knob** | Un fader dibujado como rueda. |
-| **Etiqueta** | Un título: abre una sección. |
-| **Marco** | Agrupa controles. Puede tener **páginas**. |
-| **Marco solo** | Un marco donde solo hay uno encendido a la vez. |
-| **Cue list** | Los pasos de un chaser, a mano. |
-| **XY pad** | Pan y tilt con el dedo, con presets. |
-| **Dial de tempo** | Ajusta la velocidad de las funciones que gobierna; con tap, ×2, ÷2 y reset. |
-| **Reloj** | Hora, cronómetro, cuenta atrás y agenda semanal. |
-| **Triggers de audio** | Barras de espectro que disparan funciones según el sonido. |
-| **Matriz** | Los mandos de una matriz RGB: colores, algoritmo, presets. |
-
-## Ordenar
+El modo Ordenar sirve para mover los controles a otra posición.
 
 ![El modo Ordenar](img/05-ordenar.png)
 
-Arrastra un control para moverlo, o **tócalo y después toca el hueco** adonde
-va —que es como se hace en una pantalla táctil—. `Esc` lo devuelve a su sitio.
-En este modo **nada dispara**: mover un botón no debe además pulsarlo.
+Hay dos formas de mover un control:
 
-- Un marco aparece plegado, con lo que lleva dentro (*7 dentro*).
-- **Orden original** olvida tu orden y vuelve al del proyecto.
+- **Arrastrarlo** hasta su nuevo sitio.
+- **Pulsarlo y después pulsar el sitio** donde lo quieres. Es la forma más
+  cómoda en una pantalla táctil.
 
-> El orden se guarda en una sección propia del `.qxw`. QLC+ abre el show igual,
-> pero **si guardas desde QLC+ ese orden se pierde** (solo el orden: los
-> controles siguen todos ahí).
+La tecla `Esc` cancela el movimiento. En este modo ningún control enciende
+nada, así que puedes tocarlos sin peligro.
 
-## Editar
+Un marco aparece cerrado, con el número de controles que contiene (por ejemplo
+*7 dentro*). El botón **Orden original** descarta tu orden y vuelve al que
+tenía el proyecto.
+
+> El orden se guarda en el proyecto. Si después abres y guardas ese proyecto
+> con QLC+, el orden se pierde, porque QLC+ no lo reconoce. Los controles no se
+> pierden.
+
+## Modo Editar: crear y configurar controles
+
+El modo Editar sirve para añadir controles nuevos y cambiar lo que hace cada
+uno.
 
 ![El modo Editar, con el panel de un botón](img/05-editar.png)
 
-1. **Añadir**: un control nuevo de cualquiera de los tipos.
-2. **Toca un control** para elegirlo.
-3. **Su panel**: nombre, qué hace, apariencia y control externo. `Esc` lo cierra.
+| Nº | Elemento | Para qué sirve |
+|---|---|---|
+| 1 | **Añadir** | Crear un control nuevo del tipo que elijas. |
+| 2 | **Un control** | Al pulsarlo, se selecciona y se abre su panel. |
+| 3 | **Panel** | Muestra los ajustes del control seleccionado. Se cierra con `Esc` o con la ✕. |
 
-> Si la consola viene de **QLC+ 4**, verás un aviso: «*n* widgets vienen sin
-> identificador». Pulsa **Asignar identificadores** —no cambia nada más— y ya
-> se pueden editar.
+> **Si el proyecto viene de QLC+ 4**, aparece un aviso que dice que hay widgets
+> sin identificador. Pulsa **Asignar identificadores**. Solo hay que hacerlo
+> una vez y no cambia nada más.
 
-### Botón
+### Ajustes de un botón
 
 <table>
 <tr>
@@ -126,24 +159,36 @@ En este modo **nada dispara**: mover un botón no debe además pulsarlo.
 
 | Campo | Qué es |
 |---|---|
-| **Nombre** | Lo que pone en el botón. |
-| **Función** | Lo que dispara. |
-| **Al pulsar** | *Toggle*: arranca y se queda; otra pulsación la para. *Flash*: encendida mientras sujetas. *Override*: deja una escena encima de lo que corre. *Blackout* y *Stop All* no llevan función. |
-| **Pisa lo que corre** | En flash: sustituye en vez de mezclar. |
-| **Forzar LTP** | Lo último que llega manda, también en intensidad. |
-| **Intensidad de arranque** | Con qué nivel arranca lo que dispara. |
-| **Apariencia** | Fondo, texto, tipografía, cuerpo y marco. *Volver a lo de por defecto* lo deja como el tema. |
-| **Control externo** | Atarlo a un pad o una nota MIDI. |
-| **Tecla** | Un atajo de teclado: *Capturar* y pulsa la tecla. |
+| **Nombre** | El texto del botón. |
+| **Función** | La función que enciende. |
+| **Al pulsar** | Cómo se comporta (ver la tabla siguiente). |
+| **Pisa lo que corre** | En modo Flash, sustituye lo que hay encendido en vez de sumarse. |
+| **Forzar LTP** | Hace que el valor de este botón se imponga también en la intensidad. |
+| **Intensidad de arranque** | La intensidad con la que se enciende la función. |
+| **Apariencia** | El color de fondo, el color y el tamaño del texto, y el borde. |
+| **Control externo** | Asigna el botón a un botón físico de un controlador. |
+| **Tecla** | Asigna el botón a una tecla del teclado. Pulsa *Capturar* y después la tecla. |
 
 </td>
 </tr>
 </table>
 
-**Dale color a los botones.** No es decoración: una botonera toda gris no se
-puede tocar a oscuras.
+Las opciones de **Al pulsar**:
 
-### Fader
+| Opción | Qué hace |
+|---|---|
+| **Toggle** | Una pulsación enciende la función y otra la apaga. Es la opción normal. |
+| **Flash** | La función solo está encendida mientras mantienes el botón pulsado. |
+| **Override** | Pone la escena por encima de lo que esté encendido. Se usa para las [paletas de color](#paletas-de-color). |
+| **Blackout** | El botón activa el blackout. No necesita función. |
+| **Stop All** | El botón para todas las funciones. No necesita función. |
+
+Conviene dar un color distinto a cada botón: en una sala a oscuras se
+reconocen por el color antes que por el texto.
+
+### Ajustes de un fader
+
+Un fader puede funcionar de varias formas. Se elige en el campo **Modo**:
 
 <table>
 <tr>
@@ -152,20 +197,23 @@ puede tocar a oscuras.
 <td><img src="img/05-e-fader-submaster.png" width="300" alt="Fader en modo submaster"></td>
 </tr>
 <tr>
-<td><b>Nivel (canales)</b> — sujeta los canales de la lista a un valor. «Sala» lleva los cuatro dímeres de la luz de sala.</td>
-<td><b>Playback (función)</b> — a cero para la función; por encima la arranca y le lleva la intensidad.</td>
-<td><b>Submaster</b> — escala todo lo que cuelga de su marco.</td>
+<td><b>Nivel (canales)</b>. Regula directamente los canales de la lista. En el ejemplo, el fader «Sala» regula los cuatro canales de la luz de sala.</td>
+<td><b>Playback (función)</b>. Regula la intensidad de una función. Al subirlo, la función se enciende; al bajarlo a cero, se para.</td>
+<td><b>Submaster</b>. Regula la intensidad de todos los controles que están en su mismo marco.</td>
 </tr>
 </table>
 
-> **Un submaster nace a cero.** Y a cero deja sin luz todo su marco: si acabas
-> de añadir uno y la consola ha dejado de encender, es él. Súbelo.
+Hay dos modos más:
 
-El cuarto modo, **Ajuste**, mueve un atributo de una función (su intensidad, su
-velocidad). Y un fader puede declararse **Grand Master**: entonces moverlo aquí
-mueve el de la barra, y al revés.
+- **Ajuste**: cambia una propiedad de una función, como su velocidad.
+- **Grand Master**: el fader hace lo mismo que el Grand Master de la barra
+  superior.
 
-### Cue list, XY pad, reloj y marco
+> **Atención con el submaster:** un submaster recién creado está en cero, y en
+> cero deja sin luz todos los botones de su marco. Si acabas de añadir uno y
+> los botones han dejado de encender los focos, súbelo.
+
+### Ajustes de cue list, XY pad, reloj y marco
 
 <table>
 <tr>
@@ -175,31 +223,34 @@ mueve el de la barra, y al revés.
 <td><img src="img/05-e-marco.png" width="290" alt="Panel de un marco"></td>
 </tr>
 <tr>
-<td><b>Cue list</b> — el <b>chaser</b> que recorre y el <b>fader lateral</b>: ninguno, <i>crossfade</i> entre un cue y el siguiente, o <i>pasos</i>.</td>
-<td><b>XY pad</b> — coloca el punto en la consola y <b>Guardar posición como preset</b> para volver a ella con un toque.</td>
-<td><b>Reloj</b> — tipo (hora, cronómetro, cuenta atrás) y <b>agenda</b>: función, hora y <i>Programar</i>.</td>
-<td><b>Marco</b> — cuántas <b>páginas</b> tiene y si dan la vuelta. Las páginas se pueden pasar desde un mando externo.</td>
+<td><b>Cue list</b>. En <i>Chaser</i> se elige la lista de pasos que muestra. <i>Fader lateral</i> añade un fader para pasar de un paso al siguiente a mano y poco a poco.</td>
+<td><b>XY pad</b>. <i>Guardar posición como preset</i> guarda la posición actual del punto para volver a ella con un toque.</td>
+<td><b>Reloj</b>. En <i>Tipo</i> se elige hora, cronómetro o cuenta atrás. En <i>Agenda</i> se elige una función y una hora, y <i>Programar</i> hace que se encienda sola a esa hora.</td>
+<td><b>Marco</b>. <i>Páginas</i> indica cuántas páginas tiene. Un marco con varias páginas muestra un grupo de controles distinto en cada una.</td>
 </tr>
 </table>
 
-> **La agenda del reloj vive en el motor.** Una función programada a las 20:00
-> arranca a las 20:00 **aunque no haya ningún navegador abierto**.
+Dos detalles:
 
-> **Dial de tempo.** Un dial hecho en QLC+ funciona tal cual —incluidos su tap
-> y sus mandos de ×2, ÷2 y reset desde un ala MIDI—. Uno recién añadido aquí
-> nace sin funciones que gobernar y la consola lo dibuja como un hueco con su
-> nombre: su panel, hoy, solo ofrece apariencia y control externo.
+- **La agenda del reloj funciona aunque no haya ninguna pantalla abierta.** La
+  función se enciende a su hora porque lo hace el motor, no el navegador.
+- **El dial de tempo** de un proyecto hecho en QLC+ funciona normalmente. Un
+  dial creado aquí todavía no permite elegir las funciones que controla, y la
+  consola lo muestra como un recuadro vacío con su nombre.
 
-### Control externo: «Aprender»
+### Control externo: manejar un control con un mando físico
 
-Todo control se puede atar a un mando físico:
+El control externo sirve para manejar un control de la consola con un botón o
+un fader físico, por ejemplo de un controlador MIDI.
 
-1. En su panel, abre **Control externo** y pulsa **Aprender**.
-2. **Mueve el fader o pulsa el pad** del ala.
-3. Ya está. **Quitar** lo desata.
+1. En modo Editar, selecciona el control.
+2. En su panel, abre **Control externo** y pulsa **Aprender**.
+3. Mueve el fader o pulsa el botón del controlador. El programa lo detecta y
+   lo deja asignado.
 
-Si no llega nada, comprueba que el universo tiene una **entrada** en
-[*Patch › Universos*](03-patch.md#universos-por-dónde-sale-y-entra-la-señal).
-En los botones puedes decir además qué valor enciende y apaga el LED del pad.
+**Quitar** elimina la asignación.
+
+Si el programa no detecta nada, comprueba que el universo tiene una
+**Entrada** elegida en [*Patch › Universos*](03-patch.md#universos).
 
 [← Funciones](04-funciones.md) · [Índice](README.md) · [Mesa →](06-mesa.md)

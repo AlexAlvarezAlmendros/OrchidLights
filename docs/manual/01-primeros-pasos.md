@@ -1,59 +1,61 @@
 # 1 · Primeros pasos
 
-[← Índice](README.md) · [La barra del show →](02-barra-del-show.md)
+[← Índice](README.md) · [La barra superior →](02-barra-del-show.md)
 
-## Abrir la mesa
+Este capítulo explica cómo abrir el programa, qué es cada parte de la ventana,
+las cuatro palabras que necesitas conocer y cómo montar un primer show.
 
-OrchidLights es un programa (el *daemon*) que lleva dentro el motor de luces y
-sirve su propia interfaz. Hay tres formas de tenerla delante:
+## Cómo abrir el programa
 
-| Cómo | Qué haces | Dónde se ve |
+OrchidLights tiene dos partes: un **motor**, que calcula las luces y envía la
+señal a los focos, y una **interfaz**, que es la pantalla que tú manejas. El
+motor se arranca una vez y la interfaz se abre en un navegador o en la
+aplicación de escritorio.
+
+Hay tres formas de arrancarlo:
+
+| Forma | Qué haces | Dónde aparece la interfaz |
 |---|---|---|
-| **Aplicación de escritorio** | Instalas el `.deb` o abres el AppImage | En su propia ventana |
-| **Desde una terminal** | `orchidlightsd mi-show.qxw` | En el navegador, en `http://127.0.0.1:9998` |
-| **Como servicio** | `systemctl --user enable --now orchidlights` | En el navegador, y sigue viva al cerrar el portátil |
+| **Aplicación de escritorio** | Instalas el paquete `.deb` o abres el archivo AppImage | En una ventana propia |
+| **Desde una terminal** | Escribes `orchidlightsd mi-show.qxw` | En el navegador, en la dirección `http://127.0.0.1:9998` |
+| **Como servicio** | Escribes `systemctl --user enable --now orchidlights` | En el navegador. El motor sigue funcionando aunque cierres la sesión |
 
-La ventana de la aplicación y la pestaña del navegador enseñan **exactamente lo
-mismo**: la ventana es un cliente más. Un móvil de la misma red también puede
-entrar; eso está en [Dispositivos y acceso](10-dispositivos-y-acceso.md).
+La ventana de la aplicación y la pestaña del navegador muestran exactamente lo
+mismo.
 
-Opciones útiles al arrancar desde una terminal:
+Al arrancarlo desde una terminal puedes añadir estas opciones:
 
-| Opción | Para qué |
+| Opción | Para qué sirve |
 |---|---|
-| `--no-output` | El motor funciona pero no sale DMX. Para aprender y probar sin encender la sala. |
-| `--port 9998` | Cambiar el puerto. |
-| `--listen-all` | Abrir la mesa a la red (activa el token de acceso). |
-| `--check show.qxw` | Cargar el show, decir qué tiene y salir. |
-| `--zero-on-exit` | Al cerrar, mandar todo a cero en vez de dejar el último look. |
+| `--no-output` | No envía señal a los focos. Sirve para aprender y hacer pruebas. |
+| `--port 9998` | Cambia el número de puerto de la dirección web. |
+| `--listen-all` | Permite entrar desde otros equipos de la red, por ejemplo un móvil. |
+| `--check show.qxw` | Abre un proyecto, muestra lo que contiene y se cierra. Sirve para comprobar un archivo. |
+| `--zero-on-exit` | Al cerrar el programa, apaga todos los focos en vez de dejarlos como estaban. |
 
-## La ventana
+## Las partes de la ventana
 
 ![La ventana, con sus zonas numeradas](img/01-ventana.png)
 
-1. **Directo** — lo que usas durante la función: la **Consola** (tus botones y
-   faders), la **Mesa** (los canales a pelo) y la **Planta** (el rig desde
-   arriba, encendido).
-2. **Montaje** — lo que usas para construir el show: **Funciones**, **Patch** y
-   **Escenario** (el 3D).
-3. **Asistente** — le cuentas qué quieres y lo monta. `Ctrl+K` lo abre desde
-   cualquier pantalla.
-4. **El show** — el nombre del proyecto (ábrelo para Nuevo, Abrir, Guardar…),
-   el punto verde de conexión y los **Ajustes**.
-5. **Qué hace esta pantalla** — en la Consola, el conmutador *Tocar / Ordenar /
-   Editar*. Cambia según dónde estés.
-6. **El directo** — tempo, piloto automático, STOP, Grand Master y BLACKOUT.
-   **Este grupo no se mueve nunca.**
-7. **El área de trabajo** — aquí, la consola: secciones con sus botones.
-8. **Niveles** — los faders de la consola, juntos en su columna.
+| Nº | Parte | Qué es y para qué sirve |
+|---|---|---|
+| 1 | **Directo** | Las tres pantallas que se usan durante el espectáculo: **Consola** (tus botones y faders), **Mesa** (los canales uno a uno) y **Planta** (un plano con los focos). |
+| 2 | **Montaje** | Las tres pantallas que se usan para preparar el show: **Funciones** (lo que hacen los focos), **Patch** (qué focos hay) y **Escenario** (la vista 3D). |
+| 3 | **Asistente** | Una pantalla para pedirle a una inteligencia artificial que monte o cambie el show. |
+| 4 | **Proyecto y ajustes** | El nombre del proyecto abierto (al pulsarlo se abre el menú para guardar, abrir, etc.), un punto verde que indica que hay conexión con el motor, y el botón de ajustes. |
+| 5 | **Modo de la consola** | Solo aparece en la pantalla Consola. Cambia entre usar los botones (*Tocar*), moverlos de sitio (*Ordenar*) o configurarlos (*Editar*). |
+| 6 | **Controles del directo** | Tempo, piloto automático, parar todo (STOP), intensidad general (GM) y apagar todo (BLACKOUT). Están siempre en el mismo sitio. |
+| 7 | **Zona de trabajo** | El contenido de la pantalla elegida. En la imagen, los botones de la consola. |
+| 8 | **Niveles** | Los faders (controles deslizantes) de la consola, agrupados a la derecha. |
 
-El botón que hay en lo alto de la barra lateral la pliega a iconos, para ganar
-sitio.
+El botón que hay en lo alto de la barra lateral la reduce a iconos, para dejar
+más espacio a la zona de trabajo.
 
-### En el móvil
+### La ventana en un móvil
 
-La misma mesa, con otra forma: cinco pestañas abajo, bajo el pulgar, y la tira
-del directo justo encima. BLACKOUT sigue arriba a la derecha.
+En un móvil el programa es el mismo, pero colocado de otra forma: las pantallas
+se eligen con cinco pestañas en la parte de abajo, y los controles del directo
+quedan justo encima de ellas.
 
 <table>
 <tr>
@@ -62,59 +64,86 @@ del directo justo encima. BLACKOUT sigue arriba a la derecha.
 <td><img src="img/01-movil-planta.png" width="250" alt="La planta en un móvil"></td>
 </tr>
 <tr>
-<td align="center"><b>Consola</b><br>Los botones refluyen a dos columnas; los faders se abren con <i>Niveles</i>.</td>
-<td align="center"><b>Montaje</b><br>Una pestaña que da paso a Funciones, Patch y Escenario.</td>
-<td align="center"><b>Planta</b><br>El rig con la luz que da ahora.</td>
+<td align="center"><b>Consola</b><br>Los botones se colocan en dos columnas. Los faders se abren con el botón <i>Niveles</i>.</td>
+<td align="center"><b>Montaje</b><br>Esta pestaña da acceso a Funciones, Patch y Escenario.</td>
+<td align="center"><b>Planta</b><br>El plano con los focos y el color que tienen en ese momento.</td>
 </tr>
 </table>
 
-Todo control mide 44 px como mínimo: está pensado para tocarse sin mirar. En
-pantalla táctil los faders son **relativos** —el valor sigue lo que se mueve el
-dedo desde donde estaba—, así que un toque a mitad de recorrido no manda la sala
-al máximo.
+En una pantalla táctil, un fader no salta al punto donde pones el dedo: sube o
+baja lo mismo que muevas el dedo. Así no cambias un valor de golpe por tocarlo
+sin querer.
 
-## Cuatro ideas y ya sabes cómo funciona
-
-![Patch, Funciones, Consola y Directo](img/d-flujo.svg)
+## Las cuatro palabras que necesitas conocer
 
 | Palabra | Qué es | Ejemplo |
 |---|---|---|
-| **Fixture** | Un aparato: un foco, una cabeza móvil, un dímer | «Par 1», un LED PAR56 en la dirección 1 |
-| **Función** | Algo que la mesa sabe hacer con los fixtures | La escena «Azul noche», el chaser «Persecución» |
-| **Widget** | Un control de la consola que dispara o gradúa una función | El botón «Azul noche», el fader «Sala» |
-| **Universo** | Un cable DMX: 512 canales que salen por una salida | «Escenario», por ArtNet |
+| **Fixture** | Un aparato de iluminación: un foco, una cabeza móvil, un regulador de intensidad. | «Par 1», un foco PAR de LED. |
+| **Universo** | Una línea DMX. Por ella se envían hasta 512 canales a los aparatos conectados. | El universo «Escenario», que sale por la red. |
+| **Función** | Algo que el programa hace con los focos: encenderlos de un color, moverlos, hacer una secuencia. | La escena «Azul noche», que pone los focos en azul. |
+| **Widget** | Un control de la consola: un botón, un fader, etc. Sirve para encender o regular una función. | El botón «Azul noche». |
 
-Y así viaja la señal desde que pulsas hasta que se enciende el foco:
+**DMX** es el sistema estándar con el que se controlan los aparatos de
+iluminación. Cada aparato usa varios **canales**, y cada canal es un número de
+0 a 255 que controla una cosa: el rojo, la intensidad, el giro, etc.
 
-![El camino de la señal: funciones, submaster, grand master, universo y salida](img/d-senal.svg)
+## El orden para montar un show
 
-## Tu primer show en diez minutos
+Un show se prepara siempre en el mismo orden:
 
-Una mesa recién creada te lo dice ella misma:
+![Patch, Funciones, Consola y Directo](img/d-flujo.svg)
 
-![Una mesa vacía: tres pasos](img/01-mesa-vacia.png)
+1. **Patch**: le dices al programa qué focos tienes.
+2. **Funciones**: creas lo que van a hacer los focos.
+3. **Consola**: pones esas funciones en botones y faders.
+4. **Directo**: manejas el show con esos botones.
 
-**1. Patchea tus focos.** *Montaje › Patch › Fixtures › Añadir fixtures*. Elige
-fabricante, modelo y modo, pon la dirección DMX y pulsa **Añadir**. Después, en
-*Universos*, elige por dónde sale el universo 1.
-→ [Patch](03-patch.md)
+## El recorrido de la señal
 
-**2. Crea una escena.** *Montaje › Funciones › Nueva función › Escena*. Añade
-los canales que quieras mover (el rojo de un par, el dímer de un wash) y dales
-valor. Pulsa ▶ en la lista para verla.
-→ [Funciones](04-funciones.md)
+Este esquema muestra por dónde pasa una orden desde que se enciende una función
+hasta que llega al foco. Es útil para saber dónde mirar cuando algo no se
+enciende.
 
-**3. Ponla en un botón.** *Directo › Consola › Editar › + Botón*, y en el panel
-elige la escena en *Función*. Vuelve a **Tocar** y púlsalo.
-→ [Consola](05-consola.md)
+![El recorrido de la señal: funciones, submaster, grand master, universo y salida](img/d-senal.svg)
 
-**4. Guarda.** El botón **Guardar** de la barra aparece en cuanto hay cambios.
+1. Una **función** en marcha da valores a los canales.
+2. Un **submaster** (un fader de la consola) puede bajar la intensidad de un
+   grupo de botones.
+3. El **Grand Master** puede bajar la intensidad de todos los focos.
+4. Los valores se escriben en el **universo**.
+5. La **salida** envía el universo a los aparatos.
 
-> **¿Más rápido?** Abre el [Asistente](09-asistente.md) y díselo: «seis PAR LED
-> en el universo 1 y una escena azul».
+## Tu primer show, paso a paso
 
-> **¿Vienes de QLC+?** Abre tu `.qxw` directamente. Si es de QLC+ 4, la consola
-> te pedirá **Asignar identificadores** antes de dejarte editarla: es un clic y
-> no cambia nada más.
+Un proyecto nuevo se abre con esta pantalla, que resume los tres pasos:
 
-[← Índice](README.md) · [La barra del show →](02-barra-del-show.md)
+![Un proyecto vacío, con los tres pasos](img/01-mesa-vacia.png)
+
+**Paso 1: añade tus focos.** Ve a *Montaje › Patch › Fixtures › Añadir
+fixtures*. Elige el fabricante, el modelo y el modo de tu foco, escribe su
+dirección DMX y pulsa **Añadir**. Después ve a la pestaña *Universos* y elige
+en *Salida* por dónde se envía la señal.
+Explicado en detalle en [Patch](03-patch.md).
+
+**Paso 2: crea una escena.** Ve a *Montaje › Funciones › Nueva función*, elige
+*Escena* y ponle nombre. Añade los canales que quieras (por ejemplo, el rojo de
+un foco) y dales un valor. Pulsa ▶ en la lista para probarla.
+Explicado en detalle en [Funciones](04-funciones.md).
+
+**Paso 3: ponla en un botón.** Ve a *Directo › Consola*, pulsa *Editar* y
+después *+ Botón*. En el panel de la derecha, elige tu escena en el campo
+*Función*. Pulsa *Tocar* para volver al modo normal y prueba el botón.
+Explicado en detalle en [Consola](05-consola.md).
+
+**Paso 4: guarda.** Pulsa el botón **Guardar** de la barra superior.
+
+> **Otra forma de hacerlo:** en la pantalla [Asistente](09-asistente.md) puedes
+> escribir lo que quieres, por ejemplo «seis focos PAR LED en el universo 1 y
+> una escena azul», y el programa lo crea.
+
+> **Si ya tienes un proyecto de QLC+**, ábrelo directamente. Si es de la
+> versión 4 de QLC+, al entrar en *Consola › Editar* aparecerá el botón
+> **Asignar identificadores**. Púlsalo una vez: es necesario para poder editar
+> la consola y no cambia nada más.
+
+[← Índice](README.md) · [La barra superior →](02-barra-del-show.md)
