@@ -560,6 +560,11 @@ private:
     /** Console sliders in GrandMaster mode: their value IS the GM's. */
     QSet<quint32> m_gmSliders;
 
+    /** What each slider was the last time the console was read -- level,
+     *  playback, submaster -- so a change of role can be told from an edit
+     *  that left the fader what it was. */
+    QHash<quint32, QString> m_sliderRoles;
+
     /** Where each speed dial stands right now, and the taps it is averaging.
      *  Runtime state: the file keeps the dial's resting <Time>, and multiply,
      *  divide and reset are measured from that. */
