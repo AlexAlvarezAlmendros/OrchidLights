@@ -215,6 +215,25 @@ check(
     : `distintos: ${changedModes.slice(0, 3).map((fn) => fn.name).join(', ')}`,
 )
 
+/* Cada cabeza de un EFX con su desfase, su sentido y su modo, y la
+   propagación. El Sample tiene cabezas al revés: hasta que el documento supo
+   escribirlas, volvían todas hacia delante y este test no lo veía. */
+const efxs = spec.functions.filter((fn) => fn.type === 'EFX')
+const headsOf = (fn) =>
+  JSON.stringify([
+    fn?.propagation,
+    (fn?.heads ?? []).map((h) => [h.fixture, h.head ?? 0, h.offset ?? 0, h.reverse ?? false, h.mode]),
+  ])
+const brokenEfx = efxs.filter((fn) => headsOf(fn) !== headsOf(rebuilt.get(fn.name)))
+const reversed = efxs.flatMap((fn) => fn.heads ?? []).filter((h) => h.reverse).length
+check(
+  'los EFX llevan las mismas cabezas, con su desfase, su sentido y su modo',
+  efxs.length > 0 && brokenEfx.length === 0,
+  brokenEfx.length === 0
+    ? `${efxs.length} EFX, ${reversed} cabezas al revés`
+    : `distintos: ${brokenEfx.slice(0, 3).map((fn) => fn.name).join(', ')}`,
+)
+
 /* El piloto, con las mismas reglas en las mismas funciones. Por nombre: los
    ids de un lado y del otro no tienen por qué coincidir, y aquí no coinciden. */
 const targetPilot = await pilotOf(target)
@@ -335,6 +354,69 @@ check(
   'y aplicarlo otra vez no tiene nada que hacer',
   again.actions.length === 0,
   `${again.actions.length} acciones`,
+)
+
+/* ---- un EFX con desfase por cabeza, mirado en el DMX -------------------- */
+
+/* Dos escáneres en un círculo de solo pan, el segundo desfasado 180°. Con el
+   desfase escrito, sus pans van en espejo alrededor del centro: suman 2 × 127
+   en cada instante y se separan. Sin él irían a la par, que es lo que hacía
+   el documento: ocho cabezas en un bloque en vez de una ola. */
+const scanners = spec.fixtures.filter((f) => f.model === 'DJScan250').slice(0, 2)
+const mirrored = {
+  orchidlights: 1,
+  functions: [
+    {
+      name: 'Prueba de desfase',
+      type: 'EFX',
+      duration: 2000,
+      algorithm: 'Circle',
+      geometry: { width: 60, height: 0, xOffset: 127, yOffset: 127, rotation: 0, startOffset: 0 },
+      propagation: 'Parallel',
+      heads: [
+        { fixture: scanners[0].name, mode: 'Position' },
+        { fixture: scanners[1].name, offset: 180, mode: 'position' },
+      ],
+    },
+  ],
+}
+await applySpec(target, mirrored, {})
+const wave = (await target.functions()).find((fn) => fn.name === 'Prueba de desfase')
+const waveBody = await target.get(`/functions/${wave.id}/body`)
+check(
+  'un EFX escrito con desfase por cabeza lo lleva en la mesa',
+  waveBody.heads?.length === 2 && waveBody.heads[1].offset === 180
+    && waveBody.heads.every((h) => h.mode === 'Position'),
+  JSON.stringify(waveBody.heads?.map((h) => [h.name, h.offset, h.mode])),
+)
+
+const pans = async () => {
+  const dmx = await target.get(`/universes/${scanners[0].universe}/dmx`)
+  return scanners.map(
+    (s) => dmx.active.find((c) => c.fixtureName === s.name && c.channelName === 'Pan')?.value,
+  )
+}
+await target.post(`/functions/${wave.id}/start`, {})
+await sleep(300)
+const samples = []
+for (let i = 0; i < 8; i++) {
+  samples.push(await pans())
+  await sleep(130)
+}
+await target.post(`/functions/${wave.id}/stop`, {})
+const sums = samples.map(([a, b]) => (a ?? 0) + (b ?? 0))
+const spread = Math.max(...samples.map(([a, b]) => Math.abs((a ?? 0) - (b ?? 0))))
+check(
+  'y corriendo, las dos cabezas van en espejo y no a la par',
+  sums.every((sum) => Math.abs(sum - 254) <= 6) && spread >= 30,
+  `pan A+B: ${sums.join(', ')}; máxima separación ${spread}`,
+)
+
+const waveAgain = await applySpec(target, mirrored, { dryRun: true })
+check(
+  'y aplicarlo otra vez no tiene nada que hacer',
+  waveAgain.actions.length === 0,
+  `${waveAgain.actions.length} acciones`,
 )
 
 console.log(failures === 0 ? '\nPASS' : `\nFAIL: ${failures}`)

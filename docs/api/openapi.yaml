@@ -1511,6 +1511,27 @@ paths:
                     juego de fixtures contra el que una Scene resuelve sus
                     palettes."
                   items: {type: integer, minimum: 0}
+                heads:
+                  type: array
+                  description: |
+                    "EFX: la lista entera de cabezas, en orden, con el ajuste de
+                    cada una. Es la misma forma que devuelve el GET bajo el
+                    mismo nombre, así que se puede leer y volver a escribir tal
+                    cual (el `name` se ignora). El orden es el de la
+                    propagación. Sustituye a `fixtures`, que pone cada fixture
+                    con su cabeza 0 y sin ajustes: los dos a la vez se
+                    rechazan. Una cabeza repetida, una que la fixture no tiene
+                    o un modo que esa cabeza no puede hacer se rechazan antes
+                    de tocar nada."
+                  items:
+                    type: object
+                    required: [fixture]
+                    properties:
+                      fixture: {type: integer, minimum: 0}
+                      head: {type: integer, minimum: 0, default: 0, description: "La cabeza dentro de la fixture, desde 0."}
+                      offset: {type: integer, minimum: 0, maximum: 359, default: 0, description: "Desfase de esta cabeza en la figura, en grados."}
+                      reverse: {type: boolean, default: false, description: "Recorre la figura al revés que el EFX."}
+                      mode: {type: string, enum: [Position, Dimmer, RGB], description: "Qué mueve. Omitido, el primero que la cabeza pueda hacer."}
                 geometry:
                   type: object
                   description: |

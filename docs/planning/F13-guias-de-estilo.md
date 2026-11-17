@@ -402,10 +402,25 @@ motor:
    `server/test/spec-client.mjs`, uno de ellos con la mesa corriendo. Por REST
    el modo sigue siendo cosa de quien llama, como en QLC+; `AGENTS.md` lo
    avisa.
-2. **EFX:** el desfase, el sentido y el modo (Position, Dimmer, RGB) de cada
-   cabeza, el índice de cabeza en focos de varias, `propagation` por sí solo, el
-   modo relativo y `DimmerControl` (`apply.ts:1149-1174`,
-   `server/src/docwriter.cpp:3017`).
+2. **EFX:** ~~el desfase, el sentido y el modo (Position, Dimmer, RGB) de cada
+   cabeza, el índice de cabeza en focos de varias y `propagation` por sí
+   solo~~ **arreglado (2026-11-17)**:
+   - El PUT del cuerpo acepta `heads`, la misma forma que devuelve el GET: la
+     lista entera y ordenada, con foco, cabeza, desfase, sentido y modo.
+   - El daemon lo valida entero antes de tocar nada. Rechaza una cabeza que el
+     foco no tiene, una repetida (el motor la reordenaría, y el orden es la
+     propagación) y un modo que esa cabeza no puede hacer, que antes se
+     aceptaba sin avisar y daba una cabeza que no dibuja nada.
+   - Los `offsets` se aplican después de rehacer la lista, no antes.
+   - El documento escribe `heads`, compara la geometría solo en las claves que
+     dice, y aplica `propagation` aunque no cambie nada más.
+   - Lo comprueban seis tests en `mcp/test/spec.test.ts` y tres en
+     `spec-smoke.sh`. Uno mira el DMX: dos escáneres desfasados 180° van en
+     espejo. Los 5 EFX del Sample vuelven con sus 13 cabezas al revés, que
+     antes se perdían.
+
+   Quedan el modo relativo y `DimmerControl`, que el daemon todavía no lee ni
+   exporta.
 3. **Matrices:** la rejilla (`cells`), `controlMode`, `blendMode` y las
    propiedades del script se exportan y no se aplican
    (`apply.ts:780-813`, `:1180-1210`).
@@ -467,7 +482,10 @@ Cada una se puede publicar sola y va en su PR.
       hace falta tocarlos: con el arreglo funcionan tal y como están, y las
       instrucciones del asistente siguen idénticas byte a byte (es el prefijo
       que se cachea).
-- [ ] Los otros seis puntos de §6, con `spec-smoke.sh` y `roundtrip-smoke.sh`:
+- [x] **Cada cabeza de un EFX con su desfase, su sentido y su modo**
+      (2026-11-17, §6 punto 2). Falta en ese punto el modo relativo y
+      `DimmerControl`.
+- [ ] Los otros cinco puntos de §6, con `spec-smoke.sh` y `roundtrip-smoke.sh`:
       exportar, aplicar y volver a exportar da lo mismo, campo a campo.
 
 **Hecho cuando:** un chaser, un EFX repartido, una matriz por capas y un

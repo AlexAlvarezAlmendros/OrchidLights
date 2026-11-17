@@ -2205,6 +2205,33 @@ void ApiServer::registerRoutes()
                 }
             }
 
+            /* "heads" is what GET returns under the same name -- fixture, head,
+               offset, reverse, mode, and a "name" that is only there for
+               people and is ignored here -- so a body read can be written back
+               as it came. Absent fields take the engine's defaults. */
+            QList<DocWriter::EfxHead> heads;
+            const bool hasHeads = body.value("heads").isArray();
+            if (hasHeads)
+            {
+                for (const QJsonValue &value : body.value("heads").toArray())
+                {
+                    const QJsonObject entry = value.toObject();
+                    if (value.isObject() == false || entry.value("fixture").isDouble() == false
+                        || entry.value("fixture").toInt(-1) < 0)
+                    {
+                        return jsonError(StatusCode::BadRequest,
+                                         QStringLiteral("Each head needs a \"fixture\" id"));
+                    }
+                    DocWriter::EfxHead head;
+                    head.fixture = quint32(entry.value("fixture").toInt());
+                    head.head = entry.value("head").toInt(0);
+                    head.offset = entry.value("offset").toInt(0);
+                    head.reverse = entry.value("reverse").toBool(false);
+                    head.mode = entry.value("mode").toString();
+                    heads.append(head);
+                }
+            }
+
             /* setEfx reads width, height, xOffset and the rest off the top
                level, but GET returns them nested under "geometry" -- so the
                write did not accept what the read emitted, and a client that
@@ -2223,7 +2250,8 @@ void ApiServer::registerRoutes()
             }
 
             result = DocWriter::setEfx(doc, id, efxBody.value("algorithm").toString(), efxBody,
-                                       hasFixtures ? &fixtures : nullptr);
+                                       hasFixtures ? &fixtures : nullptr,
+                                       hasHeads ? &heads : nullptr);
             break;
         }
         case Function::SceneType:

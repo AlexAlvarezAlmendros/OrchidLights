@@ -1010,8 +1010,13 @@ revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
     de paso sin parar; ahora queda en «por paso» cuando sus pasos llevan
     tiempos y el documento no dice el modo. Comprobado con la mesa corriendo
     en `spec-smoke.sh`.
-  - [ ] El desfase por cabeza de los EFX, la rejilla de las matrices, los
-    speed dials y el resto de §6.
+  - [x] **Cada cabeza de un EFX con su desfase, su sentido y su modo**
+    (2026-11-17). El documento solo escribía los ids de los focos, y cada uno
+    entraba con su cabeza 0, sin desfase y en su modo por defecto: ocho cabezas
+    en bloque en vez de una ola. El PUT acepta ahora `heads` con la forma del
+    GET. Comprobado en el DMX: dos escáneres desfasados 180° van en espejo.
+  - [ ] La rejilla de las matrices, los speed dials, el modo relativo del EFX y
+    el resto de §6.
 - [ ] G2 la guía como dato · G3 generadores · G4 revisor · G5 el asistente con
   criterio · G6 el piloto con guía · G7 medir.
 

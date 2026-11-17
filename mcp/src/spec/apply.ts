@@ -363,9 +363,20 @@ function checkReferences(spec: ShowSpec, current: Current): string[] {
         problems.push(`functions: "${fn.name}" contiene "${member}", que no existe`)
       }
     }
+    const seenHeads = new Set<string>()
     for (const head of fn.heads ?? []) {
       if (!fixtures.has(head.fixture)) {
         problems.push(`functions: "${fn.name}" apunta "${head.fixture}", que no existe`)
+      }
+      const where = `functions: "${fn.name}", cabeza ${head.head ?? 0} de "${head.fixture}"`
+      const key = `${head.fixture}\u0000${head.head ?? 0}`
+      if (seenHeads.has(key)) problems.push(`${where}: está dos veces`)
+      seenHeads.add(key)
+      if (head.offset !== undefined && !(head.offset >= 0 && head.offset <= 359)) {
+        problems.push(`${where}: el desfase va de 0 a 359 grados, no ${head.offset}`)
+      }
+      if (head.mode !== undefined && efxMode(head.mode) === undefined) {
+        problems.push(`${where}: el modo es Position, Dimmer o RGB, no "${head.mode}"`)
       }
     }
     if (fn.group !== undefined && !groups.has(fn.group)) {
@@ -906,6 +917,15 @@ export function impliedSpeedModes(wanted: FunctionSpec): SpeedModes {
 }
 
 /**
+ * El modo de una cabeza de EFX, como lo escribe el motor. Se acepta sin
+ * distinguir mayúsculas, porque «dimmer» es como lo escribe una persona y el
+ * motor convierte sin avisar cualquier nombre que no conoce en Position.
+ */
+export function efxMode(asked: string): string | undefined {
+  return ['Position', 'Dimmer', 'RGB'].find((mode) => mode.toLowerCase() === asked.toLowerCase())
+}
+
+/**
  * Lo que se queda un paso después de entrar. El motor guarda `duration` como
  * `fadeIn + hold` (`engine/src/chaserstep.cpp:37`), así que un paso escrito
  * solo con su duración —como lo dice quien piensa en «cuánto dura»— lleva
@@ -1210,30 +1230,65 @@ function planFunctionBody(
     }
 
     case 'EFX': {
-      if (wanted.algorithm === undefined && wanted.heads === undefined) return undefined
+      if (
+        wanted.algorithm === undefined &&
+        wanted.heads === undefined &&
+        wanted.geometry === undefined &&
+        wanted.propagation === undefined
+      ) {
+        return undefined
+      }
 
-      const nowHeads = ((body.heads as { fixture: number; head: number }[] | undefined) ?? []).map(
-        (head) => ({
-          fixture: current.fixtures.find((f) => f.id === head.fixture)?.name,
-          head: head.head || undefined,
-        }),
-      )
+      // Cada cabeza con su desfase, su sentido y su modo: es lo que convierte
+      // ocho cabezas en una ola en vez de un bloque. El orden de la lista es el
+      // de la propagación, así que también cuenta.
       const targetHeads = (wanted.heads ?? []).map((head) => ({
         fixture: head.fixture,
-        head: head.head,
+        head: head.head ?? 0,
+        offset: head.offset ?? 0,
+        reverse: head.reverse ?? false,
+        mode: head.mode === undefined ? undefined : efxMode(head.mode),
       }))
+      // Una cabeza que no dice su modo deja el que elija el motor (el primero
+      // que pueda hacer): el modo solo se compara donde el documento lo dice.
+      const nowHeads = (
+        (body.heads as
+          | { fixture: number; head?: number; offset?: number; reverse?: boolean; mode?: string }[]
+          | undefined) ?? []
+      ).map((head, index) => ({
+        fixture: current.fixtures.find((f) => f.id === head.fixture)?.name,
+        head: head.head ?? 0,
+        offset: head.offset ?? 0,
+        reverse: head.reverse ?? false,
+        mode: targetHeads[index]?.mode === undefined ? undefined : head.mode,
+      }))
+
+      // La geometría se compara en lo que el documento dice: un documento
+      // escrito a mano pone tres claves y no las diez, y las que calla no piden
+      // nada.
+      const nowGeometry = (body.geometry as Record<string, unknown> | undefined) ?? {}
+      const geometrySettled = Object.entries(wanted.geometry ?? {}).every(([key, value]) =>
+        same(nowGeometry[key], value),
+      )
+      const propagationSettled =
+        wanted.propagation === undefined ||
+        String(body.propagation ?? '').toLowerCase() === wanted.propagation.toLowerCase()
 
       const settled =
         (wanted.algorithm === undefined || body.algorithm === wanted.algorithm) &&
-        same(nowHeads, targetHeads) &&
-        (wanted.geometry === undefined || same(body.geometry, wanted.geometry))
+        (wanted.heads === undefined || same(nowHeads, targetHeads)) &&
+        geometrySettled &&
+        propagationSettled
       if (settled) return undefined
 
       return {
         section: 'functions',
         kind,
         name: wanted.name,
-        detail: `${wanted.algorithm ?? 'figura'} sobre ${targetHeads.length} cabezas`,
+        detail:
+          wanted.heads === undefined
+            ? `${wanted.algorithm ?? 'figura'}`
+            : `${wanted.algorithm ?? 'figura'} sobre ${targetHeads.length} cabezas`,
         run: async (resolver) => {
           const id = await resolver.functionId(wanted.name)
           const payload: Record<string, unknown> = {}
@@ -1241,12 +1296,15 @@ function planFunctionBody(
           if (wanted.geometry !== undefined) payload.geometry = wanted.geometry
           if (wanted.propagation !== undefined) payload.propagation = wanted.propagation
           if (wanted.heads !== undefined) {
-            // Ids pelados: es lo que acepta la ruta. El detalle por cabeza
-            // —offset, sentido, modo— se lee pero no se escribe por aquí, así
-            // que el documento lo lleva para que se vea y no se pierde nada
-            // que este camino pudiera poner.
-            payload.fixtures = await Promise.all(
-              wanted.heads.map(async (head) => (await resolver.fixture(head.fixture)).id),
+            // La misma forma que devuelve el GET, con ids en vez de nombres.
+            payload.heads = await Promise.all(
+              targetHeads.map(async (head) => ({
+                fixture: (await resolver.fixture(head.fixture)).id,
+                head: head.head,
+                offset: head.offset,
+                reverse: head.reverse,
+                ...(head.mode === undefined ? {} : { mode: head.mode }),
+              })),
             )
           }
           await client.put(`/functions/${id}/body`, payload)

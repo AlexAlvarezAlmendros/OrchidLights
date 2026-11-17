@@ -425,6 +425,16 @@ namespace DocWriter
      *  layer, custom geometry and rotation -- the reference's VideoEditor. */
     Result setVideoExtras(Doc *doc, quint32 videoId, const QJsonObject &body);
 
+    /** One head of an EFX as GET returns it and PUT takes it back. */
+    struct EfxHead
+    {
+        quint32 fixture = 0;
+        int head = 0;
+        int offset = 0;        ///< degrees around the pattern, 0..359
+        bool reverse = false;  ///< runs against the EFX's direction
+        QString mode;          ///< Position, Dimmer or RGB; empty keeps the engine's pick
+    };
+
     /**
      * EFX: pattern, geometry and the fixtures that follow it.
      *
@@ -435,9 +445,16 @@ namespace DocWriter
      *
      * An empty algorithm leaves it alone; a null fixtures list leaves the
      * fixture set alone.
+     *
+     * `heads` replaces the whole list, in order, with each head's offset,
+     * direction and mode: the shape GET returns, so a client can feed one into
+     * the other. The order is the propagation order. `fixtureIds` is the older,
+     * coarser form -- every fixture with head 0 and default settings -- and the
+     * two cannot be sent together.
      */
     Result setEfx(Doc *doc, quint32 efxId, const QString &algorithm,
-                  const QJsonObject &geometry, const QList<quint32> *fixtureIds);
+                  const QJsonObject &geometry, const QList<quint32> *fixtureIds,
+                  const QList<EfxHead> *heads = nullptr);
 
     /** Sequence: the scene it drives. Its steps use the chaser step calls. */
     Result setSequenceScene(Doc *doc, quint32 sequenceId, quint32 sceneId);

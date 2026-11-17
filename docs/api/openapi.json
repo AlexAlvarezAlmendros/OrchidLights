@@ -3022,6 +3022,49 @@
            "minimum": 0
           }
          },
+         "heads": {
+          "type": "array",
+          "description": "\"EFX: la lista entera de cabezas, en orden, con el ajuste de\ncada una. Es la misma forma que devuelve el GET bajo el\nmismo nombre, así que se puede leer y volver a escribir tal\ncual (el `name` se ignora). El orden es el de la\npropagación. Sustituye a `fixtures`, que pone cada fixture\ncon su cabeza 0 y sin ajustes: los dos a la vez se\nrechazan. Una cabeza repetida, una que la fixture no tiene\no un modo que esa cabeza no puede hacer se rechazan antes\nde tocar nada.\"\n",
+          "items": {
+           "type": "object",
+           "required": [
+            "fixture"
+           ],
+           "properties": {
+            "fixture": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "head": {
+             "type": "integer",
+             "minimum": 0,
+             "default": 0,
+             "description": "La cabeza dentro de la fixture, desde 0."
+            },
+            "offset": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 359,
+             "default": 0,
+             "description": "Desfase de esta cabeza en la figura, en grados."
+            },
+            "reverse": {
+             "type": "boolean",
+             "default": false,
+             "description": "Recorre la figura al revés que el EFX."
+            },
+            "mode": {
+             "type": "string",
+             "enum": [
+              "Position",
+              "Dimmer",
+              "RGB"
+             ],
+             "description": "Qué mueve. Omitido, el primero que la cabeza pueda hacer."
+            }
+           }
+          }
+         },
          "geometry": {
           "type": "object",
           "description": "\"EFX: la figura — width, height, xOffset, yOffset, rotation,\nstartOffset, xFrequency, yFrequency, xPhase, yPhase. Se\naceptan aquí dentro, que es como los devuelve el GET, y\ntambién sueltos en el nivel de arriba.\"\n",

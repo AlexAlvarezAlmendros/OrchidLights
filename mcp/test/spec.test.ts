@@ -10,7 +10,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { OrchidClient } from '../src/client.js'
-import { SpecError, impliedSpeedModes, planApply } from '../src/spec/apply.js'
+import { SpecError, efxMode, impliedSpeedModes, planApply } from '../src/spec/apply.js'
 import { completeRule, exportAutopilot, exportRule } from '../src/spec/auto.js'
 import { ChannelNames } from '../src/spec/channels.js'
 import { Resolver } from '../src/spec/resolver.js'
@@ -530,6 +530,162 @@ describe('los tiempos de los pasos de un chaser cuentan', () => {
       path: '/functions/5/steps/0',
       body: { note: 'Estrofa' },
     })
+  })
+})
+
+describe('cada cabeza de un EFX lleva su desfase, su sentido y su modo', () => {
+  // Dos cabezas móviles y un EFX «Ola» que puede existir o no.
+  const fixtures = [
+    {
+      id: 0,
+      name: 'Cabeza L',
+      manufacturer: 'Martin',
+      model: 'MAC Aura',
+      mode: 'Standard',
+      universe: 1,
+      address: 1,
+      channels: 14,
+    },
+    {
+      id: 1,
+      name: 'Cabeza R',
+      manufacturer: 'Martin',
+      model: 'MAC Aura',
+      mode: 'Standard',
+      universe: 1,
+      address: 15,
+      channels: 14,
+    },
+  ]
+  const geometry = {
+    width: 40,
+    height: 25,
+    xOffset: 127,
+    yOffset: 90,
+    rotation: 0,
+    startOffset: 0,
+    xFrequency: 2,
+    yFrequency: 3,
+    xPhase: 90,
+    yPhase: 0,
+  }
+  const wave: NonNullable<ShowSpec['functions']>[number] = {
+    name: 'Ola',
+    type: 'EFX',
+    algorithm: 'Circle',
+    propagation: 'Asymmetric',
+    heads: [
+      { fixture: 'Cabeza L', mode: 'Position' },
+      { fixture: 'Cabeza R', offset: 180, reverse: true, mode: 'position' },
+    ],
+  }
+  const existing = (heads: unknown[], extra: Record<string, unknown> = {}) => ({
+    '/fixtures': fixtures,
+    '/fixtures/1': { id: 1, name: 'Cabeza R', channelList: [] },
+    '/functions': [{ id: 7, name: 'Ola', type: 'EFX' }],
+    '/functions/7/body': {
+      algorithm: 'Circle',
+      geometry,
+      propagation: 'Asymmetric',
+      heads,
+      ...extra,
+    },
+  })
+  const settledHeads = [
+    { fixture: 0, head: 0, offset: 0, reverse: false, mode: 'Position', name: 'Cabeza L' },
+    { fixture: 1, head: 0, offset: 180, reverse: true, mode: 'Position', name: 'Cabeza R' },
+  ]
+
+  it('se escriben con `heads`, con ids y el modo como lo escribe el motor', async () => {
+    const recorded = recordingDesk({
+      '/fixtures': fixtures,
+      '/fixtures/1': { id: 1, name: 'Cabeza R', channelList: [] },
+      '/functions': [],
+    })
+    const { actions, problems } = await planApply(recorded.client, { ...base, functions: [wave] })
+    expect(problems).toEqual([])
+    const resolver = new Resolver(
+      desk({ '/fixtures': fixtures, '/functions': [{ id: 7, name: 'Ola', type: 'EFX' }] }),
+    )
+    for (const action of actions) await action.run(resolver)
+
+    const put = recorded.writes.find((w) => w.method === 'PUT' && w.path === '/functions/7/body')
+    expect(put?.body).toEqual({
+      algorithm: 'Circle',
+      propagation: 'Asymmetric',
+      heads: [
+        { fixture: 0, head: 0, offset: 0, reverse: false, mode: 'Position' },
+        { fixture: 1, head: 0, offset: 180, reverse: true, mode: 'Position' },
+      ],
+    })
+  })
+
+  it('aplicarlo dos veces no hace nada la segunda, aunque la geometría vaya a medias', async () => {
+    const { actions } = await planApply(desk(existing(settledHeads)), {
+      ...base,
+      functions: [{ ...wave, geometry: { width: 40, height: 25 } }],
+    })
+    expect(actions).toEqual([])
+  })
+
+  it('un desfase distinto, y nada más, es trabajo', async () => {
+    const shifted = structuredClone(settledHeads)
+    shifted[1].offset = 90
+    const { actions } = await planApply(desk(existing(shifted)), { ...base, functions: [wave] })
+    expect(actions.map((a) => a.name)).toContain('Ola')
+  })
+
+  it('la propagación sola también es trabajo, y sin mirar mayúsculas', async () => {
+    const parallel = await planApply(desk(existing(settledHeads, { propagation: 'Parallel' })), {
+      ...base,
+      functions: [{ name: 'Ola', type: 'EFX', propagation: 'serial' }],
+    })
+    expect(parallel.actions.map((a) => a.name)).toContain('Ola')
+
+    const same_ = await planApply(desk(existing(settledHeads)), {
+      ...base,
+      functions: [{ name: 'Ola', type: 'EFX', propagation: 'asymmetric' }],
+    })
+    expect(same_.actions).toEqual([])
+  })
+
+  it('una cabeza que no dice su modo deja el que elija el motor', async () => {
+    const dimmer = structuredClone(settledHeads)
+    dimmer[0].mode = 'Dimmer'
+    const { actions } = await planApply(desk(existing(dimmer)), {
+      ...base,
+      functions: [
+        {
+          ...wave,
+          heads: [{ fixture: 'Cabeza L' }, { fixture: 'Cabeza R', offset: 180, reverse: true }],
+        },
+      ],
+    })
+    expect(actions).toEqual([])
+  })
+
+  it('lo imposible se rechaza antes de tocar nada', async () => {
+    await expect(
+      planApply(desk({ '/fixtures': fixtures, '/functions': [] }), {
+        ...base,
+        functions: [
+          {
+            name: 'Ola',
+            type: 'EFX',
+            heads: [
+              { fixture: 'Cabeza L', offset: 400 },
+              { fixture: 'Cabeza L', mode: 'Zoom' },
+            ],
+          },
+        ],
+      }).then((plan) => plan.problems),
+    ).resolves.toEqual([
+      'functions: "Ola", cabeza 0 de "Cabeza L": el desfase va de 0 a 359 grados, no 400',
+      'functions: "Ola", cabeza 0 de "Cabeza L": está dos veces',
+      'functions: "Ola", cabeza 0 de "Cabeza L": el modo es Position, Dimmer o RGB, no "Zoom"',
+    ])
+    expect(efxMode('rgb')).toBe('RGB')
+    expect(efxMode('Gobo')).toBeUndefined()
   })
 })
 

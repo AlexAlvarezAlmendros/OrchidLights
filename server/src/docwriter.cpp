@@ -2868,8 +2868,27 @@ DocWriter::Result DocWriter::setVideoExtras(Doc *doc, quint32 videoId, const QJs
 }
 
 
+namespace
+{
+    /* The engine's own conversion is case-sensitive and falls back to Position
+       on anything it does not know, so "dimmer" would quietly become a pan and
+       tilt head. Matched here without case, and an unknown name stays unknown. */
+    QString canonicalEfxMode(const QString &asked)
+    {
+        for (const QString &mode : {QString(KXMLQLCEFXFixtureModePanTilt),
+                                    QString(KXMLQLCEFXFixtureModeDimmer),
+                                    QString(KXMLQLCEFXFixtureModeRGB)})
+        {
+            if (mode.compare(asked, Qt::CaseInsensitive) == 0)
+                return mode;
+        }
+        return QString();
+    }
+}
+
 DocWriter::Result DocWriter::setEfx(Doc *doc, quint32 efxId, const QString &algorithm,
-                                    const QJsonObject &geometry, const QList<quint32> *fixtureIds)
+                                    const QJsonObject &geometry, const QList<quint32> *fixtureIds,
+                                    const QList<EfxHead> *heads)
 {
     UndoGuard guard(doc, UndoRing::FunctionScope, QStringLiteral("setEfx"), efxId);
     Function *function = doc->function(efxId);
@@ -2878,15 +2897,80 @@ DocWriter::Result DocWriter::setEfx(Doc *doc, quint32 efxId, const QString &algo
 
     EFX *efx = qobject_cast<EFX *>(function);
 
-    if (algorithm.isEmpty() == false)
+    if (fixtureIds != nullptr && heads != nullptr)
+        return Result::failure(QStringLiteral("Send \"fixtures\" or \"heads\", not both"));
+
+    if (algorithm.isEmpty() == false && EFX::algorithmList().contains(algorithm) == false)
     {
-        if (EFX::algorithmList().contains(algorithm) == false)
+        return Result::failure(QStringLiteral("No EFX algorithm named \"%1\". Available: %2")
+                                   .arg(algorithm, EFX::algorithmList().join(QStringLiteral(", "))));
+    }
+
+    /* The new head list is built and checked whole before anything changes:
+       a fixture that does not exist, a head it does not have, or a mode that
+       head cannot do would otherwise leave half an EFX behind. A mode a head
+       cannot do is the case that matters most -- the engine takes it without a
+       word and the head then draws nothing. */
+    QList<EFXFixture *> fresh;
+    const auto refuse = [&fresh](const QString &error) {
+        qDeleteAll(fresh);
+        fresh.clear();
+        return Result::failure(error);
+    };
+    if (heads != nullptr)
+    {
+        QSet<QPair<quint32, int>> seen;
+        for (const EfxHead &wanted : *heads)
         {
-            return Result::failure(QStringLiteral("No EFX algorithm named \"%1\". Available: %2")
-                                       .arg(algorithm,
-                                            EFX::algorithmList().join(QStringLiteral(", "))));
+            const Fixture *fixture = doc->fixture(wanted.fixture);
+            if (fixture == nullptr)
+                return refuse(QStringLiteral("No fixture with id %1").arg(wanted.fixture));
+
+            const int count = qMax(1, fixture->heads());
+            if (wanted.head < 0 || wanted.head >= count)
+            {
+                return refuse(QStringLiteral("\"%1\" has %2 head(s): there is no head %3")
+                                  .arg(fixture->name()).arg(count).arg(wanted.head));
+            }
+
+            /* EFX::addFixture puts a repeated head in front of the one already
+               there, which reorders the list -- and the order is the
+               propagation. One entry per head keeps the order the one asked. */
+            const QPair<quint32, int> key(wanted.fixture, wanted.head);
+            if (seen.contains(key))
+            {
+                return refuse(QStringLiteral("Head %1 of \"%2\" is listed twice")
+                                  .arg(wanted.head).arg(fixture->name()));
+            }
+            seen.insert(key);
+
+            if (wanted.offset < 0 || wanted.offset > 359)
+                return refuse(QStringLiteral("offset must be 0..359"));
+
+            EFXFixture *member = new EFXFixture(efx);
+            fresh.append(member);
+            member->setHead(GroupHead(wanted.fixture, wanted.head));
+
+            if (wanted.mode.isEmpty() == false)
+            {
+                const QString mode = canonicalEfxMode(wanted.mode);
+                if (mode.isEmpty())
+                    return refuse(QStringLiteral("A head's mode must be Position, Dimmer or RGB"));
+
+                const QStringList supported = member->modeList();
+                if (supported.contains(mode) == false)
+                {
+                    return refuse(QStringLiteral("Head %1 of \"%2\" cannot do %3; it can do %4")
+                                      .arg(wanted.head)
+                                      .arg(fixture->name(), mode,
+                                           supported.isEmpty() ? QStringLiteral("nothing")
+                                                               : supported.join(QStringLiteral(", "))));
+                }
+                member->setMode(EFXFixture::stringToMode(mode));
+            }
+            member->setStartOffset(wanted.offset);
+            member->setDirection(wanted.reverse ? Function::Backward : Function::Forward);
         }
-        efx->setAlgorithm(EFX::stringToAlgorithm(algorithm));
     }
 
     /* Every one of these is clamped by the engine, so out-of-range input would
@@ -2918,8 +3002,40 @@ DocWriter::Result DocWriter::setEfx(Doc *doc, quint32 efxId, const QString &algo
     const int yPhase     = ranged("yPhase",      0, 359, error);
 
     if (error.isEmpty() == false)
-        return Result::failure(error);
+        return refuse(error);
 
+    if (fixtureIds != nullptr)
+    {
+        for (quint32 id : *fixtureIds)
+        {
+            if (doc->fixture(id) == nullptr)
+                return refuse(QStringLiteral("No fixture with id %1").arg(id));
+        }
+    }
+
+    if (geometry.contains(QStringLiteral("propagation")))
+    {
+        const QString wanted = geometry.value(QStringLiteral("propagation")).toString();
+        if (EFX::propagationModeToString(EFX::stringToPropagationMode(wanted))
+                .compare(wanted, Qt::CaseInsensitive) != 0)
+            return refuse(QStringLiteral("propagation must be Parallel, Serial or Asymmetric"));
+    }
+
+    /* Stopped and waited for before the list is touched. EFX::write() walks
+       m_fixtures on the timer thread with no lock, so rebuilding it live
+       frees objects out from under it. Done before any other change, so a
+       refusal here leaves the EFX as it was. */
+    if ((fixtureIds != nullptr || heads != nullptr) && efx->isRunning()
+        && efx->stopAndWait() == false)
+    {
+        return refuse(
+            QStringLiteral("\"%1\" did not stop in time; refusing to change its fixtures while it runs")
+                .arg(efx->name()));
+    }
+
+    /* Everything checked: from here on, only changes. */
+    if (algorithm.isEmpty() == false)
+        efx->setAlgorithm(EFX::stringToAlgorithm(algorithm));
     if (width      != INT_MIN) efx->setWidth(width);
     if (height     != INT_MIN) efx->setHeight(height);
     if (xOffset    != INT_MIN) efx->setXOffset(xOffset);
@@ -2936,12 +3052,31 @@ DocWriter::Result DocWriter::setEfx(Doc *doc, quint32 efxId, const QString &algo
 
     if (geometry.contains(QStringLiteral("propagation")))
     {
-        const QString wanted = geometry.value(QStringLiteral("propagation")).toString();
-        const EFX::PropagationMode mode = EFX::stringToPropagationMode(wanted);
-        if (EFX::propagationModeToString(mode).compare(wanted, Qt::CaseInsensitive) != 0)
-            return Result::failure(
-                QStringLiteral("propagation must be Parallel, Serial or Asymmetric"));
-        efx->setPropagationMode(mode);
+        efx->setPropagationMode(EFX::stringToPropagationMode(
+            geometry.value(QStringLiteral("propagation")).toString()));
+    }
+
+    /* The list first, then the per-head adjustments: "offsets" names heads,
+       and on a request that also replaces the list they are the new ones. */
+    if (heads != nullptr)
+    {
+        for (EFXFixture *existing : efx->fixtures())
+            efx->removeFixture(existing->head().fxi, existing->head().head);
+        for (EFXFixture *member : fresh)
+            efx->addFixture(member);
+        fresh.clear();
+    }
+    else if (fixtureIds != nullptr)
+    {
+        for (EFXFixture *existing : efx->fixtures())
+            efx->removeFixture(existing->head().fxi, existing->head().head);
+
+        for (quint32 id : *fixtureIds)
+        {
+            EFXFixture *member = new EFXFixture(efx);
+            member->setHead(GroupHead(id, 0));
+            efx->addFixture(member);
+        }
     }
 
     /* Per-head adjustments: the start offset around the pattern, the reversed
@@ -2980,44 +3115,12 @@ DocWriter::Result DocWriter::setEfx(Doc *doc, quint32 efxId, const QString &algo
             }
             if (asked.contains(QStringLiteral("mode")))
             {
-                const QString wanted = asked.value(QStringLiteral("mode")).toString();
-                const EFXFixture::Mode mode = EFXFixture::stringToMode(wanted);
-                if (EFXFixture::modeToString(mode).compare(wanted, Qt::CaseInsensitive) != 0)
+                const QString mode = canonicalEfxMode(asked.value(QStringLiteral("mode")).toString());
+                if (mode.isEmpty())
                     return Result::failure(QStringLiteral(
                         "A head's mode must be Position, Dimmer or RGB"));
-                member->setMode(mode);
+                member->setMode(EFXFixture::stringToMode(mode));
             }
-        }
-    }
-
-    if (fixtureIds != nullptr)
-    {
-        for (quint32 id : *fixtureIds)
-        {
-            if (doc->fixture(id) == nullptr)
-                return Result::failure(QStringLiteral("No fixture with id %1").arg(id));
-        }
-
-        /* Stopped and waited for before the list is touched. EFX::write() walks
-           m_fixtures on the timer thread with no lock, so rebuilding it live
-           frees objects out from under it. */
-        if (efx->isRunning() && efx->stopAndWait() == false)
-        {
-            return Result::failure(
-                QStringLiteral("\"%1\" did not stop in time; refusing to change its fixtures while it runs")
-                    .arg(efx->name()));
-        }
-
-        for (EFXFixture *existing : efx->fixtures())
-            efx->removeFixture(existing->head().fxi, existing->head().head);
-
-        for (quint32 id : *fixtureIds)
-        {
-            EFXFixture *member = new EFXFixture(efx);
-            member->setHead(GroupHead(id, 0));
-
-            if (efx->addFixture(member) == false)
-                delete member;   // already present; addFixture refused it
         }
     }
 
