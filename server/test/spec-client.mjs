@@ -205,6 +205,15 @@ check(
     ? `${chasers.length} chasers`
     : `distintos: ${brokenChasers.slice(0, 3).map((fn) => fn.name).join(', ')}`,
 )
+const modes = (fn) => JSON.stringify([fn?.fadeInMode, fn?.fadeOutMode, fn?.durationMode])
+const changedModes = chasers.filter((fn) => modes(fn) !== modes(rebuilt.get(fn.name)))
+check(
+  'y con sus modos de velocidad: un documento exportado no los cambia',
+  changedModes.length === 0,
+  changedModes.length === 0
+    ? chasers.map((fn) => `${fn.name}: ${fn.durationMode ?? 'default'}`).slice(0, 3).join(', ')
+    : `distintos: ${changedModes.slice(0, 3).map((fn) => fn.name).join(', ')}`,
+)
 
 /* El piloto, con las mismas reglas en las mismas funciones. Por nombre: los
    ids de un lado y del otro no tienen por qué coincidir, y aquí no coinciden. */
@@ -268,6 +277,64 @@ check(
   'y el piloto con él',
   JSON.stringify(restored) === JSON.stringify(sourcePilot),
   `${restored.rules.length} reglas`,
+)
+
+/* ---- un chaser escrito a mano cuenta los tiempos de sus pasos ---------- */
+
+/* Un chaser nace con la duración en «común» y 0 ms. Si el documento no dice
+   el modo, los tiempos de sus pasos no contaban y el chaser saltaba de paso
+   sin parar: no daba error, daba una persecución que parpadea. Lo escriben así
+   el asistente y el ejemplo del repositorio. Aquí se mira con la mesa
+   corriendo: qué paso suena, y cuándo cambia. */
+const [sceneA, sceneB] = scenes
+const handwritten = {
+  orchidlights: 1,
+  functions: [
+    {
+      name: 'Prueba de tiempos',
+      type: 'Chaser',
+      steps: [
+        { function: sceneA.name, fadeIn: 0, hold: 1500, fadeOut: 0 },
+        { function: sceneB.name, fadeIn: 0, hold: 1500, fadeOut: 0 },
+      ],
+    },
+  ],
+}
+await applySpec(target, handwritten, {})
+const timed = (await target.functions()).find((fn) => fn.name === 'Prueba de tiempos')
+const timedBody = await target.get(`/functions/${timed.id}/body`)
+check(
+  'un chaser sin modos, con tiempos en los pasos, queda en «por paso»',
+  timedBody.durationMode === 'perstep'
+    && timedBody.fadeInMode === 'perstep'
+    && timedBody.fadeOutMode === 'perstep',
+  `${timedBody.fadeInMode}/${timedBody.fadeOutMode}/${timedBody.durationMode}`,
+)
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const stepNow = async () =>
+  (await target.functions()).find((fn) => fn.id === timed.id)?.step
+await target.post(`/functions/${timed.id}/start`, {})
+const started = Date.now()
+const early = []
+for (const at of [200, 500, 800, 1100]) {
+  await sleep(Math.max(0, started + at - Date.now()))
+  early.push(await stepNow())
+}
+await sleep(Math.max(0, started + 2000 - Date.now()))
+const later = await stepNow()
+await target.post(`/functions/${timed.id}/stop`, {})
+check(
+  'y corriendo se queda en su primer paso lo que dice, y luego pasa al segundo',
+  early.every((step) => step === 0) && later === 1,
+  `pasos a 0,2/0,5/0,8/1,1 s: ${early.join(', ')}; a 2 s: ${later}`,
+)
+
+const again = await applySpec(target, handwritten, { dryRun: true })
+check(
+  'y aplicarlo otra vez no tiene nada que hacer',
+  again.actions.length === 0,
+  `${again.actions.length} acciones`,
 )
 
 console.log(failures === 0 ? '\nPASS' : `\nFAIL: ${failures}`)

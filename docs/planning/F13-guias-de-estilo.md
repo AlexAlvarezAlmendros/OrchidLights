@@ -390,14 +390,18 @@ así que lo que el documento no escribe no existe para él. El mapa del motor
 los que bloquean el gusto y se arreglan en `mcp/` y `server/`, sin tocar el
 motor:
 
-1. **Los chasers no respetan sus tiempos por paso.** Comprobado en un daemon
-   (2026-11-17): un chaser con dos pasos de 2 s aplicado desde el documento
-   queda en `durationMode: common` con `duration: 0`, y al arrancarlo alterna
-   los pasos en menos de un segundo. Le pasa al ejemplo de
-   `web/src/instrucciones.ts` y al de `docs/api/ejemplo-show.yaml`. `apply`
-   tiene que poner `perstep` cuando los pasos llevan tiempos
-   (`engine/src/chaser.cpp:49-51`, `mcp/src/spec/apply.ts:1062-1068`), y aplicar
-   `duration` y `note` de cada paso. **Es un fallo de hoy, no de gusto.**
+1. ~~**Los chasers no respetan sus tiempos por paso.**~~ **Arreglado
+   (2026-11-17).** Un chaser con dos pasos de 2 s aplicado desde el documento
+   quedaba en `durationMode: common` con `duration: 0` (`engine/src/chaser.cpp:49-51`)
+   y al arrancarlo alternaba los pasos en menos de un segundo. Le pasaba al
+   ejemplo de `web/src/instrucciones.ts` y al de `docs/api/ejemplo-show.yaml`.
+   Ahora `apply` pone `perstep` en lo que fijan los pasos cuando el documento
+   no dice el modo ni el tiempo común (`impliedSpeedModes` en
+   `mcp/src/spec/apply.ts`), y aplica la `duration` y la `note` de cada paso.
+   Lo comprueban cinco tests en `mcp/test/spec.test.ts` y tres en
+   `server/test/spec-client.mjs`, uno de ellos con la mesa corriendo. Por REST
+   el modo sigue siendo cosa de quien llama, como en QLC+; `AGENTS.md` lo
+   avisa.
 2. **EFX:** el desfase, el sentido y el modo (Position, Dimmer, RGB) de cada
    cabeza, el índice de cabeza en focos de varias, `propagation` por sí solo, el
    modo relativo y `DimmerControl` (`apply.ts:1149-1174`,
@@ -458,9 +462,13 @@ Cada una se puede publicar sola y va en su PR.
 
 ### G1 — El documento dice lo que hace falta
 
-- [ ] Los siete puntos de §6, con `spec-smoke.sh` y `roundtrip-smoke.sh`:
+- [x] **Los chasers respetan los tiempos de sus pasos** (2026-11-17, §6
+      punto 1). Los ejemplos de `instrucciones.ts` y de `ejemplo-show.yaml` no
+      hace falta tocarlos: con el arreglo funcionan tal y como están, y las
+      instrucciones del asistente siguen idénticas byte a byte (es el prefijo
+      que se cachea).
+- [ ] Los otros seis puntos de §6, con `spec-smoke.sh` y `roundtrip-smoke.sh`:
       exportar, aplicar y volver a exportar da lo mismo, campo a campo.
-- [ ] Corregir los ejemplos de `instrucciones.ts` y `ejemplo-show.yaml`.
 
 **Hecho cuando:** un chaser, un EFX repartido, una matriz por capas y un
 speed dial escritos en un documento corren en la mesa como dice el documento,

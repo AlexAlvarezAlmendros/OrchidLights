@@ -30,7 +30,13 @@ import type {
 import { checkAuto, planAuto } from './auto.js'
 import { ChannelNames } from './channels.js'
 import { Resolver } from './resolver.js'
-import { type FunctionSpec, SPEC_VERSION, type ShowSpec, type WidgetSpec } from './types.js'
+import {
+  type ChaserStepSpec,
+  type FunctionSpec,
+  SPEC_VERSION,
+  type ShowSpec,
+  type WidgetSpec,
+} from './types.js'
 
 export interface ApplyOptions {
   /** Calcular el plan y no aplicarlo. Un agente que no puede ensayar aprende rompiendo. */
@@ -851,6 +857,66 @@ const SUMMARY_ATTRIBUTES = [
 
 const BODY_ATTRIBUTES = ['fadeInMode', 'fadeOutMode', 'durationMode'] as const
 
+type SpeedModes = Partial<Record<(typeof BODY_ATTRIBUTES)[number], string>>
+
+/**
+ * Los modos de velocidad que hacen falta para que los tiempos de los pasos
+ * cuenten.
+ *
+ * Un chaser nace con los fundidos en `default` y la duración en `common` con
+ * 0 ms (`engine/src/chaser.cpp:49-51`). En ese estado los tiempos de cada paso
+ * no cuentan: el motor usa la duración común, que es cero, y el chaser salta
+ * de paso sin parar. No da error; da una persecución que parpadea en vez de
+ * durar dos segundos. Quien escribe `hold: 2000` en un paso quiere que dure dos
+ * segundos, así que, si el documento no dice el modo ni el tiempo común de la
+ * función, el modo es `perstep` en lo que fijan los pasos.
+ *
+ * Lo que el documento dice manda: un `durationMode` escrito, o una `duration`
+ * de la función, que es lo que se usa en `common`. Por eso un documento
+ * exportado, que lleva sus modos, vuelve tal cual.
+ */
+export function impliedSpeedModes(wanted: FunctionSpec): SpeedModes {
+  if ((wanted.type !== 'Chaser' && wanted.type !== 'Sequence') || wanted.steps === undefined) {
+    return {}
+  }
+  const steps = wanted.steps
+  const modes: SpeedModes = {}
+  if (
+    wanted.durationMode === undefined &&
+    wanted.duration === undefined &&
+    steps.some((step) => step.hold !== undefined || step.duration !== undefined)
+  ) {
+    modes.durationMode = 'perstep'
+  }
+  if (
+    wanted.fadeInMode === undefined &&
+    wanted.fadeIn === undefined &&
+    steps.some((step) => step.fadeIn !== undefined)
+  ) {
+    modes.fadeInMode = 'perstep'
+  }
+  if (
+    wanted.fadeOutMode === undefined &&
+    wanted.fadeOut === undefined &&
+    steps.some((step) => step.fadeOut !== undefined)
+  ) {
+    modes.fadeOutMode = 'perstep'
+  }
+  return modes
+}
+
+/**
+ * Lo que se queda un paso después de entrar. El motor guarda `duration` como
+ * `fadeIn + hold` (`engine/src/chaserstep.cpp:37`), así que un paso escrito
+ * solo con su duración —como lo dice quien piensa en «cuánto dura»— lleva
+ * dentro su `hold`.
+ */
+function holdOf(step: ChaserStepSpec): number {
+  if (step.hold !== undefined) return step.hold
+  if (step.duration !== undefined) return Math.max(0, step.duration - (step.fadeIn ?? 0))
+  return 0
+}
+
 function planFunctions(
   client: OrchidClient,
   spec: ShowSpec,
@@ -898,8 +964,9 @@ function planFunctions(
         (existing as unknown as Record<string, unknown> | undefined)?.[key],
       )
     }
+    const implied = impliedSpeedModes(wanted)
     for (const key of BODY_ATTRIBUTES) {
-      consider(key, wanted[key], currentBody[key])
+      consider(key, wanted[key] ?? implied[key], currentBody[key])
     }
 
     if (Object.keys(body).length > 0 && (existing === undefined || changed.length > 0)) {
@@ -1031,18 +1098,24 @@ function planFunctionBody(
     case 'Sequence': {
       if (wanted.steps === undefined) return undefined
 
-      const now = ((body.steps as Record<string, unknown>[] | undefined) ?? []).map((step) => ({
-        function: current.functions.find((f) => f.id === step.function)?.name,
-        fadeIn: step.fadeIn,
-        hold: step.hold,
-        fadeOut: step.fadeOut,
-      }))
       const target = wanted.steps.map((step) => ({
         function: step.function,
         fadeIn: step.fadeIn ?? 0,
-        hold: step.hold ?? 0,
+        hold: holdOf(step),
         fadeOut: step.fadeOut ?? 0,
+        note: step.note,
       }))
+      // La nota solo se compara donde el documento la dice: un paso que no la
+      // menciona no pide borrar la que tenga.
+      const now = ((body.steps as Record<string, unknown>[] | undefined) ?? []).map(
+        (step, index) => ({
+          function: current.functions.find((f) => f.id === step.function)?.name,
+          fadeIn: step.fadeIn,
+          hold: step.hold,
+          fadeOut: step.fadeOut,
+          note: target[index]?.note === undefined ? undefined : step.note,
+        }),
+      )
 
       if (same(now, target)) return undefined
 
@@ -1059,13 +1132,17 @@ function planFunctionBody(
           for (let index = (live.steps?.length ?? 0) - 1; index >= 0; index--) {
             await client.delete(`/functions/${id}/steps/${index}`)
           }
-          for (const step of wanted.steps ?? []) {
+          for (const [index, step] of target.entries()) {
             await client.post(`/functions/${id}/steps`, {
               function: await resolver.functionId(step.function),
-              fadeIn: step.fadeIn ?? 0,
-              hold: step.hold ?? 0,
-              fadeOut: step.fadeOut ?? 0,
+              fadeIn: step.fadeIn,
+              hold: step.hold,
+              fadeOut: step.fadeOut,
             })
+            // Crear un paso no admite nota; se le pone después, en su sitio.
+            if (step.note !== undefined) {
+              await client.patch(`/functions/${id}/steps/${index}`, { note: step.note })
+            }
           }
         },
       }

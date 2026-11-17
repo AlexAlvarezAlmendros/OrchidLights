@@ -381,12 +381,21 @@ recarga. Es para montar el look; `/dump` es lo que lo convierte en escena.
 ```bash
 curl -s -X POST "$BASE/functions/13/steps" -H 'Content-Type: application/json' \
   -d '{"function": 12, "fadeIn": 500, "hold": 2000, "fadeOut": 500}'
+curl -s -X PATCH "$BASE/functions/13" -H 'Content-Type: application/json' \
+  -d '{"fadeInMode": "perstep", "fadeOutMode": "perstep", "durationMode": "perstep"}'
 
 curl -s -X POST "$BASE/vc/widgets" -H 'Content-Type: application/json' \
   -d '{"type": "Button", "parent": 1}'
 curl -s -X PATCH "$BASE/vc/widgets/1042" -H 'Content-Type: application/json' \
   -d '{"caption": "Azul", "functionId": 12, "action": "toggle", "background": "#1e3a8a"}'
 ```
+
+**El segundo PATCH no es opcional.** Un chaser nace como en QLC+: los fundidos
+en `default` y la duración en `common`, con 0 ms. En ese estado los tiempos
+de cada paso no cuentan, y el chaser salta de paso sin parar: no da error, da
+una persecución que parpadea en vez de durar dos segundos. `perstep` es lo que
+hace que cuenten. El documento declarativo lo pone solo cuando los pasos
+llevan tiempos y el documento no dice el modo; por REST lo pones tú.
 
 Los colores no son decoración: una botonera donde todo es gris es una botonera
 que nadie puede usar a oscuras.

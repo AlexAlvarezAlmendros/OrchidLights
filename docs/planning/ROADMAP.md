@@ -1004,10 +1004,14 @@ revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
 
 - [x] **G0 — Leer y valorar** (2026-11-17): 277 fuentes leídas, sus reglas con
   fuente y solidez, y el mapa de lo que el motor y el documento pueden expresar.
-- [ ] **G1 — El documento dice lo que hace falta.** Empieza por un fallo de hoy:
-  un chaser aplicado desde el documento queda en duración común 0 y no respeta
-  los tiempos de sus pasos (comprobado en un daemon). Después, el desfase por
-  cabeza de los EFX, la rejilla de las matrices y los speed dials.
+- [ ] **G1 — El documento dice lo que hace falta.**
+  - [x] **Los chasers respetan los tiempos de sus pasos** (2026-11-17). Un
+    chaser aplicado desde el documento quedaba en duración común 0 y saltaba
+    de paso sin parar; ahora queda en «por paso» cuando sus pasos llevan
+    tiempos y el documento no dice el modo. Comprobado con la mesa corriendo
+    en `spec-smoke.sh`.
+  - [ ] El desfase por cabeza de los EFX, la rejilla de las matrices, los
+    speed dials y el resto de §6.
 - [ ] G2 la guía como dato · G3 generadores · G4 revisor · G5 el asistente con
   criterio · G6 el piloto con guía · G7 medir.
 

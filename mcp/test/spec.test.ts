@@ -10,9 +10,10 @@
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { OrchidClient } from '../src/client.js'
-import { SpecError, planApply } from '../src/spec/apply.js'
+import { SpecError, impliedSpeedModes, planApply } from '../src/spec/apply.js'
 import { completeRule, exportAutopilot, exportRule } from '../src/spec/auto.js'
 import { ChannelNames } from '../src/spec/channels.js'
+import { Resolver } from '../src/spec/resolver.js'
 import type { ShowSpec } from '../src/spec/types.js'
 
 /** Una mesa con lo justo, servida desde un objeto. */
@@ -68,6 +69,7 @@ function desk(overrides: Record<string, unknown> = {}): OrchidClient {
   // Interceptado en request(): todo lo tipado de arriba pasa por aquí, así que
   // el código bajo prueba es el de verdad y no una copia.
   Object.defineProperty(client, 'request', {
+    configurable: true, // recordingDesk la envuelve para apuntar las escrituras
     value: async (_method: string, path: string) => {
       if (path in answers) return answers[path]
       const error = new Error(`404 ${path}`)
@@ -366,6 +368,168 @@ describe('las diferencias fantasma no llegan al plan', () => {
       functions: [{ name: 'Ch', type: 'Chaser', steps: [{ function: 'B' }, { function: 'A' }] }],
     })
     expect(actions.map((a) => a.detail)).toContain('2 pasos')
+  })
+})
+
+/**
+ * Una mesa de mentira que además apunta lo que se le escribe. Las lecturas
+ * salen de `answers`; las escrituras se guardan y contestan vacío.
+ */
+function recordingDesk(answers: Record<string, unknown>) {
+  const writes: { method: string; path: string; body: unknown }[] = []
+  const client = desk(answers)
+  const read = (client as unknown as { request: (m: string, p: string) => Promise<unknown> })
+    .request
+  Object.defineProperty(client, 'request', {
+    value: async (method: string, path: string, body?: unknown) => {
+      if (method === 'GET') return read(method, path)
+      writes.push({ method, path, body })
+      return {}
+    },
+  })
+  return { client, writes }
+}
+
+describe('los tiempos de los pasos de un chaser cuentan', () => {
+  // Dos escenas y lo que la mesa tiene ya, o no, de un chaser «Ch».
+  const scenes = [
+    { id: 3, name: 'A', type: 'Scene' },
+    { id: 4, name: 'B', type: 'Scene' },
+  ]
+  const sceneBodies = { '/functions/3/body': { values: [] }, '/functions/4/body': { values: [] } }
+  const twoSteps: ShowSpec['functions'] = [
+    {
+      name: 'Ch',
+      type: 'Chaser',
+      steps: [
+        { function: 'A', fadeIn: 0, hold: 2000, fadeOut: 0 },
+        { function: 'B', fadeIn: 0, hold: 2000, fadeOut: 0 },
+      ],
+    },
+  ]
+
+  it('un chaser nuevo con tiempos en los pasos se crea en «por paso»', async () => {
+    // Sin esto el chaser nace en duración común 0 y salta de paso sin parar.
+    // Las acciones escriben con el cliente con el que se planificó; el resolver
+    // ve la mesa de después, donde el chaser ya tiene id.
+    const after = recordingDesk({
+      '/functions': scenes,
+      ...sceneBodies,
+      '/functions/5/body': { steps: [] },
+    })
+    const { actions } = await planApply(after.client, { ...base, functions: twoSteps })
+    const resolver = new Resolver(
+      desk({ '/functions': [...scenes, { id: 5, name: 'Ch', type: 'Chaser' }] }),
+    )
+    for (const action of actions) await action.run(resolver)
+
+    const modes = after.writes.find((w) => w.method === 'PATCH' && w.path === '/functions/5')
+    expect(modes?.body).toMatchObject({
+      fadeInMode: 'perstep',
+      fadeOutMode: 'perstep',
+      durationMode: 'perstep',
+    })
+    const steps = after.writes.filter((w) => w.method === 'POST' && w.path === '/functions/5/steps')
+    expect(steps.map((w) => w.body)).toEqual([
+      { function: 3, fadeIn: 0, hold: 2000, fadeOut: 0 },
+      { function: 4, fadeIn: 0, hold: 2000, fadeOut: 0 },
+    ])
+  })
+
+  it('uno que ya estaba en duración común pasa a «por paso», y el plan lo dice', async () => {
+    const { actions } = await planApply(
+      desk({
+        '/functions': [...scenes, { id: 5, name: 'Ch', type: 'Chaser', duration: 0 }],
+        ...sceneBodies,
+        '/functions/5/body': {
+          fadeInMode: 'default',
+          fadeOutMode: 'default',
+          durationMode: 'common',
+          steps: [
+            { function: 3, fadeIn: 0, hold: 2000, fadeOut: 0 },
+            { function: 4, fadeIn: 0, hold: 2000, fadeOut: 0 },
+          ],
+        },
+      }),
+      { ...base, functions: twoSteps },
+    )
+    expect(actions.map((a) => a.detail).join()).toContain('durationMode → perstep')
+  })
+
+  it('aplicarlo dos veces no hace nada la segunda', async () => {
+    const { actions } = await planApply(
+      desk({
+        '/functions': [...scenes, { id: 5, name: 'Ch', type: 'Chaser' }],
+        ...sceneBodies,
+        '/functions/5/body': {
+          fadeInMode: 'perstep',
+          fadeOutMode: 'perstep',
+          durationMode: 'perstep',
+          steps: [
+            { function: 3, fadeIn: 0, hold: 2000, fadeOut: 0, duration: 2000 },
+            { function: 4, fadeIn: 0, hold: 2000, fadeOut: 0, duration: 2000 },
+          ],
+        },
+      }),
+      { ...base, functions: twoSteps },
+    )
+    expect(actions).toEqual([])
+  })
+
+  it('lo que el documento dice manda: un modo escrito o una duración común', () => {
+    const steps = [{ function: 'A', fadeIn: 500, hold: 1500, fadeOut: 500 }]
+    expect(impliedSpeedModes({ name: 'Ch', type: 'Chaser', steps })).toEqual({
+      fadeInMode: 'perstep',
+      fadeOutMode: 'perstep',
+      durationMode: 'perstep',
+    })
+    // Un modo escrito no se toca; los otros siguen a sus pasos.
+    expect(
+      impliedSpeedModes({ name: 'Ch', type: 'Chaser', steps, durationMode: 'common' }),
+    ).toEqual({ fadeInMode: 'perstep', fadeOutMode: 'perstep' })
+    // Una duración de la función es la del modo común: quien la escribe la quiere.
+    expect(impliedSpeedModes({ name: 'Ch', type: 'Chaser', steps, duration: 4000 })).toEqual({
+      fadeInMode: 'perstep',
+      fadeOutMode: 'perstep',
+    })
+    // Pasos sin tiempos no piden nada, y una escena tampoco.
+    expect(impliedSpeedModes({ name: 'Ch', type: 'Chaser', steps: [{ function: 'A' }] })).toEqual(
+      {},
+    )
+    expect(impliedSpeedModes({ name: 'S', type: 'Scene', values: [] })).toEqual({})
+  })
+
+  it('un paso dicho por su duración lleva su hold, y la nota llega al paso', async () => {
+    const after = recordingDesk({
+      '/functions': scenes,
+      ...sceneBodies,
+      '/functions/5/body': { steps: [] },
+    })
+    const { actions } = await planApply(after.client, {
+      ...base,
+      functions: [
+        {
+          name: 'Ch',
+          type: 'Chaser',
+          steps: [{ function: 'A', fadeIn: 500, duration: 2000, note: 'Estrofa' }],
+        },
+      ],
+    })
+    const resolver = new Resolver(
+      desk({ '/functions': [...scenes, { id: 5, name: 'Ch', type: 'Chaser' }] }),
+    )
+    for (const action of actions) await action.run(resolver)
+
+    expect(after.writes).toContainEqual({
+      method: 'POST',
+      path: '/functions/5/steps',
+      body: { function: 3, fadeIn: 500, hold: 1500, fadeOut: 0 },
+    })
+    expect(after.writes).toContainEqual({
+      method: 'PATCH',
+      path: '/functions/5/steps/0',
+      body: { note: 'Estrofa' },
+    })
   })
 })
 
