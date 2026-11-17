@@ -990,6 +990,27 @@ sonar y en qué línea entran. Vive en el daemon y pulsa botones, no escribe DMX
 - [ ] `ui-smoke.sh` del piloto, el panel en el móvil y en el tema de pase, las
   cadenas en inglés.
 
+### F13 — Guías de estilo: criterio configurable para montar y diseñar
+
+> El plan entero, con la valoración de las fuentes, en
+> [`F13-guias-de-estilo.md`](F13-guias-de-estilo.md); las reglas, con su fuente
+> y su página, en [`F13-reglas/`](F13-reglas/).
+
+Una guía de estilo dice cómo monta y diseña OrchidLights para un tipo de
+trabajo —boda, club, concierto, DJ—: qué grupos, posiciones, colores y consola
+prepara, y con qué medidas hace escenas, EFX, chasers y matrices. La leen el
+asistente y el piloto, la aplican generadores en código y la comprueba un
+revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
+
+- [x] **G0 — Leer y valorar** (2026-11-17): 277 fuentes leídas, sus reglas con
+  fuente y solidez, y el mapa de lo que el motor y el documento pueden expresar.
+- [ ] **G1 — El documento dice lo que hace falta.** Empieza por un fallo de hoy:
+  un chaser aplicado desde el documento queda en duración común 0 y no respeta
+  los tiempos de sus pasos (comprobado en un daemon). Después, el desfase por
+  cabeza de los EFX, la rejilla de las matrices y los speed dials.
+- [ ] G2 la guía como dato · G3 generadores · G4 revisor · G5 el asistente con
+  criterio · G6 el piloto con guía · G7 medir.
+
 ## 5. Riesgos
 
 
