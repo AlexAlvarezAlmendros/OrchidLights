@@ -724,5 +724,71 @@ check(
   consoleAgain.actions.map((a) => `${a.kind} ${a.name}`).join('; ') || '0 acciones',
 )
 
+/* ---- el pulso, un EFX relativo y un fader de ajuste ----------------------- */
+
+/* Tres cosas que el documento no podía decir: a qué tempo va el show (y un
+   chaser en Beats sin pulso no avanza), que una figura va encima de una
+   posición en vez de sola, y un fader que mueve el tamaño de un efecto. */
+await applySpec(target, { orchidlights: 1, beat: { source: 'internal', bpm: 128 } }, {})
+const beatNow = await target.get('/beat')
+const beatBack = await exportSpec(target, {})
+check(
+  'el pulso del documento llega a la mesa y vuelve en el export',
+  beatNow.source === 'internal' && beatNow.bpm === 128
+    && beatBack.beat?.source === 'internal' && beatBack.beat?.bpm === 128,
+  `mesa ${beatNow.source} ${beatNow.bpm}; export ${JSON.stringify(beatBack.beat)}`,
+)
+
+const relativeDoc = {
+  orchidlights: 1,
+  functions: [{ name: 'Prueba de desfase', type: 'EFX', relative: true, dimmerControl: true }],
+}
+await applySpec(target, relativeDoc, {})
+const relativeBody = await target.get(`/functions/${wave.id}/body`)
+check(
+  'un EFX relativo y con control de dimmer los lleva en la mesa',
+  relativeBody.relative === true && relativeBody.dimmerControl === true,
+  `relative ${relativeBody.relative}, dimmerControl ${relativeBody.dimmerControl}`,
+)
+
+const faderConsole = {
+  widgets: [
+    {
+      type: 'frame',
+      caption: 'LOOKS',
+      children: [
+        {
+          type: 'slider',
+          caption: 'TAMAÑO',
+          sliderMode: 'Adjust',
+          adjust: { function: 'Prueba de desfase', attribute: 1 },
+        },
+      ],
+    },
+  ],
+}
+await applyInPasses(target, { orchidlights: 1, console: faderConsole })
+const find = (node, caption) =>
+  node.caption === caption
+    ? node
+    : (node.children ?? []).map((child) => find(child, caption)).find(Boolean)
+const fader = find(await target.get('/vc'), 'TAMAÑO')
+check(
+  'un fader de ajuste escrito en el documento mueve el atributo del EFX',
+  fader?.sliderMode === 'adjust' && fader?.adjust?.function === wave.id && fader?.adjust?.attribute === 1,
+  JSON.stringify({ mode: fader?.sliderMode, adjust: fader?.adjust }),
+)
+
+const allAgain = await applySpec(
+  target,
+  { ...relativeDoc, beat: { source: 'internal', bpm: 128 }, console: faderConsole },
+  { dryRun: true },
+)
+check(
+  'y los tres, aplicados otra vez, no tienen nada que hacer',
+  allAgain.actions.length === 0,
+  allAgain.actions.map((a) => `${a.name}: ${a.detail}`).join('; ') || '0 acciones',
+)
+
 console.log(failures === 0 ? '\nPASS' : `\nFAIL: ${failures}`)
 process.exit(failures === 0 ? 0 : 1)

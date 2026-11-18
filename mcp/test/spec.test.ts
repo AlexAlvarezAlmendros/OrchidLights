@@ -664,6 +664,24 @@ describe('cada cabeza de un EFX lleva su desfase, su sentido y su modo', () => {
     expect(actions).toEqual([])
   })
 
+  it('el modo relativo y el control de dimmer se escriben, y solo cuando cambian', async () => {
+    const recorded = recordingDesk(
+      existing(settledHeads, { relative: false, dimmerControl: false }),
+    )
+    const { actions } = await planApply(recorded.client, {
+      ...base,
+      functions: [{ name: 'Ola', type: 'EFX', relative: true, dimmerControl: true }],
+    })
+    for (const action of actions) await action.run(new Resolver(recorded.client))
+    expect(recorded.writes[0]?.body).toEqual({ relative: true, dimmerControl: true })
+
+    const again = await planApply(
+      desk(existing(settledHeads, { relative: true, dimmerControl: true })),
+      { ...base, functions: [{ name: 'Ola', type: 'EFX', relative: true, dimmerControl: true }] },
+    )
+    expect(again.actions).toEqual([])
+  })
+
   it('lo imposible se rechaza antes de tocar nada', async () => {
     await expect(
       planApply(desk({ '/fixtures': fixtures, '/functions': [] }), {
@@ -961,6 +979,83 @@ describe('la consola de un documento escrito a mano empieza en el marco principa
       path: '/vc/widgets',
       body: { type: 'frame' },
     })
+  })
+})
+
+describe('el pulso va en el documento', () => {
+  it('se escribe lo que difiere, y nada si ya está', async () => {
+    const recorded = recordingDesk({ '/beat': { source: 'none', bpm: 120 } })
+    const { actions } = await planApply(recorded.client, {
+      ...base,
+      beat: { source: 'internal', bpm: 120 },
+    })
+    for (const action of actions) await action.run(new Resolver(recorded.client))
+    expect(recorded.writes).toEqual([
+      { method: 'PUT', path: '/beat', body: { source: 'internal' } },
+    ])
+
+    const quiet = await planApply(desk({ '/beat': { source: 'internal', bpm: 128 } }), {
+      ...base,
+      beat: { source: 'internal', bpm: 128 },
+    })
+    expect(quiet.actions).toEqual([])
+  })
+
+  it('una fuente o un BPM imposibles se rechazan antes de tocar nada', async () => {
+    const { problems } = await planApply(desk(), {
+      ...base,
+      beat: { source: 'midi' as 'internal', bpm: 900 },
+    })
+    expect(problems).toEqual([
+      'beat: la fuente es internal, audio o none, no "midi"',
+      'beat: el BPM es un entero de 1 a 500, no 900',
+    ])
+  })
+})
+
+describe('un slider de ajuste mueve un atributo de una función', () => {
+  const sliderDesk = (extra: Record<string, unknown> = {}) => ({
+    '/vc': {
+      id: 0,
+      type: 'frame',
+      children: [{ id: 11, type: 'slider', caption: 'TAMAÑO', sliderMode: 'adjust', ...extra }],
+    },
+  })
+
+  it('se escribe con la función por id, y aplicarlo otra vez no hace nada', async () => {
+    const recorded = recordingDesk(sliderDesk())
+    const widget: WidgetSpec = {
+      type: 'slider',
+      caption: 'TAMAÑO',
+      adjust: { function: 'Azul', attribute: 1 },
+    }
+    const { actions } = await planApply(recorded.client, {
+      ...base,
+      console: { widgets: [widget] },
+    })
+    for (const action of actions) await action.run(new Resolver(recorded.client))
+    expect(recorded.writes[0]?.body).toEqual({ adjust: { function: 3, attribute: 1 } })
+
+    const again = await planApply(desk(sliderDesk({ adjust: { function: 3, attribute: 1 } })), {
+      ...base,
+      console: { widgets: [widget] },
+    })
+    expect(again.actions).toEqual([])
+  })
+
+  it('quitar un ajuste que no está no es trabajo, y uno en un botón se rechaza', async () => {
+    const quiet = await planApply(desk(sliderDesk()), {
+      ...base,
+      console: { widgets: [{ type: 'slider', caption: 'TAMAÑO', adjust: null }] },
+    })
+    expect(quiet.actions).toEqual([])
+    const { problems } = await planApply(desk(sliderDesk()), {
+      ...base,
+      console: { widgets: [{ type: 'button', caption: 'X', adjust: { function: 'Azul' } }] },
+    })
+    expect(problems).toEqual([
+      'console: el widget "X" es un button, y solo un slider ajusta funciones',
+    ])
   })
 })
 

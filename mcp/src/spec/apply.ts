@@ -267,6 +267,19 @@ export async function planApply(
     ),
   )
 
+  if (
+    spec.beat?.source !== undefined &&
+    !['internal', 'audio', 'none'].includes(spec.beat.source)
+  ) {
+    problems.push(`beat: la fuente es internal, audio o none, no "${spec.beat.source}"`)
+  }
+  if (
+    spec.beat?.bpm !== undefined &&
+    !(Number.isInteger(spec.beat.bpm) && spec.beat.bpm >= 1 && spec.beat.bpm <= 500)
+  ) {
+    problems.push(`beat: el BPM es un entero de 1 a 500, no ${spec.beat.bpm}`)
+  }
+
   if (problems.length > 0) return { actions: [], problems }
 
   planUniverses(client, spec, current, actions)
@@ -278,6 +291,7 @@ export async function planApply(
   // tiene que existir para que su nombre tenga un id.
   planAuto(client, spec, current.auto, current.functions, actions, options.prune === true)
   planStartup(client, spec, current, actions)
+  if (spec.beat) actions.push(...(await planBeat(client, spec.beat)))
 
   if (spec.console) actions.push(...(await planConsole(client, spec.console.widgets ?? [])))
 
@@ -434,6 +448,18 @@ function checkReferences(spec: ShowSpec, current: Current): string[] {
       const name = widget[key]
       if (name !== undefined && !functions.has(name)) {
         problems.push(`${where} apunta a "${name}", que no existe`)
+      }
+    }
+    if (widget.adjust) {
+      if (widget.type.toLowerCase() !== 'slider') {
+        problems.push(`${where} es un ${widget.type}, y solo un slider ajusta funciones`)
+      }
+      if (!functions.has(widget.adjust.function)) {
+        problems.push(`${where} ajusta "${widget.adjust.function}", que no existe`)
+      }
+      const attribute = widget.adjust.attribute
+      if (attribute !== undefined && !(Number.isInteger(attribute) && attribute >= 0)) {
+        problems.push(`${where}: el atributo que ajusta es un índice desde 0, no ${attribute}`)
       }
     }
     const isDial = widget.type.toLowerCase() === 'speeddial'
@@ -1032,6 +1058,32 @@ export function impliedSpeedModes(wanted: FunctionSpec): SpeedModes {
   return modes
 }
 
+/**
+ * El pulso: de dónde sale el beat y a qué BPM. Un chaser en Beats sin pulso no
+ * avanza, así que un documento que monta un show a tempo tiene que poder
+ * decirlo. Solo se escribe lo que difiere.
+ */
+async function planBeat(client: OrchidClient, wanted: NonNullable<ShowSpec['beat']>) {
+  const now = await client.get<{ source: string; bpm: number }>('/beat')
+  const body: Record<string, unknown> = {}
+  if (wanted.source !== undefined && wanted.source !== now.source) body.source = wanted.source
+  if (wanted.bpm !== undefined && wanted.bpm !== now.bpm) body.bpm = wanted.bpm
+  if (Object.keys(body).length === 0) return []
+  return [
+    {
+      section: 'beat',
+      kind: 'update' as const,
+      name: 'pulso',
+      detail: Object.entries(body)
+        .map(([key, value]) => `${key} → ${String(value)}`)
+        .join(', '),
+      run: async () => {
+        await client.put('/beat', body)
+      },
+    },
+  ]
+}
+
 /** El tamaño justo para unas celdas: hasta la última columna y la última fila. */
 function sizeOf(cells: { x: number; y: number }[]): { width: number; height: number } {
   return {
@@ -1363,7 +1415,9 @@ function planFunctionBody(
         wanted.algorithm === undefined &&
         wanted.heads === undefined &&
         wanted.geometry === undefined &&
-        wanted.propagation === undefined
+        wanted.propagation === undefined &&
+        wanted.relative === undefined &&
+        wanted.dimmerControl === undefined
       ) {
         return undefined
       }
@@ -1407,7 +1461,10 @@ function planFunctionBody(
         (wanted.algorithm === undefined || body.algorithm === wanted.algorithm) &&
         (wanted.heads === undefined || same(nowHeads, targetHeads)) &&
         geometrySettled &&
-        propagationSettled
+        propagationSettled &&
+        (wanted.relative === undefined || (body.relative ?? false) === wanted.relative) &&
+        (wanted.dimmerControl === undefined ||
+          (body.dimmerControl ?? false) === wanted.dimmerControl)
       if (settled) return undefined
 
       return {
@@ -1424,6 +1481,8 @@ function planFunctionBody(
           if (wanted.algorithm !== undefined) payload.algorithm = wanted.algorithm
           if (wanted.geometry !== undefined) payload.geometry = wanted.geometry
           if (wanted.propagation !== undefined) payload.propagation = wanted.propagation
+          if (wanted.relative !== undefined) payload.relative = wanted.relative
+          if (wanted.dimmerControl !== undefined) payload.dimmerControl = wanted.dimmerControl
           if (wanted.heads !== undefined) {
             // La misma forma que devuelve el GET, con ids en vez de nombres.
             payload.heads = await Promise.all(
@@ -1643,6 +1702,13 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
       // pasada siguiente, entera, y no a medias.
       if (targets.every((target) => target.functionId !== undefined)) out.speedTargets = targets
     }
+    if (widget.adjust === null) {
+      out.adjust = null
+    } else if (widget.adjust !== undefined) {
+      const id = functionId.get(widget.adjust.function)
+      // Como un speed target: una función que este lote crea, en la pasada siguiente.
+      if (id !== undefined) out.adjust = { function: id, attribute: widget.adjust.attribute ?? 0 }
+    }
     put('speedMs', widget.speedMs)
     put('speedMin', widget.speedMin)
     put('speedMax', widget.speedMax)
@@ -1705,8 +1771,17 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
         continue
       }
 
+      // Quitar algo que no está (`null` contra ausente) no es trabajo. Y la
+      // acción de un botón y el modo de un slider son palabras del fichero, que
+      // el daemon acepta sin mirar mayúsculas y devuelve unas veces como se
+      // escribieron y otras en minúsculas: «toggle» y «Toggle» dicen lo mismo.
+      const caseless = new Set(['action', 'sliderMode'])
+      const settledField = (field: string, value: unknown) =>
+        caseless.has(field) && typeof value === 'string' && typeof found[field] === 'string'
+          ? value.toLowerCase() === (found[field] as string).toLowerCase()
+          : same(found[field], value) || (value === null && found[field] === undefined)
       const changes = Object.fromEntries(
-        Object.entries(wantedBody).filter(([field, value]) => !same(found[field], value)),
+        Object.entries(wantedBody).filter(([field, value]) => !settledField(field, value)),
       )
 
       if (Object.keys(changes).length > 0) {

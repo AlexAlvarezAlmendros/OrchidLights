@@ -419,8 +419,8 @@ motor:
      espejo. Los 5 EFX del Sample vuelven con sus 13 cabezas al revés, que
      antes se perdían.
 
-   Quedan el modo relativo y `DimmerControl`, que el daemon todavía no lee ni
-   exporta.
+   El modo relativo y `DimmerControl` se arreglaron después (2026-11-18): el
+   GET los devuelve, el PUT acepta los dos y el documento los aplica.
 3. ~~**Matrices:** la rejilla (`cells`), `controlMode`, `blendMode` y las
    propiedades del script se exportan y no se aplican~~ **arreglado
    (2026-11-18)**, junto con cuatro fallos que salieron por el camino:
@@ -465,8 +465,12 @@ motor:
      con los pasos sin tiempos. `AGENTS.md` lo dice.
 
    Lo que se encontró por el camino con la consola va en el punto 6.
-5. **Sliders de ajuste** (tamaño de un EFX, velocidad de una matriz): solo por
-   REST (`server/src/vcpatch.cpp:1041-1064`).
+5. ~~**Sliders de ajuste** (tamaño de un EFX, velocidad de una matriz): solo
+   por REST~~ **arreglado (2026-11-18)**: el documento lleva `adjust` con la
+   función por nombre, y compara la acción de un botón y el modo de un slider
+   sin mirar mayúsculas (el GET los devuelve unas veces como se escribieron y
+   otras en minúsculas, y un documento con «Toggle» o «adjust» se veía
+   distinto en cada pasada).
 6. ~~**Consola en un proyecto nuevo:** sin consola previa, la sección
    `console` no hace nada y no avisa~~ **arreglado (2026-11-18)**, con un fallo
    peor que salió al probarlo:
@@ -485,8 +489,9 @@ motor:
      y el resto va en la siguiente (regla 6 de `AGENTS.md`).
    - Cuatro tests en `mcp/test/spec.test.ts` y tres en `spec-smoke.sh`, con las
      pasadas como las hace el asistente.
-7. **El pulso** (fuente y BPM) no está en el documento
-   (`mcp/src/spec/types.ts:234-250`).
+7. ~~**El pulso** (fuente y BPM) no está en el documento~~ **arreglado
+   (2026-11-18)**: sección `beat: {source, bpm}`, que se exporta cuando hay
+   pulso, se valida con el resto y solo escribe lo que difiere.
 
 Y uno que no es un hueco del documento pero tuerce el reparto: el motor
 desfasa `Serial` y `Asymmetric` en 1/(n+1) y no en 1/n
@@ -545,13 +550,21 @@ Cada una se puede publicar sola y va en su PR.
       mandos** (2026-11-18, §6 punto 4).
 - [x] **La consola en un proyecto nuevo o de QLC+ 4, y sin duplicarse**
       (2026-11-18, §6 punto 6).
-- [ ] Los dos puntos que quedan de §6 (sliders de ajuste, el pulso) y el modo
-      relativo del EFX, con `spec-smoke.sh` y `roundtrip-smoke.sh`: exportar,
-      aplicar y volver a exportar da lo mismo, campo a campo.
+- [x] **Los sliders de ajuste, el pulso y el modo relativo y el control de
+      dimmer del EFX** (2026-11-18, §6 puntos 2, 5 y 7).
 
 **Hecho cuando:** un chaser, un EFX repartido, una matriz por capas y un
 speed dial escritos en un documento corren en la mesa como dice el documento,
 comprobado por DMX en la CI.
+
+**Hecho (2026-11-18).** `spec-smoke.sh` lo comprueba con la mesa corriendo:
+- el chaser, por el paso que suena;
+- el EFX, por el DMX: dos cabezas en espejo;
+- el speed dial, por la duración que deja en el chaser.
+
+La matriz y la rejilla se comprueban leyendo la mesa y por la ida y vuelta,
+no por el DMX. Por el camino salieron y se arreglaron una decena de fallos
+más que no daban error, descritos en cada punto de §6.
 
 ### G2 — La guía como dato
 

@@ -408,6 +408,13 @@ QJsonObject JsonView::functionBody(const Doc *doc, const Function *function)
         json["geometry"] = geometry;
         json["propagation"] = EFX::propagationModeToString(efx->propagationMode());
 
+        /* Both were writable and neither was read back, so a figure drawn on
+           top of a position palette came back as an absolute one, and the
+           dimmer that opens on the way out and closes on the way back was
+           not even writable. PUT takes them under the same names. */
+        json["relative"] = efx->isRelative();
+        json["dimmerControl"] = efx->dimmerControlEnabled();
+
         /* Twice over, on purpose: "fixtures" is exactly what PUT takes back,
            and "heads" is the same thing with names on it. An EFX listing
            "fixture 7" is one nobody can check against the rig. */

@@ -3076,6 +3076,14 @@
           "type": "string",
           "description": "EFX: en qué orden recorren las cabezas la figura."
          },
+         "relative": {
+          "type": "boolean",
+          "description": "EFX: la figura se suma a la posición que ponga otra función (una paleta de posición) en vez de dibujarse sola."
+         },
+         "dimmerControl": {
+          "type": "boolean",
+          "description": "EFX en modo Position: el dimmer se abre al empezar el ciclo y se cierra a la mitad, cada cabeza con su desfase."
+         },
          "algorithm": {
           "type": "string",
           "description": "EFX o RGBMatrix."

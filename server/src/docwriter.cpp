@@ -3133,6 +3133,11 @@ DocWriter::Result DocWriter::setEfx(Doc *doc, quint32 efxId, const QString &algo
 
     if (geometry.contains(QStringLiteral("relative")))
         efx->setIsRelative(geometry.value(QStringLiteral("relative")).toBool());
+    /* In Position mode: the dimmer opens at the start of the cycle and closes
+       half way, each head on its own offset. A fan of beams that only shows
+       on the way out. */
+    if (geometry.contains(QStringLiteral("dimmerControl")))
+        efx->setDimmerControlEnabled(geometry.value(QStringLiteral("dimmerControl")).toBool());
 
     if (propagation.isEmpty() == false)
         efx->setPropagationMode(EFX::stringToPropagationMode(propagation));

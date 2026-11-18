@@ -234,6 +234,13 @@ export async function exportSpec(
   const autopilot = exportAutopilot(auto, functionName)
   if (autopilot) spec.autopilot = autopilot
 
+  // El pulso, cuando lo hay: sin fuente el BPM no hace avanzar nada, y un
+  // documento que no lo menciona no lo toca.
+  const beat = await client
+    .get<{ source: 'internal' | 'audio' | 'none'; bpm: number }>('/beat')
+    .catch(() => undefined)
+  if (beat && beat.source !== 'none') spec.beat = { source: beat.source, bpm: beat.bpm }
+
   /* ---- consola -------------------------------------------------------- */
 
   if (options.console) {
@@ -333,6 +340,10 @@ function exportFunction(
       set(spec, 'algorithm', body.algorithm as string | undefined)
       set(spec, 'geometry', body.geometry as Record<string, number> | undefined)
       set(spec, 'propagation', body.propagation as string | undefined)
+      // Solo cuando están puestos: un EFX absoluto y sin control de dimmer es
+      // lo de siempre, y escribirlo en cada uno solo añade ruido.
+      if (body.relative === true) spec.relative = true
+      if (body.dimmerControl === true) spec.dimmerControl = true
       const heads =
         (body.heads as
           | { fixture: number; head: number; offset: number; reverse: boolean; mode: string }[]
@@ -455,6 +466,14 @@ function exportWidget(
   }
   const inputs = widget.speedInputs as WidgetSpec['speedInputs']
   if (inputs?.length) spec.speedInputs = inputs
+
+  const adjust = widget.adjust as { function: number; attribute: number } | undefined
+  if (adjust && functionName.has(adjust.function)) {
+    spec.adjust = {
+      function: functionName.get(adjust.function) as string,
+      attribute: adjust.attribute,
+    }
+  }
 
   const level = widget.levelChannels as { fixture: number; channel: number }[] | undefined
   if (level?.length) {
