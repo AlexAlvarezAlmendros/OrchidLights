@@ -2151,11 +2151,23 @@ paths:
               type: object
               properties:
                 name: {type: string}
-                fixtures: {type: array, items: {type: integer}}
-                size: {type: object, properties: {width: {type: integer}, height: {type: integer}}}
+                fixtures:
+                  type: array
+                  items: {type: integer}
+                  description: |
+                    Los miembros. Los que se quedan conservan su celda; los
+                    nuevos van debajo de la rejilla, una celda por cabeza.
+                size:
+                  type: object
+                  properties: {width: {type: integer}, height: {type: integer}}
+                  description: |
+                    Con `cells`, el tamaño de esa rejilla. Sin `cells`, recoloca
+                    los miembros en una rejilla de este tamaño, una celda por
+                    cabeza en orden de lectura (después de cambiar `fixtures` si
+                    también va). Se rechaza si las cabezas no caben.
                 cells:
                   type: array
-                  description: Qué fixture y qué cabeza va en cada celda.
+                  description: Qué fixture y qué cabeza va en cada celda. Va con `size`.
                   items:
                     type: object
                     properties:

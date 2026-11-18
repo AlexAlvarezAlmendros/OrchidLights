@@ -4554,7 +4554,8 @@
           "type": "array",
           "items": {
            "type": "integer"
-          }
+          },
+          "description": "Los miembros. Los que se quedan conservan su celda; los\nnuevos van debajo de la rejilla, una celda por cabeza.\n"
          },
          "size": {
           "type": "object",
@@ -4565,11 +4566,12 @@
            "height": {
             "type": "integer"
            }
-          }
+          },
+          "description": "Con `cells`, el tamaño de esa rejilla. Sin `cells`, recoloca\nlos miembros en una rejilla de este tamaño, una celda por\ncabeza en orden de lectura (después de cambiar `fixtures` si\ntambién va). Se rechaza si las cabezas no caben.\n"
          },
          "cells": {
           "type": "array",
-          "description": "Qué fixture y qué cabeza va en cada celda.",
+          "description": "Qué fixture y qué cabeza va en cada celda. Va con `size`.",
           "items": {
            "type": "object",
            "properties": {

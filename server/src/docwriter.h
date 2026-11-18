@@ -539,6 +539,14 @@ namespace DocWriter
                                const QList<GroupCell> &cells);
 
     /**
+     * Resize a group's grid and lay its members out in it again, one cell per
+     * head in reading order. It is what a size without cells means: "these
+     * fixtures, as a 4x2". Refused when the heads do not fit, rather than
+     * dropping the ones that fall outside.
+     */
+    Result setFixtureGroupSize(Doc *doc, quint32 groupId, int width, int height);
+
+    /**
      * Turn or mirror the grid in place: rotate90, rotate180, rotate270,
      * flipH, flipV -- the transformations QLC+ 5 offers on a group.
      */

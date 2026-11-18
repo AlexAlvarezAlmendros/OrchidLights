@@ -1015,8 +1015,13 @@ revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
     entraba con su cabeza 0, sin desfase y en su modo por defecto: ocho cabezas
     en bloque en vez de una ola. El PUT acepta ahora `heads` con la forma del
     GET. Comprobado en el DMX: dos escáneres desfasados 180° van en espejo.
-  - [ ] La rejilla de las matrices, los speed dials, el modo relativo del EFX y
-    el resto de §6.
+  - [x] **Las matrices con su mezcla, su modo y sus propiedades, y los grupos
+    con su rejilla** (2026-11-18). Por el camino: crear un grupo de barras
+    solapaba sus cabezas, un tamaño sin celdas no hacía nada, y la mezcla, el
+    modo de control y la propagación rechazaban las minúsculas aunque el
+    mensaje decía que no.
+  - [ ] Los speed dials, los sliders de ajuste, la consola en un proyecto
+    nuevo, el pulso y el modo relativo del EFX.
 - [ ] G2 la guía como dato · G3 generadores · G4 revisor · G5 el asistente con
   criterio · G6 el piloto con guía · G7 medir.
 

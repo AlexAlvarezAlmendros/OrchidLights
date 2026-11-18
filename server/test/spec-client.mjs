@@ -70,6 +70,39 @@ async function pilotOf(client) {
 
 const sourcePilot = await pilotOf(source)
 
+/* ---- una rejilla y una matriz, puestas en el origen ------------------- */
+
+/* El Sample no trae grupos ni matrices, así que comparar los suyos no
+   probaba nada. Se le pone un grupo de cuatro PAR en un 2×2 desordenado a
+   propósito y una matriz con valores que no son los de fábrica: si la vuelta
+   pierde una celda, una mezcla o una propiedad, se nota. */
+await applySpec(source, {
+  orchidlights: 1,
+  fixtureGroups: [
+    {
+      name: 'Cuadro de PAR',
+      size: { width: 2, height: 2 },
+      cells: [
+        { x: 1, y: 0, fixture: 'Stairville Led Par Group 1' },
+        { x: 0, y: 0, fixture: 'Eurolite Led par Group 1' },
+        { x: 1, y: 1, fixture: 'Stairville Led Par Group 2' },
+        { x: 0, y: 1, fixture: 'Eurolite Led par Group 2' },
+      ],
+    },
+  ],
+  functions: [
+    {
+      name: 'Barrido del cuadro',
+      type: 'RGBMatrix',
+      group: 'Cuadro de PAR',
+      algorithm: 'Stripes',
+      blendMode: 'Mask',
+      controlMode: 'White',
+      properties: { orientation: 'Vertical' },
+    },
+  ],
+}, {})
+
 /* ---- ensayar no cambia nada ------------------------------------------- */
 
 const spec = await exportSpec(source, { console: false })
@@ -234,6 +267,39 @@ check(
     : `distintos: ${brokenEfx.slice(0, 3).map((fn) => fn.name).join(', ')}`,
 )
 
+/* La rejilla de cada grupo y el cuerpo de cada matriz. La rejilla es lo que
+   decide hacia dónde corre una matriz; hasta que el documento la escribió,
+   volvía como una fila con una celda por fixture. */
+const gridOf = (group) =>
+  JSON.stringify([
+    group?.size,
+    [...(group?.cells ?? [])]
+      .map((c) => [c.y, c.x, c.fixture, c.head ?? 0])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+  ])
+const rebuiltGroups = new Map((back.fixtureGroups ?? []).map((g) => [g.name, g]))
+const brokenGrids = (spec.fixtureGroups ?? []).filter(
+  (g) => gridOf(g) !== gridOf(rebuiltGroups.get(g.name)),
+)
+check(
+  'los grupos llevan la misma rejilla, celda a celda',
+  brokenGrids.length === 0,
+  brokenGrids.length === 0
+    ? `${(spec.fixtureGroups ?? []).length} grupos, ${(spec.fixtureGroups ?? []).reduce((n, g) => n + (g.cells?.length ?? 0), 0)} celdas`
+    : `distintos: ${brokenGrids.slice(0, 3).map((g) => g.name).join(', ')}`,
+)
+const matrices = spec.functions.filter((fn) => fn.type === 'RGBMatrix')
+const matrixOf = (fn) =>
+  JSON.stringify([fn?.group, fn?.algorithm, fn?.blendMode, fn?.controlMode, fn?.properties])
+const brokenMatrices = matrices.filter((fn) => matrixOf(fn) !== matrixOf(rebuilt.get(fn.name)))
+check(
+  'las matrices llevan su mezcla, su modo de control y sus propiedades',
+  brokenMatrices.length === 0,
+  brokenMatrices.length === 0
+    ? `${matrices.length} matrices`
+    : `distintas: ${brokenMatrices.slice(0, 3).map((fn) => fn.name).join(', ')}`,
+)
+
 /* El piloto, con las mismas reglas en las mismas funciones. Por nombre: los
    ids de un lado y del otro no tienen por qué coincidir, y aquí no coinciden. */
 const targetPilot = await pilotOf(target)
@@ -372,7 +438,8 @@ const mirrored = {
       duration: 2000,
       algorithm: 'Circle',
       geometry: { width: 60, height: 0, xOffset: 127, yOffset: 127, rotation: 0, startOffset: 0 },
-      propagation: 'Parallel',
+      // En minúsculas a propósito: es como lo escribe una persona.
+      propagation: 'parallel',
       heads: [
         { fixture: scanners[0].name, mode: 'Position' },
         { fixture: scanners[1].name, offset: 180, mode: 'position' },
@@ -417,6 +484,94 @@ check(
   'y aplicarlo otra vez no tiene nada que hacer',
   waveAgain.actions.length === 0,
   `${waveAgain.actions.length} acciones`,
+)
+
+/* ---- la rejilla de un grupo de barras, y una matriz encima ---------------- */
+
+/* Dos barras de tres cabezas. Al crear el grupo, el daemon ponía una fixture
+   por columna y el motor tendía sus cabezas desde ahí: la segunda barra
+   empezaba encima de la primera y se perdían cabezas. Ahora cada cabeza
+   tiene su celda. Y un tamaño sin celdas recoloca los miembros en él, en vez
+   de aceptarse y no hacer nada. */
+const bars = {
+  orchidlights: 1,
+  fixtures: [
+    { name: 'Tribar A', manufacturer: 'Cameo', model: 'Tribar 200 IR', mode: '9-Channel', universe: 2, address: 1 },
+    { name: 'Tribar B', manufacturer: 'Cameo', model: 'Tribar 200 IR', mode: '9-Channel', universe: 2, address: 10 },
+  ],
+  fixtureGroups: [{ name: 'Tribares', fixtures: ['Tribar A', 'Tribar B'] }],
+}
+await applySpec(target, bars, {})
+const groupNamed = async (name) => (await target.fixtureGroups()).find((g) => g.name === name)
+const ids = new Map((await target.fixtures()).map((f) => [f.id, f.name]))
+const layout = (group) =>
+  [...group.cells]
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((c) => `${c.x},${c.y}:${ids.get(c.fixture).slice(-1)}${c.head}`)
+    .join(' ')
+const row = await groupNamed('Tribares')
+check(
+  'un grupo de barras nuevo da a cada cabeza su celda',
+  row.size.width === 6 && row.size.height === 1 && row.cells.length === 6
+    && layout(row) === '0,0:A0 1,0:A1 2,0:A2 3,0:B0 4,0:B1 5,0:B2',
+  `${row.size.width}×${row.size.height}: ${layout(row)}`,
+)
+
+await applySpec(target, { orchidlights: 1, fixtureGroups: [{ name: 'Tribares', size: { width: 3, height: 2 } }] }, {})
+const square = await groupNamed('Tribares')
+check(
+  'y un tamaño sin celdas lo recoloca: una barra por fila',
+  square.size.width === 3 && square.size.height === 2
+    && layout(square) === '0,0:A0 1,0:A1 2,0:A2 0,1:B0 1,1:B1 2,1:B2',
+  `${square.size.width}×${square.size.height}: ${layout(square)}`,
+)
+
+const sweep = {
+  orchidlights: 1,
+  functions: [
+    {
+      name: 'Barrido de prueba',
+      type: 'RGBMatrix',
+      group: 'Tribares',
+      algorithm: 'Stripes',
+      blendMode: 'additive',
+      controlMode: 'RGB',
+      properties: { orientation: 'Vertical' },
+    },
+  ],
+}
+await applySpec(target, sweep, {})
+const swept = (await target.functions()).find((fn) => fn.name === 'Barrido de prueba')
+const sweptBody = await target.get(`/functions/${swept.id}/body`)
+const orientation = sweptBody.properties?.find((p) => p.name === 'orientation')?.value
+check(
+  'una matriz escrita con mezcla, modo y propiedades los lleva en la mesa',
+  sweptBody.blendMode === 'Additive' && sweptBody.controlMode === 'RGB' && orientation === 'Vertical',
+  `${sweptBody.blendMode}, ${sweptBody.controlMode}, orientation ${orientation}`,
+)
+
+let refusal = ''
+try {
+  await applySpec(target, {
+    orchidlights: 1,
+    functions: [{ name: 'Barrido de prueba', type: 'RGBMatrix', properties: { orientation: 'Diagonal' } }],
+  }, {})
+} catch (error) {
+  refusal = String(error.message ?? error)
+}
+check(
+  'y una propiedad que el script no admite se rechaza, en vez de guardarse y no hacer nada',
+  refusal.includes('must be one of'),
+  refusal.slice(0, 120) || 'se aceptó',
+)
+
+const gridAgain = await applySpec(target, { ...bars, ...sweep, fixtureGroups: [
+  { name: 'Tribares', fixtures: ['Tribar A', 'Tribar B'], size: { width: 3, height: 2 }, cells: square.cells.map((c) => ({ x: c.x, y: c.y, fixture: ids.get(c.fixture), head: c.head })) },
+] }, { dryRun: true })
+check(
+  'y aplicarlo otra vez, rejilla incluida, no tiene nada que hacer',
+  gridAgain.actions.length === 0,
+  gridAgain.actions.map((a) => `${a.name}: ${a.detail}`).join('; ') || '0 acciones',
 )
 
 console.log(failures === 0 ? '\nPASS' : `\nFAIL: ${failures}`)

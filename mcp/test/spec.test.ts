@@ -689,6 +689,212 @@ describe('cada cabeza de un EFX lleva su desfase, su sentido y su modo', () => {
   })
 })
 
+describe('una matriz lleva su mezcla, su modo de control y las propiedades de su script', () => {
+  const group = { id: 2, name: 'Barras', size: { width: 4, height: 1 }, fixtures: [0], cells: [] }
+  const body = {
+    algorithm: 'Stripes',
+    fixtureGroup: 2,
+    groupName: 'Barras',
+    colors: ['#ff0000', ''],
+    blendMode: 'Normal',
+    controlMode: 'RGB',
+    properties: [
+      { name: 'orientation', type: 'list', values: ['Horizontal', 'Vertical'], value: 'Vertical' },
+    ],
+  }
+  const desked = (overrides: Record<string, unknown> = {}) => ({
+    '/fixture-groups': [group],
+    '/functions': [{ id: 9, name: 'Barrido', type: 'RGBMatrix' }],
+    '/functions/9/body': { ...body, ...overrides },
+  })
+
+  it('se escriben, y no solo el grupo, el algoritmo y los colores', async () => {
+    const recorded = recordingDesk({ '/fixture-groups': [group], '/functions': [] })
+    const { actions } = await planApply(recorded.client, {
+      ...base,
+      functions: [
+        {
+          name: 'Barrido',
+          type: 'RGBMatrix',
+          group: 'Barras',
+          algorithm: 'Stripes',
+          blendMode: 'Additive',
+          controlMode: 'Dimmer',
+          properties: { orientation: 'Vertical' },
+        },
+      ],
+    })
+    const resolver = new Resolver(
+      desk({
+        '/fixture-groups': [group],
+        '/functions': [{ id: 9, name: 'Barrido', type: 'RGBMatrix' }],
+      }),
+    )
+    for (const action of actions) await action.run(resolver)
+    const put = recorded.writes.find((w) => w.method === 'PUT' && w.path === '/functions/9/body')
+    expect(put?.body).toEqual({
+      fixtureGroup: 2,
+      algorithm: 'Stripes',
+      blendMode: 'Additive',
+      controlMode: 'Dimmer',
+      properties: { orientation: 'Vertical' },
+    })
+  })
+
+  it('aplicarla otra vez no hace nada: menos colores, mayúsculas o un número en texto', async () => {
+    const { actions } = await planApply(desk(desked()), {
+      ...base,
+      functions: [
+        {
+          name: 'Barrido',
+          type: 'RGBMatrix',
+          group: 'Barras',
+          colors: ['#FF0000'],
+          blendMode: 'normal',
+          controlMode: 'rgb',
+          properties: { orientation: 'Vertical' },
+        },
+      ],
+    })
+    expect(actions).toEqual([])
+  })
+
+  it('una propiedad distinta, y nada más, es trabajo', async () => {
+    const { actions } = await planApply(desk(desked()), {
+      ...base,
+      functions: [
+        { name: 'Barrido', type: 'RGBMatrix', properties: { orientation: 'Horizontal' } },
+      ],
+    })
+    expect(actions.map((a) => a.name)).toContain('Barrido')
+  })
+})
+
+describe('la rejilla de un grupo es qué cabeza va en cada celda', () => {
+  const fixtures = [
+    {
+      id: 0,
+      name: 'Barra 1',
+      manufacturer: 'X',
+      model: 'Bar',
+      mode: '4 cells',
+      universe: 1,
+      address: 1,
+      channels: 12,
+    },
+    {
+      id: 1,
+      name: 'Barra 2',
+      manufacturer: 'X',
+      model: 'Bar',
+      mode: '4 cells',
+      universe: 1,
+      address: 13,
+      channels: 12,
+    },
+  ]
+  // Dos barras de dos cabezas, una encima de otra: una columna por cabeza.
+  const cells = [
+    { x: 0, y: 0, fixture: 'Barra 1' },
+    { x: 1, y: 0, fixture: 'Barra 1', head: 1 },
+    { x: 0, y: 1, fixture: 'Barra 2' },
+    { x: 1, y: 1, fixture: 'Barra 2', head: 1 },
+  ]
+  const stored = {
+    id: 4,
+    name: 'Muro',
+    size: { width: 2, height: 2 },
+    fixtures: [0, 1],
+    // El daemon las da en su orden, no en el del documento.
+    cells: [
+      { x: 1, y: 1, fixture: 1, head: 1 },
+      { x: 0, y: 0, fixture: 0, head: 0 },
+      { x: 1, y: 0, fixture: 0, head: 1 },
+      { x: 0, y: 1, fixture: 1, head: 0 },
+    ],
+  }
+
+  it('un grupo nuevo con celdas se crea y luego se dibuja, con su tamaño', async () => {
+    const recorded = recordingDesk({ '/fixtures': fixtures, '/fixture-groups': [] })
+    const { actions, problems } = await planApply(recorded.client, {
+      ...base,
+      fixtureGroups: [{ name: 'Muro', fixtures: ['Barra 1', 'Barra 2'], cells }],
+    })
+    expect(problems).toEqual([])
+    Object.defineProperty(recorded.client, 'post', {
+      value: async (path: string, payload: unknown) => {
+        recorded.writes.push({ method: 'POST', path, body: payload })
+        return { id: 4 }
+      },
+    })
+    const resolver = new Resolver(desk({ '/fixtures': fixtures }))
+    for (const action of actions) await action.run(resolver)
+
+    expect(recorded.writes).toContainEqual({
+      method: 'PATCH',
+      path: '/fixture-groups/4',
+      body: {
+        size: { width: 2, height: 2 },
+        cells: [
+          { x: 0, y: 0, fixture: 0, head: 0 },
+          { x: 1, y: 0, fixture: 0, head: 1 },
+          { x: 0, y: 1, fixture: 1, head: 0 },
+          { x: 1, y: 1, fixture: 1, head: 1 },
+        ],
+      },
+    })
+  })
+
+  it('las mismas celdas en otro orden no son trabajo', async () => {
+    const { actions } = await planApply(
+      desk({ '/fixtures': fixtures, '/fixture-groups': [stored] }),
+      {
+        ...base,
+        fixtureGroups: [
+          { name: 'Muro', fixtures: ['Barra 1', 'Barra 2'], size: { width: 2, height: 2 }, cells },
+        ],
+      },
+    )
+    expect(actions).toEqual([])
+  })
+
+  it('dos cabezas cambiadas de sitio sí lo son', async () => {
+    const swapped = cells.map((cell) => (cell.y === 0 ? { ...cell, x: 1 - cell.x } : cell))
+    const { actions } = await planApply(
+      desk({ '/fixtures': fixtures, '/fixture-groups': [stored] }),
+      {
+        ...base,
+        fixtureGroups: [{ name: 'Muro', cells: swapped }],
+      },
+    )
+    expect(actions.map((a) => a.detail)).toContain('rejilla')
+  })
+
+  it('una rejilla imposible se rechaza antes de tocar nada', async () => {
+    const { problems } = await planApply(desk({ '/fixtures': fixtures, '/fixture-groups': [] }), {
+      ...base,
+      fixtureGroups: [
+        {
+          name: 'Muro',
+          fixtures: ['Barra 1', 'Barra 2'],
+          size: { width: 2, height: 1 },
+          cells: [
+            { x: 0, y: 0, fixture: 'Barra 1' },
+            { x: 0, y: 0, fixture: 'Barra 1', head: 1 },
+            { x: 3, y: 0, fixture: 'Barra 1' },
+          ],
+        },
+      ],
+    })
+    expect(problems).toEqual([
+      'fixtureGroups: la celda (0,0) de "Muro" está dos veces',
+      'fixtureGroups: la celda (3,0) de "Muro" cae fuera de una rejilla de 2×1',
+      'fixtureGroups: la celda (3,0) de "Muro": la cabeza 0 de "Barra 1" ya tiene otra celda',
+      'fixtureGroups: "Muro" tiene a "Barra 2" en fixtures y sin celda',
+    ])
+  })
+})
+
 /** Una mesa con piloto: la escena «Azul» marcada como look, ajustes de fábrica. */
 const pilot = {
   settings: {

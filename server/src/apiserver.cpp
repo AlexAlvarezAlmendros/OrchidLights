@@ -2470,6 +2470,24 @@ void ApiServer::registerRoutes()
                 return jsonError(StatusCode::BadRequest, result.error);
         }
 
+        /* A size without cells lays the members out in that grid, after any
+           change of members: {"fixtures": [...], "size": {4, 2}} is "these
+           fixtures, as a 4x2". It used to be read only next to "cells", so a
+           size sent alone was accepted and did nothing. */
+        if (body.contains("cells") == false && body.contains("size"))
+        {
+            if (body.value("size").isObject() == false)
+            {
+                return jsonError(StatusCode::BadRequest,
+                                 QStringLiteral("\"size\" is {\"width\", \"height\"}"));
+            }
+            const QJsonObject size = body.value("size").toObject();
+            const DocWriter::Result result = DocWriter::setFixtureGroupSize(
+                doc, id, size.value("width").toInt(0), size.value("height").toInt(0));
+            if (result.ok == false)
+                return jsonError(StatusCode::BadRequest, result.error);
+        }
+
         QJsonObject response;
         response["id"] = qint64(id);
         return QHttpServerResponse(response);

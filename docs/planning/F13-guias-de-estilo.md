@@ -421,9 +421,33 @@ motor:
 
    Quedan el modo relativo y `DimmerControl`, que el daemon todavía no lee ni
    exporta.
-3. **Matrices:** la rejilla (`cells`), `controlMode`, `blendMode` y las
-   propiedades del script se exportan y no se aplican
-   (`apply.ts:780-813`, `:1180-1210`).
+3. ~~**Matrices:** la rejilla (`cells`), `controlMode`, `blendMode` y las
+   propiedades del script se exportan y no se aplican~~ **arreglado
+   (2026-11-18)**, junto con cuatro fallos que salieron por el camino:
+   - El documento aplica la mezcla, el modo de control y las propiedades de una
+     matriz. Compara los colores hueco a hueco y sin mayúsculas: antes, un
+     documento con menos colores de los que acepta el script se veía distinto
+     en cada pasada.
+   - El daemon valida las propiedades contra las que declara el script. Antes
+     se aceptaba cualquier nombre o valor, como `orientation: Diagonal`, que
+     se guardaba y no hacía nada.
+   - El documento aplica las celdas de un grupo, y las valida: dentro de la
+     rejilla, sin celdas ni cabezas repetidas, y de acuerdo con `fixtures`.
+   - **Al crear un grupo, el daemon ponía un foco por columna**, y el motor
+     tendía sus cabezas desde ahí: con barras de varias cabezas, la segunda
+     barra empezaba encima de la primera y se perdían cabezas. Ahora cada
+     cabeza tiene su celda, al crear y al añadir miembros.
+   - **Un `size` sin `cells` se aceptaba y no hacía nada.** Ahora coloca los
+     miembros en esa rejilla, una celda por cabeza, o dice que no caben.
+   - **`blendMode`, `controlMode` y la `propagation` de los EFX rechazaban las
+     minúsculas**, aunque el mensaje decía lo contrario: la conversión del
+     motor distingue mayúsculas. Ahora se buscan sin distinguirlas.
+   - Lo comprueban siete tests en `mcp/test/spec.test.ts` y siete en
+     `spec-smoke.sh`. La ida y vuelta lleva ahora un grupo 2×2 desordenado y
+     una matriz con valores que no son los de fábrica, porque el Sample no
+     tiene ninguno y la comparación pasaba en vacío.
+
+   Queda vaciar un color de la matriz: una cadena vacía lo deja como estaba.
 4. **Speed dials:** un dial creado desde el documento no mueve nada
    (`server/src/vcpatch.cpp:286-288`). Sin esto no hay consola de busking ni
    capa de tempo del piloto en un proyecto montado por el asistente.
@@ -485,8 +509,12 @@ Cada una se puede publicar sola y va en su PR.
 - [x] **Cada cabeza de un EFX con su desfase, su sentido y su modo**
       (2026-11-17, §6 punto 2). Falta en ese punto el modo relativo y
       `DimmerControl`.
-- [ ] Los otros cinco puntos de §6, con `spec-smoke.sh` y `roundtrip-smoke.sh`:
-      exportar, aplicar y volver a exportar da lo mismo, campo a campo.
+- [x] **Las matrices con su mezcla, su modo y sus propiedades, y los grupos
+      con su rejilla** (2026-11-18, §6 punto 3).
+- [ ] Los otros cuatro puntos de §6 (speed dials, sliders de ajuste, consola
+      en un proyecto nuevo, el pulso), con `spec-smoke.sh` y
+      `roundtrip-smoke.sh`: exportar, aplicar y volver a exportar da lo mismo,
+      campo a campo.
 
 **Hecho cuando:** un chaser, un EFX repartido, una matriz por capas y un
 speed dial escritos en un documento corren en la mesa como dice el documento,

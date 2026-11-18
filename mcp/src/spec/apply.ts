@@ -338,11 +338,52 @@ function checkReferences(spec: ShowSpec, current: Current): string[] {
         problems.push(`fixtureGroups: "${group.name}" nombra la fixture "${name}", que no existe`)
       }
     }
+    const seenCells = new Set<string>()
+    const seenHeads = new Set<string>()
     for (const cell of group.cells ?? []) {
+      const where = `fixtureGroups: la celda (${cell.x},${cell.y}) de "${group.name}"`
       if (!fixtures.has(cell.fixture)) {
+        problems.push(`${where} nombra la fixture "${cell.fixture}", que no existe`)
+      }
+      if (
+        !Number.isInteger(cell.x) ||
+        !Number.isInteger(cell.y) ||
+        cell.x < 0 ||
+        cell.y < 0 ||
+        (group.size && (cell.x >= group.size.width || cell.y >= group.size.height))
+      ) {
         problems.push(
-          `fixtureGroups: la celda (${cell.x},${cell.y}) de "${group.name}" nombra la fixture "${cell.fixture}", que no existe`,
+          group.size
+            ? `${where} cae fuera de una rejilla de ${group.size.width}×${group.size.height}`
+            : `${where} no es una celda: x e y son enteros desde 0`,
         )
+      }
+      if (seenCells.has(`${cell.x},${cell.y}`)) problems.push(`${where} está dos veces`)
+      seenCells.add(`${cell.x},${cell.y}`)
+      const head = `${cell.fixture}\u0000${cell.head ?? 0}`
+      if (seenHeads.has(head)) {
+        problems.push(
+          `${where}: la cabeza ${cell.head ?? 0} de "${cell.fixture}" ya tiene otra celda`,
+        )
+      }
+      seenHeads.add(head)
+    }
+    // Las celdas dicen quién está en el grupo. Si el documento da también la
+    // lista, tienen que decir lo mismo: un miembro sin celda deja de serlo al
+    // aplicar, y el documento lo vería distinto en cada pasada.
+    if (group.cells !== undefined && group.fixtures !== undefined) {
+      const placed = new Set(group.cells.map((cell) => cell.fixture))
+      for (const name of group.fixtures) {
+        if (!placed.has(name)) {
+          problems.push(`fixtureGroups: "${group.name}" tiene a "${name}" en fixtures y sin celda`)
+        }
+      }
+      for (const name of placed) {
+        if (!group.fixtures.includes(name)) {
+          problems.push(
+            `fixtureGroups: "${group.name}" tiene una celda de "${name}", que no está en fixtures`,
+          )
+        }
       }
     }
   }
@@ -788,6 +829,22 @@ function planGroups(
     mentioned.add(wanted.name)
     const existing = byName.get(wanted.name)
 
+    // La rejilla es lo que decide hacia dónde corre una matriz: qué cabeza de
+    // qué foco va en cada celda. Con `cells`, se escribe entera; sin ellas, un
+    // `size` coloca los miembros en esa rejilla, una celda por cabeza.
+    const gridSize = wanted.cells === undefined ? undefined : (wanted.size ?? sizeOf(wanted.cells))
+    const writeGrid = async (resolver: Resolver, groupId: number) => {
+      const cells = await Promise.all(
+        (wanted.cells ?? []).map(async (cell) => ({
+          x: cell.x,
+          y: cell.y,
+          fixture: (await resolver.fixture(cell.fixture)).id,
+          head: cell.head ?? 0,
+        })),
+      )
+      await client.patch(`/fixture-groups/${groupId}`, { size: gridSize, cells })
+    }
+
     if (existing === undefined) {
       actions.push({
         section: 'fixtureGroups',
@@ -800,7 +857,9 @@ function planGroups(
             name: wanted.name,
             fixtures: ids,
           })
-          if (wanted.size) {
+          if (wanted.cells !== undefined) {
+            await writeGrid(resolver, created.id)
+          } else if (wanted.size) {
             await client.patch(`/fixture-groups/${created.id}`, { size: wanted.size })
           }
         },
@@ -814,16 +873,38 @@ function planGroups(
 
     const membersDiffer =
       wanted.fixtures !== undefined && !same([...members].sort(), [...wanted.fixtures].sort())
-    const sizeDiffers = wanted.size !== undefined && !same(existing.size, wanted.size)
+    const sizeDiffers =
+      (wanted.size !== undefined || gridSize !== undefined) &&
+      !same(existing.size, gridSize ?? wanted.size)
+    const cellsDiffer =
+      wanted.cells !== undefined &&
+      !same(
+        sortCells(
+          (existing.cells ?? []).map((cell) => ({
+            x: cell.x,
+            y: cell.y,
+            fixture: fixtureName.get(cell.fixture),
+            head: cell.head ?? 0,
+          })),
+        ),
+        sortCells(wanted.cells.map((cell) => ({ ...cell, head: cell.head ?? 0 }))),
+      )
 
-    if (!membersDiffer && !sizeDiffers) continue
+    if (!membersDiffer && !sizeDiffers && !cellsDiffer) continue
 
     actions.push({
       section: 'fixtureGroups',
       kind: 'update',
       name: wanted.name,
-      detail: [membersDiffer && 'miembros', sizeDiffers && 'rejilla'].filter(Boolean).join(' y '),
+      detail: [membersDiffer && 'miembros', (sizeDiffers || cellsDiffer) && 'rejilla']
+        .filter(Boolean)
+        .join(' y '),
       run: async (resolver) => {
+        // Las celdas dicen también quién está: con ellas, los miembros salen solos.
+        if (wanted.cells !== undefined) {
+          await writeGrid(resolver, existing.id)
+          return
+        }
         const body: Record<string, unknown> = {}
         if (membersDiffer) body.fixtures = await resolver.fixtureIds(wanted.fixtures ?? [])
         if (sizeDiffers) body.size = wanted.size
@@ -914,6 +995,19 @@ export function impliedSpeedModes(wanted: FunctionSpec): SpeedModes {
     modes.fadeOutMode = 'perstep'
   }
   return modes
+}
+
+/** El tamaño justo para unas celdas: hasta la última columna y la última fila. */
+function sizeOf(cells: { x: number; y: number }[]): { width: number; height: number } {
+  return {
+    width: Math.max(1, ...cells.map((cell) => cell.x + 1)),
+    height: Math.max(1, ...cells.map((cell) => cell.y + 1)),
+  }
+}
+
+/** Las celdas en orden de lectura: el daemon las da por fila y un documento, como quiera. */
+function sortCells<T extends { x: number; y: number }>(cells: T[]): T[] {
+  return [...cells].sort((a, b) => a.y - b.y || a.x - b.x)
 }
 
 /**
@@ -1313,17 +1407,53 @@ function planFunctionBody(
     }
 
     case 'RGBMatrix': {
-      if (wanted.group === undefined && wanted.algorithm === undefined) return undefined
+      if (
+        wanted.group === undefined &&
+        wanted.algorithm === undefined &&
+        wanted.colors === undefined &&
+        wanted.blendMode === undefined &&
+        wanted.controlMode === undefined &&
+        wanted.properties === undefined
+      ) {
+        return undefined
+      }
 
       const nowGroup =
         typeof body.fixtureGroup === 'number'
           ? current.groups.find((g) => g.id === body.fixtureGroup)?.name
           : undefined
 
+      // El daemon devuelve tantos huecos de color como acepta el script, con ""
+      // en los vacíos, y en minúsculas. Un documento que da menos, o escribe
+      // «#FF0000», dice lo mismo: se compara hueco a hueco lo que dice.
+      const nowColors = (body.colors as (string | null)[] | undefined) ?? []
+      // `null` es «deja el que haya»: no pide nada.
+      const colorsSettled = (wanted.colors ?? []).every(
+        (color, index) =>
+          color === null || color.toLowerCase() === (nowColors[index] ?? '').toLowerCase(),
+      )
+      // Las propiedades del script, en texto, que es como las guarda el motor.
+      const nowProperties = new Map(
+        ((body.properties as { name: string; value: unknown }[] | undefined) ?? []).map((p) => [
+          p.name,
+          String(p.value),
+        ]),
+      )
+      const propertiesSettled = Object.entries(wanted.properties ?? {}).every(
+        ([name, value]) => nowProperties.get(name) === String(value),
+      )
+      const caseless = (a: unknown, b: string | undefined) =>
+        b === undefined || String(a ?? '').toLowerCase() === b.toLowerCase()
+
       const settled =
         (wanted.group === undefined || nowGroup === wanted.group) &&
         (wanted.algorithm === undefined || body.algorithm === wanted.algorithm) &&
-        (wanted.colors === undefined || same(body.colors, wanted.colors))
+        colorsSettled &&
+        caseless(body.blendMode, wanted.blendMode) &&
+        caseless(body.controlMode, wanted.controlMode) &&
+        // Otro algoritmo trae otras propiedades: con él cambiando, se escriben.
+        propertiesSettled &&
+        (wanted.algorithm === undefined || body.algorithm === wanted.algorithm)
       if (settled) return undefined
 
       return {
@@ -1339,6 +1469,9 @@ function planFunctionBody(
           }
           if (wanted.algorithm !== undefined) payload.algorithm = wanted.algorithm
           if (wanted.colors !== undefined) payload.colors = wanted.colors
+          if (wanted.blendMode !== undefined) payload.blendMode = wanted.blendMode
+          if (wanted.controlMode !== undefined) payload.controlMode = wanted.controlMode
+          if (wanted.properties !== undefined) payload.properties = wanted.properties
           await client.put(`/functions/${id}/body`, payload)
         },
       }

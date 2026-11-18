@@ -1055,6 +1055,42 @@ DocWriter::Result DocWriter::updateFixture(Doc *doc, quint32 fixtureId, const QS
  * Fixture groups
  *****************************************************************************/
 
+namespace
+{
+    /* How many cells a list of fixtures takes: one per head. Every patched
+       fixture has at least one -- the engine makes one out of all its channels
+       when the mode declares none (engine/src/fixture.cpp:684-692). */
+    int headCount(const Doc *doc, const QList<quint32> &fixtureIds)
+    {
+        int count = 0;
+        for (quint32 id : fixtureIds)
+        {
+            const Fixture *fixture = doc->fixture(id);
+            count += fixture != nullptr ? qMax(1, fixture->heads()) : 0;
+        }
+        return count;
+    }
+
+    /* Every head in its own cell, in reading order from the start of `row`,
+       wrapping at the grid's width. FixtureGroup::assignFixture() lays a
+       fixture's heads from the point it is given, so placing one fixture per
+       column -- what this file did -- put the second head of a pixel bar on
+       top of the first head of the next bar, and that head was lost. */
+    void layHeads(FixtureGroup *group, const Doc *doc, const QList<quint32> &fixtureIds, int row)
+    {
+        const int width = qMax(1, group->size().width());
+        int index = row * width;
+        for (quint32 id : fixtureIds)
+        {
+            const Fixture *fixture = doc->fixture(id);
+            if (fixture == nullptr)
+                continue;
+            for (int head = 0; head < qMax(1, fixture->heads()); head++, index++)
+                group->assignHead(QLCPoint(index % width, index / width), GroupHead(id, head));
+        }
+    }
+}
+
 DocWriter::Result DocWriter::addFixtureGroup(Doc *doc, const QString &name,
                                              const QList<quint32> &fixtureIds, quint32 &groupId)
 {
@@ -1077,14 +1113,11 @@ DocWriter::Result DocWriter::addFixtureGroup(Doc *doc, const QString &name,
         return Result::failure(QStringLiteral("The engine refused the group"));
     }
 
-    /* Size before placement: assignFixture() drops heads that fall outside the
+    /* Size before placement: assignHead() drops heads that fall outside the
        grid, so a group left at its default size kept only the first one and
-       saved as 1x1 with everything else gone. */
-    group->setSize(QSize(qMax(1, fixtureIds.count()), 1));
-
-    int x = 0;
-    for (quint32 id : fixtureIds)
-        group->assignFixture(id, QLCPoint(x++, 0));
+       saved as 1x1 with everything else gone. One row, one cell per head. */
+    group->setSize(QSize(qMax(1, headCount(doc, fixtureIds)), 1));
+    layHeads(group, doc, fixtureIds, 0);
 
     groupId = group->id();
     guard.note(groupId);
@@ -1162,6 +1195,36 @@ DocWriter::Result DocWriter::setFixtureGroupGrid(Doc *doc, quint32 groupId, int 
     group->setSize(QSize(width, height));
     for (const GroupCell &cell : cells)
         group->assignHead(QLCPoint(cell.x, cell.y), GroupHead(cell.fixture, cell.head));
+
+    UNDO_COMMIT();
+    doc->setModified();
+    return Result::success();
+}
+
+DocWriter::Result DocWriter::setFixtureGroupSize(Doc *doc, quint32 groupId, int width, int height)
+{
+    UndoGuard guard(doc, UndoRing::GroupScope, QStringLiteral("setFixtureGroupSize"), groupId);
+    FixtureGroup *group = doc->fixtureGroup(groupId);
+    if (group == nullptr)
+        return Result::failure(QStringLiteral("No fixture group with id %1").arg(groupId));
+
+    if (width < 1 || height < 1 || width > 64 || height > 64)
+        return Result::failure(QStringLiteral("The grid must be between 1x1 and 64x64"));
+
+    const QList<quint32> members = group->fixtureList();
+    const int heads = headCount(doc, members);
+    if (heads > width * height)
+    {
+        return Result::failure(QStringLiteral("%1 heads do not fit in a %2x%3 grid")
+                                   .arg(heads).arg(width).arg(height));
+    }
+
+    const QList<QLCPoint> occupied = group->headsMap().keys();
+    for (const QLCPoint &point : occupied)
+        group->resignHead(point);
+
+    group->setSize(QSize(width, height));
+    layHeads(group, doc, members, 0);
 
     UNDO_COMMIT();
     doc->setModified();
@@ -1276,14 +1339,23 @@ DocWriter::Result DocWriter::setFixtureGroupMembers(Doc *doc, quint32 groupId,
 
     if (added.isEmpty() == false)
     {
-        /* New members go after the existing grid rather than into it. */
-        const QSize size = group->size();
-        group->setSize(QSize(qMax(1, size.width()), size.height() + 1));
-
-        int x = 0;
-        const int row = size.height();
-        for (quint32 id : added)
-            group->assignFixture(id, QLCPoint(x++, row));
+        const int heads = headCount(doc, added);
+        if (group->headsMap().isEmpty())
+        {
+            /* Nothing left to keep: lay the group out as if it were new. */
+            group->setSize(QSize(qMax(1, heads), 1));
+            layHeads(group, doc, added, 0);
+        }
+        else
+        {
+            /* New members go after the existing grid rather than into it, in
+               as many rows of the grid's width as their heads need. */
+            const QSize size = group->size();
+            const int width = qMax(1, size.width());
+            const int rows = (heads + width - 1) / width;
+            group->setSize(QSize(width, size.height() + rows));
+            layHeads(group, doc, added, size.height());
+        }
     }
 
     UNDO_COMMIT();
@@ -2870,19 +2942,34 @@ DocWriter::Result DocWriter::setVideoExtras(Doc *doc, quint32 videoId, const QJs
 
 namespace
 {
-    /* The engine's own conversion is case-sensitive and falls back to Position
-       on anything it does not know, so "dimmer" would quietly become a pan and
-       tilt head. Matched here without case, and an unknown name stays unknown. */
-    QString canonicalEfxMode(const QString &asked)
+    /* The engine's string conversions are case-sensitive and fall back to a
+       default on anything they do not know -- Normal, Position, Parallel -- so
+       "additive" or "dimmer" either quietly became the default or, where this
+       file checked the round trip, was refused while the message promised the
+       name was matched without case. Matched here without case against the
+       engine's own spellings; an unknown name comes back empty. */
+    QString canonical(const QString &asked, const QStringList &names)
     {
-        for (const QString &mode : {QString(KXMLQLCEFXFixtureModePanTilt),
-                                    QString(KXMLQLCEFXFixtureModeDimmer),
-                                    QString(KXMLQLCEFXFixtureModeRGB)})
+        for (const QString &name : names)
         {
-            if (mode.compare(asked, Qt::CaseInsensitive) == 0)
-                return mode;
+            if (name.compare(asked, Qt::CaseInsensitive) == 0)
+                return name;
         }
         return QString();
+    }
+
+    QString canonicalEfxMode(const QString &asked)
+    {
+        return canonical(asked, {QString(KXMLQLCEFXFixtureModePanTilt),
+                                 QString(KXMLQLCEFXFixtureModeDimmer),
+                                 QString(KXMLQLCEFXFixtureModeRGB)});
+    }
+
+    QString canonicalPropagation(const QString &asked)
+    {
+        return canonical(asked, {EFX::propagationModeToString(EFX::Parallel),
+                                 EFX::propagationModeToString(EFX::Serial),
+                                 EFX::propagationModeToString(EFX::Asymmetric)});
     }
 }
 
@@ -3013,13 +3100,10 @@ DocWriter::Result DocWriter::setEfx(Doc *doc, quint32 efxId, const QString &algo
         }
     }
 
-    if (geometry.contains(QStringLiteral("propagation")))
-    {
-        const QString wanted = geometry.value(QStringLiteral("propagation")).toString();
-        if (EFX::propagationModeToString(EFX::stringToPropagationMode(wanted))
-                .compare(wanted, Qt::CaseInsensitive) != 0)
-            return refuse(QStringLiteral("propagation must be Parallel, Serial or Asymmetric"));
-    }
+    const QString propagation =
+        canonicalPropagation(geometry.value(QStringLiteral("propagation")).toString());
+    if (geometry.contains(QStringLiteral("propagation")) && propagation.isEmpty())
+        return refuse(QStringLiteral("propagation must be Parallel, Serial or Asymmetric"));
 
     /* Stopped and waited for before the list is touched. EFX::write() walks
        m_fixtures on the timer thread with no lock, so rebuilding it live
@@ -3050,11 +3134,8 @@ DocWriter::Result DocWriter::setEfx(Doc *doc, quint32 efxId, const QString &algo
     if (geometry.contains(QStringLiteral("relative")))
         efx->setIsRelative(geometry.value(QStringLiteral("relative")).toBool());
 
-    if (geometry.contains(QStringLiteral("propagation")))
-    {
-        efx->setPropagationMode(EFX::stringToPropagationMode(
-            geometry.value(QStringLiteral("propagation")).toString()));
-    }
+    if (propagation.isEmpty() == false)
+        efx->setPropagationMode(EFX::stringToPropagationMode(propagation));
 
     /* The list first, then the per-head adjustments: "offsets" names heads,
        and on a request that also replaces the list they are the new ones. */
@@ -3422,27 +3503,96 @@ DocWriter::Result DocWriter::setRgbMatrixExtras(Doc *doc, quint32 matrixId,
         return Result::failure(QStringLiteral("No RGB matrix with id %1").arg(matrixId));
     RGBMatrix *matrix = qobject_cast<RGBMatrix *>(function);
 
+    /* A script's properties are checked against what the script declares
+       before anything changes. The engine takes any name and any value: a
+       property the script does not have, or "Diagonal" for an orientation
+       that is Horizontal or Vertical, is stored and then does nothing -- a
+       matrix that looks configured and runs on its defaults. */
+    if (body.contains(QStringLiteral("properties")))
+    {
+        RGBAlgorithm *current = matrix->algorithm();
+        if (current == nullptr || current->type() != RGBAlgorithm::Script)
+            return Result::failure(QStringLiteral(
+                "\"properties\" belong to script algorithms; this matrix runs %1")
+                    .arg(current != nullptr ? current->name() : QStringLiteral("nothing")));
+
+        const QList<RGBScriptProperty> declared =
+            static_cast<RGBScript *>(current)->properties();
+        const QJsonObject asked = body.value(QStringLiteral("properties")).toObject();
+        for (auto it = asked.constBegin(); it != asked.constEnd(); ++it)
+        {
+            const RGBScriptProperty *property = nullptr;
+            QStringList names;
+            for (const RGBScriptProperty &candidate : declared)
+            {
+                names << candidate.m_name;
+                if (candidate.m_name == it.key())
+                    property = &candidate;
+            }
+            if (property == nullptr)
+            {
+                return Result::failure(QStringLiteral("%1 has no property \"%2\"; it has: %3")
+                                           .arg(current->name(), it.key(),
+                                                names.isEmpty() ? QStringLiteral("none")
+                                                                : names.join(QStringLiteral(", "))));
+            }
+
+            const QString value = it.value().toVariant().toString();
+            if (property->m_type == RGBScriptProperty::List
+                && property->m_listValues.contains(value) == false)
+            {
+                return Result::failure(QStringLiteral("%1 must be one of: %2, not \"%3\"")
+                                           .arg(it.key(),
+                                                property->m_listValues.join(QStringLiteral(", ")),
+                                                value));
+            }
+            if (property->m_type == RGBScriptProperty::Range)
+            {
+                bool number = false;
+                const int asInt = value.toInt(&number);
+                if (number == false || asInt < property->m_rangeMinValue
+                    || asInt > property->m_rangeMaxValue)
+                {
+                    return Result::failure(QStringLiteral("%1 must be a whole number from %2 to %3, not \"%4\"")
+                                               .arg(it.key())
+                                               .arg(property->m_rangeMinValue)
+                                               .arg(property->m_rangeMaxValue)
+                                               .arg(value));
+                }
+            }
+        }
+    }
+
     if (body.contains(QStringLiteral("blendMode")))
     {
-        /* stringToBlendMode answers Normal for anything it does not know, so
-           the name is checked against the round trip: a typo must refuse, not
-           quietly normalize. */
-        const QString wanted = body.value(QStringLiteral("blendMode")).toString();
-        const Universe::BlendMode mode = Universe::stringToBlendMode(wanted);
-        if (Universe::blendModeToString(mode).compare(wanted, Qt::CaseInsensitive) != 0)
+        /* stringToBlendMode answers Normal for anything it does not know: a
+           typo must refuse, not quietly normalize. */
+        const QString mode = canonical(
+            body.value(QStringLiteral("blendMode")).toString(),
+            {Universe::blendModeToString(Universe::NormalBlend),
+             Universe::blendModeToString(Universe::MaskBlend),
+             Universe::blendModeToString(Universe::AdditiveBlend),
+             Universe::blendModeToString(Universe::SubtractiveBlend)});
+        if (mode.isEmpty())
             return Result::failure(
                 QStringLiteral("blendMode must be Normal, Mask, Additive or Subtractive"));
-        matrix->setBlendMode(mode);
+        matrix->setBlendMode(Universe::stringToBlendMode(mode));
     }
 
     if (body.contains(QStringLiteral("controlMode")))
     {
-        const QString wanted = body.value(QStringLiteral("controlMode")).toString();
-        const RGBMatrix::ControlMode mode = RGBMatrix::stringToControlMode(wanted);
-        if (RGBMatrix::controlModeToString(mode).compare(wanted, Qt::CaseInsensitive) != 0)
+        const QString mode = canonical(
+            body.value(QStringLiteral("controlMode")).toString(),
+            {RGBMatrix::controlModeToString(RGBMatrix::ControlModeRgb),
+             RGBMatrix::controlModeToString(RGBMatrix::ControlModeWhite),
+             RGBMatrix::controlModeToString(RGBMatrix::ControlModeAmber),
+             RGBMatrix::controlModeToString(RGBMatrix::ControlModeUV),
+             RGBMatrix::controlModeToString(RGBMatrix::ControlModeDimmer),
+             RGBMatrix::controlModeToString(RGBMatrix::ControlModeShutter)});
+        if (mode.isEmpty())
             return Result::failure(QStringLiteral(
                 "controlMode must be RGB, White, Amber, UV, Dimmer or Shutter"));
-        matrix->setControlMode(mode);
+        matrix->setControlMode(RGBMatrix::stringToControlMode(mode));
     }
 
     RGBAlgorithm *algorithm = matrix->algorithm();
@@ -3502,18 +3652,15 @@ DocWriter::Result DocWriter::setRgbMatrixExtras(Doc *doc, quint32 matrixId,
 
     if (body.contains(QStringLiteral("properties")))
     {
-        if (algorithm == nullptr || algorithm->type() != RGBAlgorithm::Script)
-            return Result::failure(QStringLiteral(
-                "\"properties\" belong to script algorithms; this matrix runs %1")
-                    .arg(algorithm != nullptr ? algorithm->name() : QStringLiteral("nothing")));
-
+        /* Checked above, before anything changed. */
         const QJsonObject asked = body.value(QStringLiteral("properties")).toObject();
         for (auto it = asked.constBegin(); it != asked.constEnd(); ++it)
         {
             /* Through the MATRIX, not the script instance: RGBMatrix keeps its
                own property map and reapplies it, so a value set on the bare
-               script would be forgotten on the next load. */
-            matrix->setProperty(it.key(), it.value().toString());
+               script would be forgotten on the next load. A number is taken as
+               its text, which is how the engine stores every property. */
+            matrix->setProperty(it.key(), it.value().toVariant().toString());
         }
     }
 
