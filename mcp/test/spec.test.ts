@@ -895,6 +895,75 @@ describe('la rejilla de un grupo es qué cabeza va en cada celda', () => {
   })
 })
 
+describe('la consola de un documento escrito a mano empieza en el marco principal', () => {
+  const looks: WidgetSpec = {
+    type: 'frame',
+    caption: 'LOOKS',
+    children: [{ type: 'button', caption: 'AZUL', functionId: 'Azul' }],
+  }
+  const vc = (topChildren: unknown[], topId: number | undefined = 0) => ({
+    '/vc': {
+      type: 'virtualconsole',
+      children: [
+        { ...(topId === undefined ? {} : { id: topId }), type: 'frame', children: topChildren },
+      ],
+    },
+  })
+
+  it('un marco de primer nivel se crea dentro del marco principal', async () => {
+    const recorded = recordingDesk(vc([]))
+    Object.defineProperty(recorded.client, 'post', {
+      value: async (path: string, payload: unknown) => {
+        recorded.writes.push({ method: 'POST', path, body: payload })
+        return { id: 5 }
+      },
+    })
+    const { actions } = await planApply(recorded.client, { ...base, console: { widgets: [looks] } })
+    for (const action of actions) await action.run(new Resolver(recorded.client))
+    expect(recorded.writes[0]).toEqual({
+      method: 'POST',
+      path: '/vc/widgets',
+      body: { type: 'frame', parent: 0 },
+    })
+  })
+
+  it('y la vez siguiente se encuentra: se crean sus hijos, no otro marco', async () => {
+    const { actions } = await planApply(
+      desk(vc([{ id: 5, type: 'frame', caption: 'LOOKS', children: [] }])),
+      { ...base, console: { widgets: [looks] } },
+    )
+    expect(actions.map((a) => `${a.kind} ${a.name}`)).toEqual(['create /LOOKS/AZUL'])
+  })
+
+  it('un proyecto de QLC+ 4, sin ids, recibe primero sus ids y nada más', async () => {
+    const { actions } = await planApply(desk(vc([{ type: 'button', caption: 'X' }], undefined)), {
+      ...base,
+      console: { widgets: [looks] },
+    })
+    expect(actions.map((a) => a.detail)).toEqual([
+      'ids para los widgets, que este proyecto no tiene; el resto, al volver a aplicar',
+    ])
+  })
+
+  it('un proyecto sin consola crea sus widgets sin padre, y el daemon le monta una', async () => {
+    const recorded = recordingDesk({})
+    Object.defineProperty(recorded.client, 'post', {
+      value: async (path: string, payload: unknown) => {
+        recorded.writes.push({ method: 'POST', path, body: payload })
+        return { id: 1 }
+      },
+    })
+    const { actions } = await planApply(recorded.client, { ...base, console: { widgets: [looks] } })
+    expect(actions.map((a) => a.detail)).toEqual(['frame; sus 1 hijos, al volver a aplicar'])
+    for (const action of actions) await action.run(new Resolver(recorded.client))
+    expect(recorded.writes[0]).toEqual({
+      method: 'POST',
+      path: '/vc/widgets',
+      body: { type: 'frame' },
+    })
+  })
+})
+
 describe('un speed dial dice qué mueve, dónde está y con qué se toca', () => {
   const dial = (extra: Record<string, unknown> = {}) => ({
     '/vc': {

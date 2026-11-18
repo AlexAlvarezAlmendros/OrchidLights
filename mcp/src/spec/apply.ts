@@ -1560,12 +1560,40 @@ function planStartup(
  * cosas, y el plan lo dice en el detalle de la acción.
  */
 async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise<Action[]> {
-  let root: Record<string, unknown>
+  // Un proyecto nacido en el daemon no tiene Virtual Console hasta su primer
+  // widget, y GET /vc contesta 404. No es un fallo, ni un motivo para no hacer
+  // nada, que es lo que hacía esto: el daemon le monta la consola con el
+  // primer widget (EngineHost::addWidget), así que se crean y sus hijos llegan
+  // en la pasada siguiente.
+  let root: Record<string, unknown> | undefined
   try {
     root = await client.get<Record<string, unknown>>('/vc')
   } catch {
-    // Un proyecto sin Virtual Console contesta 404, y eso no es un fallo.
-    return []
+    root = undefined
+  }
+
+  const rootChildren = (root?.children as Record<string, unknown>[] | undefined) ?? []
+
+  // Los proyectos de QLC+ 4 no tienen ids de widget, y toda edición de consola
+  // va por id (regla 6 de AGENTS.md). Antes de tocar nada se le asignan, que
+  // no cambia otra cosa, y el resto se planifica con los ids ya puestos.
+  const everyWidget = (nodes: Record<string, unknown>[]): Record<string, unknown>[] =>
+    nodes.flatMap((node) => [
+      node,
+      ...everyWidget((node.children as Record<string, unknown>[] | undefined) ?? []),
+    ])
+  if (everyWidget(rootChildren).some((node) => typeof node.id !== 'number')) {
+    return [
+      {
+        section: 'console',
+        kind: 'update',
+        name: '/',
+        detail: 'ids para los widgets, que este proyecto no tiene; el resto, al volver a aplicar',
+        run: async () => {
+          await client.post('/vc/widgets/ids', {})
+        },
+      },
+    ]
   }
 
   // Los enlaces se resuelven en el plan, no al correr: un plan que dice «voy a
@@ -1646,7 +1674,7 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
   const walk = (
     wanted: WidgetSpec[],
     existing: Record<string, unknown>[],
-    parentId: number,
+    parentId: number | undefined,
     path: string,
   ) => {
     const byKey = new Map(existing.map((child) => [key(child.type, child.caption), child]))
@@ -1665,9 +1693,11 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
           detail:
             pending > 0 ? `${widget.type}; sus ${pending} hijos, al volver a aplicar` : widget.type,
           run: async () => {
+            // Sin padre, el daemon lo pone en el marco principal, y si el
+            // proyecto no tenía consola se la monta.
             const created = await client.post<{ id: number }>('/vc/widgets', {
               type: widget.type,
-              parent: parentId,
+              ...(parentId === undefined ? {} : { parent: parentId }),
             })
             await client.patch(`/vc/widgets/${created.id}`, wantedBody)
           },
@@ -1703,12 +1733,29 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
     }
   }
 
-  walk(
-    widgets,
-    (root.children as Record<string, unknown>[] | undefined) ?? [],
-    root.id as number,
-    '',
+  // Dónde empieza el documento. Una consola de QLC+ tiene un solo marco
+  // principal, que lo contiene todo. El exportador lo escribe como primer nivel
+  // (y así coincide), pero quien escribe a mano pone sus marcos arriba: «LOOKS»,
+  // «COLORES». Comparados contra la raíz no se encontraban nunca, se creaban
+  // dentro del marco principal, y cada aplicación creaba otro, sin hijos. Si
+  // el primer nivel del documento no es el de la raíz, es el de ese marco.
+  const top =
+    rootChildren.length === 1 && rootChildren[0]?.type === 'frame' ? rootChildren[0] : undefined
+  const describesRoot = widgets.every((widget) =>
+    rootChildren.some(
+      (child) => key(child.type, child.caption) === key(widget.type, widget.caption),
+    ),
   )
+  if (top !== undefined && !describesRoot) {
+    walk(
+      widgets,
+      (top.children as Record<string, unknown>[] | undefined) ?? [],
+      top.id as number,
+      '',
+    )
+  } else {
+    walk(widgets, rootChildren, root?.id as number | undefined, '')
+  }
 
   return actions
 }

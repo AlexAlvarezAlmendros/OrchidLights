@@ -586,10 +586,24 @@ for (const fn of chasers) {
   if (fn.durationMode === 'common') common.push(fn)
 }
 const paced = common[0]
+
+/* Como lo aplica el asistente: otra pasada mientras algo quede «al volver a
+   aplicar» (un marco nuevo espera a sus hijos; un proyecto de QLC+ 4, a sus
+   ids), y como mucho cuatro. */
+async function applyInPasses(client, doc) {
+  const done = []
+  for (let pass = 0; pass < 4; pass++) {
+    const report = await applySpec(client, doc, {})
+    done.push(...report.actions)
+    if (!report.actions.some((a) => a.detail?.includes('al volver a aplicar'))) break
+  }
+  return done
+}
+
 // El Sample es de QLC+ 4: sus widgets no tienen id, y la consola se edita por
-// id (regla 6 de AGENTS.md). Se le asignan antes, y el dial va dentro de su
-// marco principal, que no tiene nombre.
-await source.post('/vc/widgets/ids', {})
+// id (regla 6 de AGENTS.md). El documento se los asigna en su primera pasada.
+// El dial va dentro de su marco principal, que no tiene nombre, como lo
+// escribe el exportador.
 const dialDoc = {
   orchidlights: 1,
   console: {
@@ -609,7 +623,12 @@ const dialDoc = {
     ],
   },
 }
-await applySpec(source, dialDoc, {})
+const dialPasses = await applyInPasses(source, dialDoc)
+check(
+  'en un proyecto de QLC+ 4, el documento asigna primero los ids de la consola',
+  dialPasses[0]?.detail?.startsWith('ids para los widgets'),
+  dialPasses.map((a) => `${a.kind} ${a.name}`).join('; '),
+)
 const vc = await source.get('/vc')
 const dialWidget = vc.children[0].children.find((w) => w.caption === 'Tempo de prueba')
 check(
@@ -662,6 +681,47 @@ check(
   'y aplicarlo otra vez no tiene nada que hacer',
   dialAgain.actions.length === 0,
   dialAgain.actions.map((a) => `${a.name}: ${a.detail}`).join('; ') || '0 acciones',
+)
+
+/* ---- una consola escrita a mano, sobre un proyecto que no tenía ----------- */
+
+/* El destino nació en el daemon y no tiene Virtual Console. El documento
+   tampoco hacía nada con ella: GET /vc contestaba 404 y se daba por vista. Y
+   donde sí había consola, los marcos de primer nivel de un documento escrito
+   a mano —como el ejemplo de las instrucciones del asistente— se buscaban en
+   la raíz, se creaban dentro del marco principal y cada pasada creaba otro,
+   sin hijos. */
+const consoleDoc = {
+  orchidlights: 1,
+  console: {
+    widgets: [
+      {
+        type: 'frame',
+        caption: 'LOOKS',
+        children: [
+          { type: 'button', caption: 'UNO', functionId: sceneA.name, action: 'Toggle', background: '#1e3a8a' },
+          { type: 'button', caption: 'DOS', functionId: sceneB.name, action: 'Toggle', background: '#7c2d12' },
+        ],
+      },
+    ],
+  },
+}
+await applyInPasses(target, consoleDoc)
+const count = (node, test) =>
+  (test(node) ? 1 : 0) + (node.children ?? []).reduce((n, child) => n + count(child, test), 0)
+const built = await target.get('/vc')
+const frames = count(built, (w) => w.caption === 'LOOKS')
+const buttons = count(built, (w) => w.type === 'button' && ['UNO', 'DOS'].includes(w.caption))
+check(
+  'una consola escrita a mano se monta entera en un proyecto que no tenía: un marco, dos botones',
+  frames === 1 && buttons === 2,
+  `${frames} marcos LOOKS, ${buttons} botones`,
+)
+const consoleAgain = await applySpec(target, consoleDoc, { dryRun: true })
+check(
+  'y aplicarla otra vez no tiene nada que hacer',
+  consoleAgain.actions.length === 0,
+  consoleAgain.actions.map((a) => `${a.kind} ${a.name}`).join('; ') || '0 acciones',
 )
 
 console.log(failures === 0 ? '\nPASS' : `\nFAIL: ${failures}`)

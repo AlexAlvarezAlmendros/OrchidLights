@@ -464,14 +464,27 @@ motor:
    - El dial mueve la duración común: un chaser que tiene que seguir el tap va
      con los pasos sin tiempos. `AGENTS.md` lo dice.
 
-   **Encontrado por el camino:** en un proyecto de QLC+ 4, cuyos widgets no
-   tienen id, el documento informa de que ha creado un widget y no aparece en
-   ninguna parte, en vez de avisar o de asignar los ids (regla 6 de
-   `AGENTS.md`). Queda en G1, junto al punto 6.
+   Lo que se encontró por el camino con la consola va en el punto 6.
 5. **Sliders de ajuste** (tamaño de un EFX, velocidad de una matriz): solo por
    REST (`server/src/vcpatch.cpp:1041-1064`).
-6. **Consola en un proyecto nuevo:** sin consola previa, la sección `console`
-   no hace nada y no avisa (`apply.ts:1261-1266`).
+6. ~~**Consola en un proyecto nuevo:** sin consola previa, la sección
+   `console` no hace nada y no avisa~~ **arreglado (2026-11-18)**, con un fallo
+   peor que salió al probarlo:
+   - **Cada aplicación de una consola escrita a mano creaba otro marco, sin
+     hijos.** Una consola de QLC+ tiene un único marco principal que lo
+     contiene todo. El documento comparaba sus marcos de primer nivel
+     («LOOKS», «COLORES») con la raíz, no los encontraba, los creaba dentro del
+     marco principal y a la pasada siguiente volvía a empezar. Es la forma del
+     ejemplo de las instrucciones del asistente, que además repite el apply
+     hasta cuatro veces mientras un marco espera a sus hijos: cuatro «LOOKS»
+     vacíos. Ahora, si el primer nivel del documento no es el de la raíz, es el
+     del marco principal. La forma exportada sigue valiendo igual.
+   - En un proyecto sin consola (los que nacen en el daemon), el documento crea
+     los widgets en vez de darse por visto, y el daemon les monta la consola.
+   - En un proyecto de QLC+ 4, sin ids de widget, la primera pasada los asigna
+     y el resto va en la siguiente (regla 6 de `AGENTS.md`).
+   - Cuatro tests en `mcp/test/spec.test.ts` y tres en `spec-smoke.sh`, con las
+     pasadas como las hace el asistente.
 7. **El pulso** (fuente y BPM) no está en el documento
    (`mcp/src/spec/types.ts:234-250`).
 
@@ -530,10 +543,11 @@ Cada una se puede publicar sola y va en su PR.
       con su rejilla** (2026-11-18, §6 punto 3).
 - [x] **Los speed dials con sus funciones, su tiempo, sus límites y sus
       mandos** (2026-11-18, §6 punto 4).
-- [ ] Los otros tres puntos de §6 (sliders de ajuste, consola en un proyecto
-      nuevo o de QLC+ 4 sin ids, el pulso), con `spec-smoke.sh` y
-      `roundtrip-smoke.sh`: exportar, aplicar y volver a exportar da lo mismo,
-      campo a campo.
+- [x] **La consola en un proyecto nuevo o de QLC+ 4, y sin duplicarse**
+      (2026-11-18, §6 punto 6).
+- [ ] Los dos puntos que quedan de §6 (sliders de ajuste, el pulso) y el modo
+      relativo del EFX, con `spec-smoke.sh` y `roundtrip-smoke.sh`: exportar,
+      aplicar y volver a exportar da lo mismo, campo a campo.
 
 **Hecho cuando:** un chaser, un EFX repartido, una matriz por capas y un
 speed dial escritos en un documento corren en la mesa como dice el documento,

@@ -1024,9 +1024,12 @@ revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
     mandos** (2026-11-18). Un dial creado por la API o el documento no movía
     nada, porque nada podía decirle qué mover. Comprobado moviéndolo por
     WebSocket: la duración del chaser sigue al dial.
-  - [ ] Los sliders de ajuste, la consola en un proyecto nuevo o de QLC+ 4 sin
-    ids (el documento dice que crea el widget y no aparece), el pulso y el
-    modo relativo del EFX.
+  - [x] **La consola, en un proyecto nuevo o de QLC+ 4, y sin duplicarse**
+    (2026-11-18). Cada aplicación de una consola escrita a mano —la forma del
+    ejemplo de las instrucciones del asistente— creaba otro marco sin hijos,
+    porque el documento buscaba sus marcos en la raíz y el daemon los ponía en
+    el marco principal. Y un proyecto sin consola no recibía ninguna.
+  - [ ] Los sliders de ajuste, el pulso y el modo relativo del EFX.
 - [ ] G2 la guía como dato · G3 generadores · G4 revisor · G5 el asistente con
   criterio · G6 el piloto con guía · G7 medir.
 
