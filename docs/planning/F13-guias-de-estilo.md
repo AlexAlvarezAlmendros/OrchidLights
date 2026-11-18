@@ -448,9 +448,26 @@ motor:
      tiene ninguno y la comparación pasaba en vacío.
 
    Queda vaciar un color de la matriz: una cadena vacía lo deja como estaba.
-4. **Speed dials:** un dial creado desde el documento no mueve nada
-   (`server/src/vcpatch.cpp:286-288`). Sin esto no hay consola de busking ni
-   capa de tempo del piloto en un proyecto montado por el asistente.
+4. ~~**Speed dials:** un dial creado desde el documento no mueve nada~~
+   **arreglado (2026-11-18)**:
+   - El PATCH del widget acepta, con la forma que devuelve el GET,
+     `speedTargets` (las funciones y su multiplicador de entrada, salida y
+     duración), `speedMs`, `speedMin`, `speedMax` y `speedInputs` (tap, ×2, ÷2
+     y reset). Los escribe en el formato de QLC+ 5, y los valida antes de
+     escribir.
+   - El documento los exporta con las funciones por nombre, los valida y los
+     aplica.
+   - Comprobado con la mesa corriendo: un dial creado desde el documento y
+     movido a 250 ms por WebSocket deja el chaser que mueve en 250 ms.
+     `tempo-smoke`, `vc-edit-smoke`, `vcparity-smoke` y `roundtrip-smoke`
+     siguen pasando.
+   - El dial mueve la duración común: un chaser que tiene que seguir el tap va
+     con los pasos sin tiempos. `AGENTS.md` lo dice.
+
+   **Encontrado por el camino:** en un proyecto de QLC+ 4, cuyos widgets no
+   tienen id, el documento informa de que ha creado un widget y no aparece en
+   ninguna parte, en vez de avisar o de asignar los ids (regla 6 de
+   `AGENTS.md`). Queda en G1, junto al punto 6.
 5. **Sliders de ajuste** (tamaño de un EFX, velocidad de una matriz): solo por
    REST (`server/src/vcpatch.cpp:1041-1064`).
 6. **Consola en un proyecto nuevo:** sin consola previa, la sección `console`
@@ -511,8 +528,10 @@ Cada una se puede publicar sola y va en su PR.
       `DimmerControl`.
 - [x] **Las matrices con su mezcla, su modo y sus propiedades, y los grupos
       con su rejilla** (2026-11-18, §6 punto 3).
-- [ ] Los otros cuatro puntos de §6 (speed dials, sliders de ajuste, consola
-      en un proyecto nuevo, el pulso), con `spec-smoke.sh` y
+- [x] **Los speed dials con sus funciones, su tiempo, sus límites y sus
+      mandos** (2026-11-18, §6 punto 4).
+- [ ] Los otros tres puntos de §6 (sliders de ajuste, consola en un proyecto
+      nuevo o de QLC+ 4 sin ids, el pulso), con `spec-smoke.sh` y
       `roundtrip-smoke.sh`: exportar, aplicar y volver a exportar da lo mismo,
       campo a campo.
 

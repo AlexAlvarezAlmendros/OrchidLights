@@ -574,5 +574,95 @@ check(
   gridAgain.actions.map((a) => `${a.name}: ${a.detail}`).join('; ') || '0 acciones',
 )
 
+/* ---- un speed dial escrito en el documento, y movido -------------------- */
+
+/* En el origen, que tiene consola: el destino arrancó vacío y un proyecto sin
+   Virtual Console no tiene dónde poner un widget. Un dial creado por la API
+   no movía nada, porque nada podía decirle qué mover. Se le dice un chaser
+   del Sample en duración común, se mueve el dial por WebSocket como lo mueve
+   la web, y la duración del chaser tiene que ser la del dial. */
+const common = []
+for (const fn of chasers) {
+  if (fn.durationMode === 'common') common.push(fn)
+}
+const paced = common[0]
+// El Sample es de QLC+ 4: sus widgets no tienen id, y la consola se edita por
+// id (regla 6 de AGENTS.md). Se le asignan antes, y el dial va dentro de su
+// marco principal, que no tiene nombre.
+await source.post('/vc/widgets/ids', {})
+const dialDoc = {
+  orchidlights: 1,
+  console: {
+    widgets: [
+      {
+        type: 'frame',
+        children: [
+          {
+            type: 'speeddial',
+            caption: 'Tempo de prueba',
+            speedTargets: [{ function: paced.name }],
+            speedMs: 1000,
+            speedInputs: [{ control: 'tap', universe: 1, channel: 7 }],
+          },
+        ],
+      },
+    ],
+  },
+}
+await applySpec(source, dialDoc, {})
+const vc = await source.get('/vc')
+const dialWidget = vc.children[0].children.find((w) => w.caption === 'Tempo de prueba')
+check(
+  'un speed dial escrito con su función, su tiempo y su tap los lleva en la mesa',
+  dialWidget?.speedTargets?.length === 1 && dialWidget.speedTargets[0].duration === 6
+    && dialWidget.speedMs === 1000 && dialWidget.speedInputs?.[0]?.control === 'tap',
+  JSON.stringify({ targets: dialWidget?.speedTargets, ms: dialWidget?.speedMs, inputs: dialWidget?.speedInputs }),
+)
+
+const turned = await new Promise((resolve) => {
+  const socket = new WebSocket(`${sourceUrl.replace(/^http/, 'ws')}/ws`)
+  const done = (outcome) => {
+    socket.close()
+    resolve(outcome)
+  }
+  const timer = setTimeout(() => done('sin respuesta'), 3000)
+  socket.addEventListener('message', (event) => {
+    const message = JSON.parse(event.data)
+    if (message.type === 'hello') {
+      socket.send(JSON.stringify({ type: 'speeddial', id: dialWidget.id, value: 250 }))
+      setTimeout(() => {
+        clearTimeout(timer)
+        done('ok')
+      }, 300)
+    } else if (message.type === 'error') {
+      clearTimeout(timer)
+      done(message.error)
+    }
+  })
+  socket.addEventListener('error', () => done('error del socket'))
+})
+const pacedNow = (await source.functions()).find((fn) => fn.name === paced.name)
+check(
+  'y movido a 250 ms, el chaser que mueve dura 250 ms',
+  turned === 'ok' && pacedNow?.duration === 250,
+  `${turned}; «${paced.name}» dura ${pacedNow?.duration} ms`,
+)
+
+const dialBack = await exportSpec(source, { console: true })
+const exportedDial = dialBack.console?.widgets?.[0]?.children?.find(
+  (w) => w.caption === 'Tempo de prueba',
+)
+check(
+  'y vuelve en el documento, con la función por su nombre',
+  exportedDial?.speedTargets?.[0]?.function === paced.name,
+  JSON.stringify(exportedDial?.speedTargets),
+)
+const dialAgain = await applySpec(source, dialDoc, { dryRun: true })
+check(
+  'y aplicarlo otra vez no tiene nada que hacer',
+  dialAgain.actions.length === 0,
+  dialAgain.actions.map((a) => `${a.name}: ${a.detail}`).join('; ') || '0 acciones',
+)
+
 console.log(failures === 0 ? '\nPASS' : `\nFAIL: ${failures}`)
 process.exit(failures === 0 ? 0 : 1)

@@ -420,6 +420,23 @@ su `<Input ID>`, y el daemon los encamina como cualquier otro control. `GET
 cuatro intervalos y empieza de nuevo si pasan más de tres segundos entre
 golpes, que es lo que separa un tempo de una pausa.
 
+Un dial se monta con el PATCH del widget, o en el documento, con lo mismo que
+devuelve el GET: `speedTargets` (las funciones que mueve y con qué
+multiplicador), `speedMs`, `speedMin`, `speedMax` y `speedInputs`. **Sin
+`speedTargets` un dial no mueve nada.** El dial mueve la duración *común* de
+cada función, así que un chaser que tiene que seguir el tap se escribe con sus
+pasos **sin tiempos**. Uno con `hold` en los pasos queda en «por paso» e ignora
+el dial.
+
+```yaml
+console:
+  widgets:
+    - type: speeddial
+      caption: TEMPO
+      speedTargets: [{function: Persecución, duration: 6}]   # 6 es 1×
+      speedInputs: [{control: tap, universe: 1, channel: 7}]
+```
+
 **Y una regla de los marcos solo que conviene saber:** un botón que arranca
 una Collection arrastra la regla del marco de cada miembro. Si un look es una
 Collection {posición, chaser} y la escena de posición tiene su botón en un

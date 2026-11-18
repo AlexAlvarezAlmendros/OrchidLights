@@ -1020,8 +1020,13 @@ revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
     solapaba sus cabezas, un tamaño sin celdas no hacía nada, y la mezcla, el
     modo de control y la propagación rechazaban las minúsculas aunque el
     mensaje decía que no.
-  - [ ] Los speed dials, los sliders de ajuste, la consola en un proyecto
-    nuevo, el pulso y el modo relativo del EFX.
+  - [x] **Los speed dials con sus funciones, su tiempo, sus límites y sus
+    mandos** (2026-11-18). Un dial creado por la API o el documento no movía
+    nada, porque nada podía decirle qué mover. Comprobado moviéndolo por
+    WebSocket: la duración del chaser sigue al dial.
+  - [ ] Los sliders de ajuste, la consola en un proyecto nuevo o de QLC+ 4 sin
+    ids (el documento dice que crea el widget y no aparece), el pulso y el
+    modo relativo del EFX.
 - [ ] G2 la guía como dato · G3 generadores · G4 revisor · G5 el asistente con
   criterio · G6 el piloto con guía · G7 medir.
 

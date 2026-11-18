@@ -5584,6 +5584,85 @@
            "additionalProperties": true
           }
          },
+         "speedTargets": {
+          "type": "array",
+          "description": "Speed dial: las funciones que mueve, como las devuelve el GET.\nSin esto un dial no mueve nada. Cada multiplicador es el\níndice de QLC+: 0 deja esa velocidad como está, 1 es cero,\nde 2 a 5 son 1/16 a 1/2, 6 es 1×, de 7 a 10 son 2× a 16×.\nOmitido, `duration` vale 6 y los fundidos 0. Ojo: un chaser\nen «por paso» ignora la duración común que mueve el dial.\n",
+          "items": {
+           "type": "object",
+           "required": [
+            "functionId"
+           ],
+           "properties": {
+            "functionId": {
+             "type": "integer"
+            },
+            "fadeIn": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 10,
+             "default": 0
+            },
+            "fadeOut": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 10,
+             "default": 0
+            },
+            "duration": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 10,
+             "default": 6
+            }
+           }
+          }
+         },
+         "speedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Speed dial: el tiempo en el que está, en ms."
+         },
+         "speedMin": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Speed dial: el tiempo más corto que admite, en ms."
+         },
+         "speedMax": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Speed dial: el más largo."
+         },
+         "speedInputs": {
+          "type": "array",
+          "description": "Speed dial: sus cuatro mandos externos, como los devuelve el GET. Sustituye los que hubiera.",
+          "items": {
+           "type": "object",
+           "required": [
+            "control",
+            "universe",
+            "channel"
+           ],
+           "properties": {
+            "control": {
+             "type": "string",
+             "enum": [
+              "tap",
+              "multiply",
+              "divide",
+              "reset"
+             ]
+            },
+            "universe": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "channel": {
+             "type": "integer",
+             "minimum": 0
+            }
+           }
+          }
+         },
          "background": {
           "type": [
            "string",

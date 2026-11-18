@@ -14,7 +14,7 @@ import { SpecError, efxMode, impliedSpeedModes, planApply } from '../src/spec/ap
 import { completeRule, exportAutopilot, exportRule } from '../src/spec/auto.js'
 import { ChannelNames } from '../src/spec/channels.js'
 import { Resolver } from '../src/spec/resolver.js'
-import type { ShowSpec } from '../src/spec/types.js'
+import type { ShowSpec, WidgetSpec } from '../src/spec/types.js'
 
 /** Una mesa con lo justo, servida desde un objeto. */
 function desk(overrides: Record<string, unknown> = {}): OrchidClient {
@@ -891,6 +891,92 @@ describe('la rejilla de un grupo es qué cabeza va en cada celda', () => {
       'fixtureGroups: la celda (3,0) de "Muro" cae fuera de una rejilla de 2×1',
       'fixtureGroups: la celda (3,0) de "Muro": la cabeza 0 de "Barra 1" ya tiene otra celda',
       'fixtureGroups: "Muro" tiene a "Barra 2" en fixtures y sin celda',
+    ])
+  })
+})
+
+describe('un speed dial dice qué mueve, dónde está y con qué se toca', () => {
+  const dial = (extra: Record<string, unknown> = {}) => ({
+    '/vc': {
+      id: 0,
+      type: 'frame',
+      children: [{ id: 10, type: 'speeddial', caption: 'Tempo', ...extra }],
+    },
+  })
+  const wanted: WidgetSpec = {
+    type: 'speeddial',
+    caption: 'Tempo',
+    speedTargets: [{ function: 'Azul' }],
+    speedMs: 500,
+    speedInputs: [
+      { control: 'reset', universe: 1, channel: 4 },
+      { control: 'tap', universe: 1, channel: 1 },
+    ],
+  }
+
+  it('se escribe con la función por id, los multiplicadores completos y los mandos en orden', async () => {
+    const recorded = recordingDesk(dial())
+    const { actions } = await planApply(recorded.client, {
+      ...base,
+      console: { widgets: [wanted] },
+    })
+    for (const action of actions) await action.run(new Resolver(recorded.client))
+    const patch = recorded.writes.find((w) => w.method === 'PATCH' && w.path === '/vc/widgets/10')
+    expect(patch?.body).toEqual({
+      speedTargets: [{ functionId: 3, fadeIn: 0, fadeOut: 0, duration: 6 }],
+      speedMs: 500,
+      speedInputs: [
+        { control: 'tap', universe: 1, channel: 1 },
+        { control: 'reset', universe: 1, channel: 4 },
+      ],
+    })
+  })
+
+  it('aplicarlo otra vez no hace nada', async () => {
+    const { actions } = await planApply(
+      desk(
+        dial({
+          speedTargets: [{ functionId: 3, fadeIn: 0, fadeOut: 0, duration: 6 }],
+          speedMs: 500,
+          speedMin: 0,
+          speedMax: 0,
+          speedInputs: [
+            { control: 'tap', universe: 1, channel: 1 },
+            { control: 'reset', universe: 1, channel: 4 },
+          ],
+        }),
+      ),
+      { ...base, console: { widgets: [wanted] } },
+    )
+    expect(actions).toEqual([])
+  })
+
+  it('lo imposible se rechaza antes de tocar nada', async () => {
+    const { problems } = await planApply(desk(dial()), {
+      ...base,
+      console: {
+        widgets: [
+          { type: 'button', caption: 'Azul', speedMs: 500 },
+          {
+            type: 'speeddial',
+            caption: 'Tempo',
+            speedTargets: [{ function: 'Rojo' }, { function: 'Azul', duration: 12 }],
+            speedInputs: [
+              { control: 'tap', universe: 1, channel: 1 },
+              { control: 'tap', universe: 1, channel: 2 },
+            ],
+            speedMin: 2000,
+            speedMax: 1000,
+          },
+        ],
+      },
+    })
+    expect(problems).toEqual([
+      'console: el widget "Azul" es un button, y solo un speeddial tiene speedTargets y compañía',
+      'console: el widget "Tempo" mueve "Rojo", que no existe',
+      'console: el widget "Tempo": el multiplicador duration de "Azul" va de 0 (dejarlo) a 10 (16×); 6 es 1×, no 12',
+      'console: el widget "Tempo": "tap" está dos veces',
+      'console: el widget "Tempo": speedMin no puede pasar de speedMax',
     ])
   })
 })

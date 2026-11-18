@@ -435,6 +435,27 @@ function exportWidget(
     input: widget.input as WidgetSpec['input'],
   })
 
+  // El speed dial: qué mueve, dónde está y con qué se toca. Sin las funciones,
+  // un dial vuelto a aplicar no movería nada.
+  const targets = widget.speedTargets as
+    | { functionId: number; fadeIn: number; fadeOut: number; duration: number }[]
+    | undefined
+  if (targets?.length) {
+    spec.speedTargets = targets
+      .filter((target) => functionName.has(target.functionId))
+      .map((target) => ({
+        function: functionName.get(target.functionId) as string,
+        fadeIn: target.fadeIn,
+        fadeOut: target.fadeOut,
+        duration: target.duration,
+      }))
+    set(spec, 'speedMs', widget.speedMs as number | undefined)
+    set(spec, 'speedMin', widget.speedMin as number | undefined)
+    set(spec, 'speedMax', widget.speedMax as number | undefined)
+  }
+  const inputs = widget.speedInputs as WidgetSpec['speedInputs']
+  if (inputs?.length) spec.speedInputs = inputs
+
   const level = widget.levelChannels as { fixture: number; channel: number }[] | undefined
   if (level?.length) {
     spec.levelChannels = level

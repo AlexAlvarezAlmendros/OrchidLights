@@ -225,6 +225,27 @@ export interface WidgetSpec {
   geometry?: { x?: number; y?: number; width?: number; height?: number }
   input?: { universe: number; channel: number } | null
   children?: WidgetSpec[]
+
+  /**
+   * Speed dial: las funciones que mueve, por nombre. Sin esto un dial no mueve
+   * nada. Cada multiplicador es el índice de QLC+: 0 deja esa velocidad como
+   * está, 1 es cero, de 2 a 5 son 1/16 a 1/2, 6 es 1×, de 7 a 10 son 2× a 16×.
+   * Omitidos, `duration` vale 6 y los fundidos 0. Un chaser en «por paso»
+   * ignora la duración común que mueve el dial: para que siga el tap, sus pasos
+   * van sin tiempos.
+   */
+  speedTargets?: { function: string; fadeIn?: number; fadeOut?: number; duration?: number }[]
+  /** Speed dial: el tiempo en el que está, en ms. */
+  speedMs?: number
+  /** Speed dial: los límites del tiempo, en ms. */
+  speedMin?: number
+  speedMax?: number
+  /** Speed dial: sus mandos externos. */
+  speedInputs?: {
+    control: 'tap' | 'multiply' | 'divide' | 'reset'
+    universe: number
+    channel: number
+  }[]
 }
 
 export interface ConsoleSpec {

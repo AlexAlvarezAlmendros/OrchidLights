@@ -429,13 +429,48 @@ function checkReferences(spec: ShowSpec, current: Current): string[] {
   }
 
   for (const widget of flatten(spec.console?.widgets ?? [])) {
+    const where = `console: el widget "${widget.caption ?? widget.type}"`
     for (const key of ['functionId', 'chaserId'] as const) {
       const name = widget[key]
       if (name !== undefined && !functions.has(name)) {
-        problems.push(
-          `console: el widget "${widget.caption ?? widget.type}" apunta a "${name}", que no existe`,
-        )
+        problems.push(`${where} apunta a "${name}", que no existe`)
       }
+    }
+    const isDial = widget.type.toLowerCase() === 'speeddial'
+    const dialKeys = ['speedTargets', 'speedMs', 'speedMin', 'speedMax', 'speedInputs'] as const
+    if (!isDial && dialKeys.some((key) => widget[key] !== undefined)) {
+      problems.push(
+        `${where} es un ${widget.type}, y solo un speeddial tiene speedTargets y compañía`,
+      )
+    }
+    for (const target of widget.speedTargets ?? []) {
+      if (!functions.has(target.function)) {
+        problems.push(`${where} mueve "${target.function}", que no existe`)
+      }
+      for (const key of ['fadeIn', 'fadeOut', 'duration'] as const) {
+        const value = target[key]
+        if (value !== undefined && !(Number.isInteger(value) && value >= 0 && value <= 10)) {
+          problems.push(
+            `${where}: el multiplicador ${key} de "${target.function}" va de 0 (dejarlo) a 10 (16×); 6 es 1×, no ${value}`,
+          )
+        }
+      }
+    }
+    const controls = new Set<string>()
+    for (const input of widget.speedInputs ?? []) {
+      const control = String(input.control).toLowerCase()
+      if (!['tap', 'multiply', 'divide', 'reset'].includes(control)) {
+        problems.push(`${where}: un mando es tap, multiply, divide o reset, no "${input.control}"`)
+      }
+      if (controls.has(control)) problems.push(`${where}: "${control}" está dos veces`)
+      controls.add(control)
+    }
+    if (
+      widget.speedMin !== undefined &&
+      widget.speedMax !== undefined &&
+      widget.speedMin > widget.speedMax
+    ) {
+      problems.push(`${where}: speedMin no puede pasar de speedMax`)
     }
   }
 
@@ -1566,6 +1601,30 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
     put('pages', widget.pages)
     put('geometry', widget.geometry)
     put('input', widget.input)
+
+    // El speed dial, con la forma que devuelve el GET: los multiplicadores
+    // completos, para que la comparación no vea ausente donde hay un 0.
+    if (widget.speedTargets !== undefined) {
+      const targets = widget.speedTargets.map((target) => ({
+        functionId: functionId.get(target.function),
+        fadeIn: target.fadeIn ?? 0,
+        fadeOut: target.fadeOut ?? 0,
+        duration: target.duration ?? 6,
+      }))
+      // Una función que este lote crea aún no tiene id: se escribe en la
+      // pasada siguiente, entera, y no a medias.
+      if (targets.every((target) => target.functionId !== undefined)) out.speedTargets = targets
+    }
+    put('speedMs', widget.speedMs)
+    put('speedMin', widget.speedMin)
+    put('speedMax', widget.speedMax)
+    if (widget.speedInputs !== undefined) {
+      // En el orden en que QLC+ los numera, que es el que vuelve del fichero.
+      const order = ['tap', 'multiply', 'divide', 'reset']
+      out.speedInputs = [...widget.speedInputs]
+        .map((input) => ({ ...input, control: input.control.toLowerCase() }))
+        .sort((a, b) => order.indexOf(a.control) - order.indexOf(b.control))
+    }
 
     if (widget.levelChannels !== undefined) {
       out.levelChannels = widget.levelChannels
