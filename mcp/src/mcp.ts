@@ -638,7 +638,7 @@ server.registerTool(
   {
     title: 'Cualquier otra operación del API',
     description:
-      'Las herramientas de arriba cubren lo que se hace a diario, pero el daemon expone 158 ' +
+      'Las herramientas de arriba cubren lo que se hace a diario, pero el daemon expone 160 ' +
       'operaciones: editar el cuerpo de una escena canal a canal, mover la timeline de un ' +
       'show, crear perfiles de entrada, colocar fixtures en el escenario 3D. Lee el recurso ' +
       '`orchid://routes` para ver todas, o `orchid://contract` para la forma exacta de una, ' +
@@ -692,7 +692,7 @@ server.registerResource(
   'routes',
   'orchid://routes',
   {
-    title: 'Las 158 operaciones, en una línea cada una',
+    title: 'Las 160 operaciones, en una línea cada una',
     description:
       'El índice para orchid_request: método, ruta y qué hace. Mucho más corto que el ' +
       'contrato entero, y suficiente para encontrar la operación que hace falta.',

@@ -3490,6 +3490,56 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
 
+  /api/v1/style:
+    get:
+      tags: [proyecto]
+      summary: La guía de estilo del proyecto.
+      description: |
+        Qué guía sigue el proyecto (`extends`) y lo que le cambia, tal y como
+        se escribió (F13). El daemon la guarda, la escribe en el `.qxw` y la
+        deshace; quien la entiende —la herencia, qué es cada mando, qué valores
+        admite— es `mcp/src/styles/`. `null` si el proyecto no tiene.
+      responses:
+        "200":
+          description: La guía, o `null`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  style: {type: [object, "null"], additionalProperties: true}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    put:
+      tags: [proyecto]
+      summary: Poner, cambiar o quitar la guía de estilo del proyecto.
+      description: |
+        La misma forma que devuelve el GET. Sustituye la guía entera; `null`
+        la quita. Es una edición como otra cualquiera: entra en el undo y vive
+        en memoria hasta `POST /project/save`. Se rechaza un objeto de más de
+        64 KB o con un `style` de una versión que este daemon no conoce.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [style]
+              properties:
+                style: {type: [object, "null"], additionalProperties: true}
+      responses:
+        "200":
+          description: Lo que quedó.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  style: {type: [object, "null"], additionalProperties: true}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
   /api/v1/beat:
     get:
       tags: [io]

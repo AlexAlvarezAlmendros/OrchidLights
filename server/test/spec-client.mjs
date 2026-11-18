@@ -78,6 +78,14 @@ const sourcePilot = await pilotOf(source)
    pierde una celda, una mezcla o una propiedad, se nota. */
 await applySpec(source, {
   orchidlights: 1,
+  // Y una guía de estilo, con cambios sobre la suya: tiene que dar la vuelta
+  // tal cual, y deshacerse con el documento (F13).
+  style: {
+    style: 1,
+    extends: 'dj-fiesta',
+    color: { bank: 'vivid', banned: ['magenta'] },
+    effects: { maxSize: { high: 60 } },
+  },
   fixtureGroups: [
     {
       name: 'Cuadro de PAR',
@@ -300,6 +308,13 @@ check(
     : `distintas: ${brokenMatrices.slice(0, 3).map((fn) => fn.name).join(', ')}`,
 )
 
+const targetStyle = (await target.get('/style')).style
+check(
+  'la guía de estilo da la vuelta tal cual, con lo que cambia sobre la suya',
+  spec.style !== undefined && JSON.stringify(targetStyle) === JSON.stringify(spec.style),
+  JSON.stringify(targetStyle),
+)
+
 /* El piloto, con las mismas reglas en las mismas funciones. Por nombre: los
    ids de un lado y del otro no tienen por qué coincidir, y aquí no coinciden. */
 const targetPilot = await pilotOf(target)
@@ -342,6 +357,11 @@ check(
 )
 const emptied = await target.auto()
 check(
+  'guía incluida: el proyecto se queda sin ella',
+  (await target.get('/style')).style === null && undone.style === undefined,
+  JSON.stringify((await target.get('/style')).style),
+)
+check(
   'piloto incluido: ni una regla, y los ajustes de fábrica',
   emptied.rules.length === 0 && emptied.settings.barsPerPhrase === 8 && undone.autopilot === undefined,
   `${emptied.rules.length} reglas, frase de ${emptied.settings.barsPerPhrase}`,
@@ -356,6 +376,11 @@ check(
     && redone.functions.length === spec.functions.length
     && scenes.every((fn) => shape(fn) === shape(redoneScenes.get(fn.name))),
   `${redone.fixtures.length} fixtures, ${redone.functions.length} funciones`,
+)
+check(
+  'y la guía vuelve con él',
+  JSON.stringify(redone.style) === JSON.stringify(spec.style),
+  JSON.stringify(redone.style),
 )
 const restored = await pilotOf(target)
 check(

@@ -1032,8 +1032,13 @@ revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
   - [x] **Los sliders de ajuste, el pulso y el modo relativo del EFX**
     (2026-11-18), y la acción de un botón y el modo de un slider comparados
     sin mirar mayúsculas.
-- [ ] G2 la guía como dato · G3 generadores · G4 revisor · G5 el asistente con
-  criterio · G6 el piloto con guía · G7 medir.
+- [x] **G2 — La guía como dato** (2026-11-18). 48 mandos, cada uno con su
+  rango y las reglas de las que sale; doce estilos de serie, de `base` a
+  `boda`; herencia y validación en `mcp/src/styles/`; guardada en el `.qxw`
+  sin que el daemon la interprete, con undo; `style:` en el documento,
+  `/api/v1/style` y `orchidctl style`. Aplazada la librería de guías propias.
+- [ ] G3 generadores · G4 revisor · G5 el asistente con criterio · G6 el piloto
+  con guía · G7 medir.
 
 ## 5. Riesgos
 

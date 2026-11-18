@@ -64,7 +64,7 @@ con el `.deb`.
 > Ubuntu 24.04.
 
 Trae tres recursos que conviene leer antes de construir nada: `orchid://guide`
-(esto mismo, que viaja dentro del paquete), `orchid://routes` (las 158
+(esto mismo, que viaja dentro del paquete), `orchid://routes` (las 160
 operaciones en una línea cada una) y `orchid://project` (el proyecto cargado,
 como documento).
 
@@ -235,7 +235,7 @@ está el contrato completo. **Contesta sin token a propósito**: un cliente que
 tiene que autenticarse para enterarse de que tiene que autenticarse es un
 cliente que adivina.
 
-El contrato entero —158 operaciones, con la forma de cada petición y cada
+El contrato entero —160 operaciones, con la forma de cada petición y cada
 respuesta— está en `GET /api/v1/openapi.json`, servido por el propio daemon, y
 en `docs/api/openapi.yaml` en el repositorio. **Léelo antes de inventarte una
 ruta.** `server/test/openapi-smoke.sh` lo compara con la tabla de rutas real en
@@ -461,6 +461,47 @@ ellas y no matan el look.
 ```bash
 curl -s -X POST "$BASE/project/save"
 ```
+
+---
+
+## La guía de estilo
+
+Una guía de estilo dice con qué gusto se monta y se diseña un proyecto: qué
+posiciones y grupos preparar, de qué familia salen los colores, cómo se
+reparte un efecto entre focos, a qué tempo van los chasers, cuánto estrobo, qué
+consola. Cada proyecto sigue una (`extends`) y le cambia lo que quiera. Vienen
+doce: `base`, `rock`, `metal-teatral`, `country`, `pop`, `urbano`,
+`electronica-club`, `dj-fiesta`, `boda`, `corporativo`, `acustico` y `teatro`.
+
+```yaml
+style:
+  style: 1
+  extends: dj-fiesta
+  color: {bank: vivid, banned: [magenta]}
+  effects: {maxSize: {high: 60}}     # por energía: solo cambia la alta
+```
+
+```bash
+orchidctl style list                # las de serie, con qué piden
+orchidctl style use boda            # heredar de otra, sin perder los cambios
+orchidctl style                     # la guía resuelta, y de dónde sale cada valor
+orchidctl style explain strobe.maxFlashesPerSecond
+```
+
+Tres cosas que conviene saber:
+
+- **Cada mando sale de una regla.** Los mandos, lo que admiten, su valor de
+  partida y las reglas de `docs/planning/F13-reglas/` de las que salen están en
+  `mcp/src/styles/knobs.ts`. Un mando mal escrito no pasa callado: la guía se
+  rechaza entera con el documento, con una pista.
+- **El daemon la guarda y no la entiende.** `GET` y `PUT /api/v1/style` la
+  llevan tal cual, en una sección propia del `.qxw`, `<OrchidLightsStyle>`, y
+  entra en el undo. Quien la entiende es `mcp/src/styles/`, que corre igual en
+  la web y en la shell. Como `<OrchidLightsAuto>`, QLC+ abre el show pero no la
+  conserva si guarda.
+- **La sección `style` del documento sustituye entera la guía del
+  proyecto.** Es parcial respecto a la guía de la que hereda, no respecto a la
+  del proyecto. `style: null` la quita.
 
 ---
 

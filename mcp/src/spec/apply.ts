@@ -27,6 +27,7 @@ import type {
   OrchidClient,
   Universe,
 } from '../client.js'
+import { type StyleDoc, resolveStyle } from '../styles/resolve.js'
 import { checkAuto, planAuto } from './auto.js'
 import { ChannelNames } from './channels.js'
 import { Resolver } from './resolver.js'
@@ -280,6 +281,10 @@ export async function planApply(
     problems.push(`beat: el BPM es un entero de 1 a 500, no ${spec.beat.bpm}`)
   }
 
+  // La guía, entera y con su herencia, como el resto del documento: un mando
+  // mal escrito que pasara callado sería un gusto que se cree aplicado.
+  if (spec.style) problems.push(...resolveStyle(spec.style).problems)
+
   if (problems.length > 0) return { actions: [], problems }
 
   planUniverses(client, spec, current, actions)
@@ -292,6 +297,7 @@ export async function planApply(
   planAuto(client, spec, current.auto, current.functions, actions, options.prune === true)
   planStartup(client, spec, current, actions)
   if (spec.beat) actions.push(...(await planBeat(client, spec.beat)))
+  if (spec.style !== undefined) actions.push(...(await planStyle(client, spec.style)))
 
   if (spec.console) actions.push(...(await planConsole(client, spec.console.widgets ?? [])))
 
@@ -1079,6 +1085,29 @@ async function planBeat(client: OrchidClient, wanted: NonNullable<ShowSpec['beat
         .join(', '),
       run: async () => {
         await client.put('/beat', body)
+      },
+    },
+  ]
+}
+
+/**
+ * La guía de estilo del proyecto. El daemon la guarda tal cual y la entiende
+ * `mcp/src/styles/`, así que se compara entera: si dice otra cosa, se escribe.
+ */
+async function planStyle(client: OrchidClient, wanted: StyleDoc | null) {
+  const now = await client
+    .get<{ style: StyleDoc | null }>('/style')
+    .then((body) => body.style)
+    .catch(() => null)
+  if (same(now ?? null, wanted ?? null)) return []
+  return [
+    {
+      section: 'style',
+      kind: (wanted === null ? 'delete' : now === null ? 'create' : 'update') as ActionKind,
+      name: wanted?.extends ? `guía (sobre ${wanted.extends})` : 'guía',
+      detail: wanted === null ? 'quitar la guía' : (wanted.name ?? wanted.extends ?? 'base'),
+      run: async () => {
+        await client.put('/style', { style: wanted })
       },
     },
   ]

@@ -12,6 +12,8 @@
  * documento con dos escenas «Azul» no dice a cuál se refiere el chaser.
  */
 
+import type { StyleDoc } from '../styles/resolve.js'
+
 export const SPEC_VERSION = 1
 
 /** Un canal, dicho como lo diría una persona o como lo cuenta la máquina. */
@@ -286,5 +288,12 @@ export interface ShowSpec {
    * sin entrada) y `none`, ninguno. Se guarda con el proyecto.
    */
   beat?: { source?: 'internal' | 'audio' | 'none'; bpm?: number }
+  /**
+   * La guía de estilo del proyecto (F13): de qué guía hereda (`extends`) y lo
+   * que le cambia. Es parcial respecto a su guía, pero la sección sustituye
+   * entera la guía del proyecto; `null` la quita. Los mandos y lo que admiten
+   * están en `mcp/src/styles/knobs.ts`.
+   */
+  style?: StyleDoc | null
   console?: ConsoleSpec
 }

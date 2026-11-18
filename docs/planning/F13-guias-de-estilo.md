@@ -568,14 +568,35 @@ más que no daban error, descritos en cada punto de §6.
 
 ### G2 — La guía como dato
 
-- [ ] El esquema de §4 y su validación, con la herencia base → estilo →
+- [x] **El catálogo de mandos** (2026-11-18), `mcp/src/styles/knobs.ts`: 48
+      mandos en 12 secciones, cada uno con su tipo, su rango, su valor de
+      partida y las reglas de las que sale. Un test comprueba que todas esas
+      reglas existen en `F13-reglas/`. La validación (todo de golpe, con pista
+      para un mando mal escrito) y la herencia base → estilo → proyecto están
+      en `resolve.ts`, que también dice de dónde sale cada valor.
+- [x] **Doce estilos de serie**: los once de §4 más `country`, que las giras
+      traían como preset propio (R-GIRA-46). Van en `builtin.ts` y no en YAML:
+      la web los importa en el navegador igual que la shell, y un cargador de
+      YAML no viaja a los dos sitios. Tienen la misma forma que la guía de un
       proyecto.
-- [ ] Los once estilos de serie, cada mando con la regla de la que sale.
-- [ ] `<OrchidLightsStyle>` en el `.qxw`, `style:` en el documento,
-      `GET`/`PUT /api/v1/styles` y la spec OpenAPI.
+- [x] **Dónde se guarda**: `<OrchidLightsStyle>` en el `.qxw` (el daemon la
+      guarda sin entenderla y la deshace en su propio ámbito de undo);
+      `GET`/`PUT /api/v1/style`, en la spec; `style:` en el documento; y
+      `orchidctl style` para verla resuelta, elegirla y explicar un mando.
+- [ ] **Aplazado: la librería de guías propias** (`~/.orchidlights/styles/`).
+      Escribir en el disco del usuario pide la llave maestra, como `/devices`,
+      y no hace falta para lo que sigue: una guía propia cabe entera en la
+      sección `style` del proyecto. Se hace cuando el editor de G5 la pida.
 
 **Hecho cuando:** un proyecto guarda su guía con cambios, se exporta, se borra,
 se aplica de nuevo y vuelve igual; y QLC+ lo abre sin perder nada suyo.
+
+**Hecho (2026-11-18).** `roundtrip-smoke.sh` pone una guía, la deshace y la
+rehace, guarda, comprueba que la sección está en el fichero y que vuelve al
+abrirlo, y que el resto del fichero sigue byte a byte. `spec-smoke.sh` la
+exporta, la aplica sobre una mesa vacía, la deshace con el documento entero y
+la rehace. QLC+ la abre como abre `<OrchidLightsAuto>`: no se ha probado con
+QLC+ 5.2.1 en esta máquina.
 
 ### G3 — Los generadores
 

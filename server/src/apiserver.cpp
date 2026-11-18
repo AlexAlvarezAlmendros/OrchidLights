@@ -342,9 +342,11 @@ void ApiServer::registerRoutes()
                already built, like pressing its buttons. */
             area = EngineHost::AccessVcControl;
         }
-        else if (path.startsWith(QStringLiteral("/api/v1/auto")))
+        else if (path.startsWith(QStringLiteral("/api/v1/auto"))
+                 || path == QStringLiteral("/api/v1/style"))
         {
-            /* Its rules and settings are building. */
+            /* Its rules and settings are building, and so is the style guide
+               the show is built to. */
             area = EngineHost::AccessFunctions;
         }
         else if (path.startsWith(QStringLiteral("/api/v1/functions")))
@@ -4462,6 +4464,47 @@ void ApiServer::registerRoutes()
 
         QJsonObject body;
         body["suggestions"] = m_engine->autoRules()->suggestions();
+        return QHttpServerResponse(body);
+    });
+
+    /* ---- The style guide (F13) --------------------------------------------
+     *
+     * Kept, saved and undone here; understood in mcp/src/styles/, which
+     * resolves the inheritance and knows what every knob may be. The same
+     * shape both ways: {"style": {...}} or {"style": null}. */
+    m_server->route("/api/v1/style", QHttpServerRequest::Method::Get,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        const QJsonObject style = m_engine->projectStyle().style();
+        QJsonObject body;
+        body["style"] = style.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(style);
+        return QHttpServerResponse(body);
+    });
+
+    m_server->route("/api/v1/style", QHttpServerRequest::Method::Put,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(request.body(), &parseError);
+        const QJsonValue style = document.object().value("style");
+        if (parseError.error != QJsonParseError::NoError || document.isObject() == false
+            || (style.isObject() == false && style.isNull() == false))
+        {
+            return jsonError(StatusCode::BadRequest,
+                             QStringLiteral("Expected {\"style\": {...}} or {\"style\": null}"));
+        }
+
+        QString error;
+        if (m_engine->setProjectStyle(style.toObject(), error) == false)
+            return jsonError(StatusCode::BadRequest, error);
+
+        const QJsonObject stored = m_engine->projectStyle().style();
+        QJsonObject body;
+        body["style"] = stored.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(stored);
         return QHttpServerResponse(body);
     });
 

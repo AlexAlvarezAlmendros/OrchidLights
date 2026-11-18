@@ -233,7 +233,7 @@ orchidlightsd --check tonight.qxw          # carga, informa y sale
 orchidlightsd --no-output tonight.qxw      # motor en marcha, nada sale a la red
 ```
 
-**El contrato completo está escrito**: 158 operaciones en OpenAPI 3.1, en
+**El contrato completo está escrito**: 160 operaciones en OpenAPI 3.1, en
 [`docs/api/openapi.yaml`](docs/api/openapi.yaml) y servidas por el propio daemon
 en `GET /api/v1/openapi.json`, para que un cliente lo lea de la mesa que tiene
 delante y no de un repositorio que puede ir por otra versión.

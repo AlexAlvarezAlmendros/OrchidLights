@@ -14,6 +14,7 @@
  */
 
 import type { FunctionSummary, OrchidClient } from '../client.js'
+import type { StyleDoc } from '../styles/resolve.js'
 import { exportAutopilot, exportRule } from './auto.js'
 import { ChannelNames } from './channels.js'
 import {
@@ -240,6 +241,14 @@ export async function exportSpec(
     .get<{ source: 'internal' | 'audio' | 'none'; bpm: number }>('/beat')
     .catch(() => undefined)
   if (beat && beat.source !== 'none') spec.beat = { source: beat.source, bpm: beat.bpm }
+
+  // La guía de estilo, tal y como se escribió: lo que el proyecto hereda se
+  // queda en su guía y no se copia aquí.
+  const style = await client
+    .get<{ style: StyleDoc | null }>('/style')
+    .then((body) => body.style)
+    .catch(() => null)
+  if (style) spec.style = style
 
   /* ---- consola -------------------------------------------------------- */
 
