@@ -87,6 +87,18 @@ const EN: Record<string, string> = {
   Recientes: 'Recent',
   Abrir: 'Open',
   'Salir del kiosko': 'Leave kiosk',
+  // The kiosk, closed from operator mode
+  Kiosko: 'Kiosk',
+  'Modo kiosko': 'Kiosk mode',
+  'Pantalla completa, solo la consola y un PIN para salir':
+    'Fullscreen, the console alone, and a PIN to leave',
+  'Pantalla completa y solo la consola. Para salir hará falta este PIN; vacío, sale cualquiera.':
+    'Fullscreen and the console alone. Leaving will take this PIN; left empty, anybody can leave.',
+  'PIN para salir': 'PIN to leave',
+  Entrar: 'Enter',
+  Salir: 'Leave',
+  'No se pudo entrar en el kiosko': 'Could not enter the kiosk',
+  'Ese PIN no abre este kiosko': 'That PIN does not open this kiosk',
   // Paired devices (remote screen)
   Dispositivos: 'Devices',
   'Los dispositivos se emparejan desde el equipo de la mesa, con su llave maestra.':

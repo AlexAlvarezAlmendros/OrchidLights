@@ -472,6 +472,29 @@ resumen en el README:
     lo dice, porque una mesa que no abre su consola por un problema de llaves
     es peor que una jaula de interfaz. `kiosk-smoke.sh` lo comprueba desde
     fuera: la conexión de la ventana es ese dispositivo y no construye nada.
+- [x] **El kiosko se cierra desde la barra** (2026-12-02). Solo se entraba
+      arrancando con `--kiosk`. Ahora el modo operador ofrece **Kiosko**, que
+      pide el PIN de salida al entrar: quien cierra la puerta es quien debe
+      poder abrirla. Un paso más dentro cada vez —la mesa ofrece el modo
+      operador, el operador ofrece el kiosko, el kiosko solo su salida— y al
+      salir se vuelve al modo operador.
+  - En la carcasa, `enter_kiosk` hace lo mismo que `--kiosk` al arrancar:
+    pantalla completa, la ventana con la llave de operador y la máscara del
+    daemon en *kiosk*. La puerta deja de ser la del arranque y pasa a ser un
+    estado que se abre y se cierra; al salir, la máscara vuelve a lo que se
+    arrancó (*operate* con `--operate`, abierta si no).
+  - En un navegador la guarda la propia página: la marca en la dirección,
+    para que una tableta que se reinicia vuelva como kiosko; el PIN en el
+    dispositivo; y la pantalla completa donde la hay. Es una barrera contra
+    una mano curiosa, no un cerrojo, y el manual lo dice. Un kiosko que llegó
+    solo por la dirección no tiene PIN en ese dispositivo y no se abre desde
+    la página.
+  - **Y un fallo que venía de #60**: la carcasa solo daba permiso a la página
+    para cuatro de sus comandos, y Tauri rechaza sin decir nada los demás. En
+    la aplicación de escritorio **Salir del kiosko** no salía nunca —contestaba
+    que el PIN no abría— y Ctrl+F11 no hacía nada. Los tres que llama la
+    página tienen ahora su permiso, y `build.rs` dice que todo comando nuevo
+    de la página lo necesita.
 
 ---
 

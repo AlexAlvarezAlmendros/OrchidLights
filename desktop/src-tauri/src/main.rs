@@ -162,6 +162,64 @@ fn open_surface_window(app: tauri::AppHandle, screen: usize) -> Result<(), Strin
     Ok(())
 }
 
+/// The kiosk's door as it stands now.
+///
+/// It starts where the command line left it (`--kiosk`, `--kiosk-pin`), and
+/// it moves at run time: operator mode closes it from the page, the PIN opens
+/// it. Kept apart from `BootMode`, which only says how the desk was started.
+struct KioskDoor(std::sync::Mutex<Door>);
+
+struct Door {
+    shut: bool,
+    /// None: anybody may leave.
+    pin: Option<String>,
+}
+
+/// Close the kiosk's door from the page, where operator mode offers it.
+///
+/// The same cage `--kiosk` builds at boot -- fullscreen, the window on an
+/// operator's key, the daemon's mask on the kiosk preset -- with the PIN the
+/// person closing it chose on the way in. An empty PIN is a door anybody may
+/// open. True when the door closed; the window then reloads as the kiosk.
+///
+/// Async so the pairing round trips run off the main thread: the window keeps
+/// painting while the daemon answers.
+#[tauri::command]
+async fn enter_kiosk(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    pin: Option<String>,
+) -> Result<bool, String> {
+    let (Some(door), Some(state)) = (app.try_state::<KioskDoor>(), app.try_state::<ShellState>())
+    else {
+        return Ok(false);
+    };
+    if door.0.lock().expect("kiosk lock").shut {
+        return Ok(false);
+    }
+
+    let base = state.sidecar.base_url().to_string();
+    let window_key = state
+        .token
+        .as_deref()
+        .map(|master| kiosk_key(&base, master));
+    if let Some(master) = &state.token {
+        set_access_preset(&base, master, "kiosk");
+    }
+
+    {
+        let mut door = door.0.lock().expect("kiosk lock");
+        door.shut = true;
+        door.pin = pin.filter(|pin| !pin.is_empty());
+    }
+
+    let _ = window.set_fullscreen(true);
+    let url = window_url(&base, KIOSK_VIEW, window_key.as_deref());
+    let parsed = url.parse().map_err(|e| format!("URL inválida: {e}"))?;
+    window.navigate(parsed).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
 /// The kiosk's door: with a PIN configured, only the PIN opens it.
 #[tauri::command]
 fn leave_kiosk(
@@ -169,36 +227,76 @@ fn leave_kiosk(
     window: tauri::WebviewWindow,
     pin: Option<String>,
 ) -> Result<bool, String> {
-    let Some(mode) = app.try_state::<BootMode>() else {
+    let Some(door) = app.try_state::<KioskDoor>() else {
         return Ok(false);
     };
-    if !mode.kiosk {
-        return Ok(false);
-    }
-    if let Some(expected) = &mode.kiosk_pin {
-        if pin.as_deref() != Some(expected.as_str()) {
+    {
+        let mut door = door.0.lock().expect("kiosk lock");
+        if !door.shut {
             return Ok(false);
         }
+        if let Some(expected) = &door.pin {
+            if pin.as_deref() != Some(expected.as_str()) {
+                return Ok(false);
+            }
+        }
+        door.shut = false;
+        door.pin = None;
     }
+
     let _ = window.set_fullscreen(false);
     // Back to the whole desk: same origin, no kiosk flag.
     if let Some(state) = app.try_state::<ShellState>() {
-        let url = match &state.token {
-            Some(token) => format!("{}/#token={token}", state.sidecar.base_url()),
-            None => state.sidecar.base_url().to_string(),
-        };
-        if let Ok(parsed) = url.parse() {
+        let base = state.sidecar.base_url();
+        if let Ok(parsed) = window_url(base, "", state.token.as_deref()).parse() {
             let _ = window.navigate(parsed);
         }
-        // The daemon's cage opens with it, or the phones stay locked out.
+        // The daemon's cage opens with it, or the phones stay locked out --
+        // back to what the desk was started with, which for `--operate` is
+        // still a closed mask.
         if let Some(token) = &state.token {
-            let _ = ureq::put(&format!("{}/api/v1/access", state.sidecar.base_url()))
-                .set("Authorization", &format!("Bearer {token}"))
-                .set("Content-Type", "application/json")
-                .send_string("{\"preset\":\"all\"}");
+            let operate = app.try_state::<BootMode>().is_some_and(|mode| mode.operate);
+            set_access_preset(base, token, if operate { "operate" } else { "all" });
         }
     }
     Ok(true)
+}
+
+/// The view a kiosk window shows. It rides in the URL so a reload keeps the
+/// cage on.
+const KIOSK_VIEW: &str = "#/vc?kiosk=1";
+
+/// The address the main window loads: a view of the daemon's page, with the
+/// key it enters with.
+fn window_url(base: &str, view: &str, key: Option<&str>) -> String {
+    match key {
+        Some(key) => format!("{base}/{view}#token={key}"),
+        None => format!("{base}/{view}"),
+    }
+}
+
+/// The kiosk window's key: an operator's, or the master when none could be
+/// had -- said out loud, because then only the interface keeps the cage.
+fn kiosk_key(base: &str, master: &str) -> String {
+    layout::user_dir()
+        .ok()
+        .and_then(|user_dir| kiosk::operator_key(base, master, &user_dir))
+        .unwrap_or_else(|| {
+            eprintln!(
+                "orchidlights-desktop: sin llave de operador, el kiosko \
+                 entra con la maestra y la jaula la guarda solo la interfaz"
+            );
+            master.to_string()
+        })
+}
+
+/// Close or open the daemon's own doors: the phones on the same desk obey the
+/// same mask as this window.
+fn set_access_preset(base: &str, master: &str, preset: &str) {
+    let _ = ureq::put(&format!("{base}/api/v1/access"))
+        .set("Authorization", &format!("Bearer {master}"))
+        .set("Content-Type", "application/json")
+        .send_string(&format!("{{\"preset\":\"{preset}\"}}"));
 }
 
 fn main() {
@@ -258,6 +356,7 @@ fn main() {
             toggle_fullscreen,
             open_view_window,
             open_surface_window,
+            enter_kiosk,
             leave_kiosk
         ])
         .manage(PendingOpen::default())
@@ -413,30 +512,16 @@ fn boot(
                 // every start. Read after readiness, never before.
                 let token = layout::read_token(&user_dir);
 
-                // Kiosk rides in the URL so a reload keeps the cage on.
-                let view = if mode.kiosk { "#/vc?kiosk=1" } else { "" };
+                let view = if mode.kiosk { KIOSK_VIEW } else { "" };
 
                 // The kiosk window enters with an operator's key, so the
                 // daemon keeps its cage and not only the interface. The shell
                 // itself -- tray, panic, leaving the kiosk -- keeps the master.
                 let window_key = match (&token, mode.kiosk) {
-                    (Some(master), true) => Some(
-                        kiosk::operator_key(sidecar.base_url(), master, &user_dir).unwrap_or_else(
-                            || {
-                                eprintln!(
-                                    "orchidlights-desktop: sin llave de operador, el kiosko \
-                                     entra con la maestra y la jaula la guarda solo la interfaz"
-                                );
-                                master.clone()
-                            },
-                        ),
-                    ),
+                    (Some(master), true) => Some(kiosk_key(sidecar.base_url(), master)),
                     _ => token.clone(),
                 };
-                let url = match &window_key {
-                    Some(key) => format!("{}/{view}#token={key}", sidecar.base_url()),
-                    None => format!("{}/{view}", sidecar.base_url()),
-                };
+                let url = window_url(sidecar.base_url(), view, window_key.as_deref());
 
                 // Operate and kiosk close the daemon's own doors, not just
                 // this window's: the phones on the same desk obey the same
@@ -445,12 +530,7 @@ fn boot(
                 if mode.operate || mode.kiosk {
                     let preset = if mode.kiosk { "kiosk" } else { "operate" };
                     match &token {
-                        Some(token) => {
-                            let _ = ureq::put(&format!("{}/api/v1/access", sidecar.base_url()))
-                                .set("Authorization", &format!("Bearer {token}"))
-                                .set("Content-Type", "application/json")
-                                .send_string(&format!("{{\"preset\":\"{preset}\"}}"));
-                        }
+                        Some(token) => set_access_preset(sidecar.base_url(), token, preset),
                         None => eprintln!(
                             "orchidlights-desktop: sin token no se puede fijar la máscara {preset}"
                         ),
@@ -466,6 +546,10 @@ fn boot(
                 arm_signals(sidecar.clone(), token.clone());
                 arm_panic_shortcut(handle, sidecar.base_url().to_string(), token.clone());
                 arm_tray(handle, sidecar.base_url().to_string(), token.clone());
+                handle.manage(KioskDoor(std::sync::Mutex::new(Door {
+                    shut: mode.kiosk,
+                    pin: mode.kiosk_pin.clone(),
+                })));
                 handle.manage(ShellState { sidecar, token });
                 handle.manage(mode.clone());
 

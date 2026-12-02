@@ -105,14 +105,23 @@ ajustes.
 
 ## Modo kiosko
 
-El modo kiosko es una versión más estricta del modo operador, disponible en la
-aplicación de escritorio. Sirve para un equipo que va a estar a la vista del
-público o en manos de otras personas.
+El modo kiosko es una versión más estricta del modo operador: pantalla
+completa, solo la consola y un PIN para salir. Sirve para un equipo que va a
+estar a la vista del público o en manos de otras personas.
 
-Se activa arrancando la aplicación con la opción `--kiosk`. Se diferencia del
-modo operador en dos cosas:
+- **Para activarlo**, entra primero en el modo operador y pulsa **Kiosko** en
+  la barra superior. Te pide el PIN que hará falta para salir; si lo dejas
+  vacío, puede salir cualquiera.
+- **Para salir**, pulsa **Salir del kiosko** y escribe ese PIN. Vuelves al
+  modo operador.
+- **Para que el equipo arranque ya en kiosko**, abre la aplicación de
+  escritorio con la opción `--kiosk`, y con `--kiosk-pin 1234` para fijar el
+  PIN. En una tableta con el navegador, guarda como marcador la dirección con
+  `?kiosk=1`: al reiniciar vuelve a abrirse como kiosko.
 
-- Para salir hay que escribir un PIN.
-- La limitación afecta también a los móviles conectados al mismo programa.
+En la aplicación de escritorio, el kiosko limita también a los móviles
+conectados al mismo programa, no solo a esta pantalla. En un navegador solo
+protege esa pantalla: quien pueda editar la dirección o borrar los datos del
+sitio puede salir.
 
 [← Asistente](09-asistente.md) · [Índice](README.md) · [Ajustes y atajos →](11-ajustes-y-atajos.md)

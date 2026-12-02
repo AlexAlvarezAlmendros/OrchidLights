@@ -375,3 +375,39 @@ describe('the live feed on screen', () => {
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeInTheDocument()
   })
 })
+
+describe('the kiosk, closed from operator mode', () => {
+  it('is not offered outside operator mode', async () => {
+    await mountApp()
+    expect(screen.queryByRole('button', { name: 'Modo kiosko' })).not.toBeInTheDocument()
+  })
+
+  it('in a browser, the page closes the door with the PIN chosen on the way in', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('orchid.operator', 'yes')
+    await mountApp()
+
+    await user.click(screen.getByRole('button', { name: 'Modo kiosko' }))
+    await user.type(screen.getByLabelText('PIN para salir'), '2468')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    // A kiosk now, in the address too: a reload keeps it.
+    expect(await screen.findByRole('button', { name: 'Salir del kiosko' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Modo kiosko' })).not.toBeInTheDocument()
+    expect(window.location.search).toContain('kiosk=1')
+
+    // The wrong PIN says so and keeps the door shut.
+    await user.click(screen.getByRole('button', { name: 'Salir del kiosko' }))
+    await user.type(screen.getByLabelText('PIN'), '1357')
+    await user.click(screen.getByRole('button', { name: 'Salir' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ese PIN no abre este kiosko')
+    expect(window.location.search).toContain('kiosk=1')
+
+    // The right one opens it, back to operator mode: one door at a time.
+    await user.click(screen.getByRole('button', { name: 'Salir del kiosko' }))
+    await user.type(screen.getByLabelText('PIN'), '2468')
+    await user.click(screen.getByRole('button', { name: 'Salir' }))
+    expect(await screen.findByRole('button', { name: 'Modo kiosko' })).toBeInTheDocument()
+    expect(window.location.search).not.toContain('kiosk=1')
+  })
+})
