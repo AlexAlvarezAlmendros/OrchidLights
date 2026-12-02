@@ -14,6 +14,7 @@
  */
 
 import type { FunctionSummary, OrchidClient } from '../client.js'
+import type { StyleDoc } from '../styles/resolve.js'
 import { exportAutopilot, exportRule } from './auto.js'
 import { ChannelNames } from './channels.js'
 import {
@@ -234,6 +235,21 @@ export async function exportSpec(
   const autopilot = exportAutopilot(auto, functionName)
   if (autopilot) spec.autopilot = autopilot
 
+  // El pulso, cuando lo hay: sin fuente el BPM no hace avanzar nada, y un
+  // documento que no lo menciona no lo toca.
+  const beat = await client
+    .get<{ source: 'internal' | 'audio' | 'none'; bpm: number }>('/beat')
+    .catch(() => undefined)
+  if (beat && beat.source !== 'none') spec.beat = { source: beat.source, bpm: beat.bpm }
+
+  // La guía de estilo, tal y como se escribió: lo que el proyecto hereda se
+  // queda en su guía y no se copia aquí.
+  const style = await client
+    .get<{ style: StyleDoc | null }>('/style')
+    .then((body) => body.style)
+    .catch(() => null)
+  if (style) spec.style = style
+
   /* ---- consola -------------------------------------------------------- */
 
   if (options.console) {
@@ -333,6 +349,10 @@ function exportFunction(
       set(spec, 'algorithm', body.algorithm as string | undefined)
       set(spec, 'geometry', body.geometry as Record<string, number> | undefined)
       set(spec, 'propagation', body.propagation as string | undefined)
+      // Solo cuando están puestos: un EFX absoluto y sin control de dimmer es
+      // lo de siempre, y escribirlo en cada uno solo añade ruido.
+      if (body.relative === true) spec.relative = true
+      if (body.dimmerControl === true) spec.dimmerControl = true
       const heads =
         (body.heads as
           | { fixture: number; head: number; offset: number; reverse: boolean; mode: string }[]
@@ -434,6 +454,35 @@ function exportWidget(
     geometry: widget.geometry as WidgetSpec['geometry'],
     input: widget.input as WidgetSpec['input'],
   })
+
+  // El speed dial: qué mueve, dónde está y con qué se toca. Sin las funciones,
+  // un dial vuelto a aplicar no movería nada.
+  const targets = widget.speedTargets as
+    | { functionId: number; fadeIn: number; fadeOut: number; duration: number }[]
+    | undefined
+  if (targets?.length) {
+    spec.speedTargets = targets
+      .filter((target) => functionName.has(target.functionId))
+      .map((target) => ({
+        function: functionName.get(target.functionId) as string,
+        fadeIn: target.fadeIn,
+        fadeOut: target.fadeOut,
+        duration: target.duration,
+      }))
+    set(spec, 'speedMs', widget.speedMs as number | undefined)
+    set(spec, 'speedMin', widget.speedMin as number | undefined)
+    set(spec, 'speedMax', widget.speedMax as number | undefined)
+  }
+  const inputs = widget.speedInputs as WidgetSpec['speedInputs']
+  if (inputs?.length) spec.speedInputs = inputs
+
+  const adjust = widget.adjust as { function: number; attribute: number } | undefined
+  if (adjust && functionName.has(adjust.function)) {
+    spec.adjust = {
+      function: functionName.get(adjust.function) as string,
+      attribute: adjust.attribute,
+    }
+  }
 
   const level = widget.levelChannels as { fixture: number; channel: number }[] | undefined
   if (level?.length) {

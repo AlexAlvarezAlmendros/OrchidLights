@@ -668,6 +668,190 @@ namespace
         return Result::success();
     }
 
+    /** A speed dial's external controls, numbered as QLC+ 5 numbers them
+     *  (qmlui/virtualconsole/vcspeeddial.cpp:35-40) and as
+     *  server/src/virtualconsole.cpp reads them back. */
+    int speedControlId(const QString &control)
+    {
+        static const QStringList controls = {QStringLiteral("tap"), QStringLiteral("multiply"),
+                                             QStringLiteral("divide"), QStringLiteral("reset")};
+        const int index = controls.indexOf(control.toLower());
+        return index < 0 ? -1 : index + 1;
+    }
+
+    /**
+     * What a speed dial moves and how: the functions with their multipliers,
+     * the time it stands at, its limits, and its four external controls.
+     *
+     * Until this existed none of it could be written, and a dial created
+     * through the API moved nothing (EngineHost::setSpeedDial gives up on a
+     * dial without targets). A busking console built by the assistant had no
+     * tap tempo, and the autopilot's tempo layer had nothing to turn.
+     *
+     * The keys and their shapes are the ones GET /vc answers with. The
+     * multipliers are QLC+'s indexes: 0 leaves that speed alone, 1 is zero,
+     * 2-5 are 1/16 to 1/2, 6 is 1x, 7-10 are 2x to 16x. Everything is checked
+     * before anything is written.
+     */
+    VcPatch::Result setSpeedDial(XmlNode &widget, const QJsonObject &patch)
+    {
+        using Result = VcPatch::Result;
+
+        static const QStringList keys = {QStringLiteral("speedTargets"), QStringLiteral("speedMs"),
+                                         QStringLiteral("speedMin"), QStringLiteral("speedMax"),
+                                         QStringLiteral("speedInputs")};
+        bool asked = false;
+        for (const QString &key : keys)
+            asked = asked || patch.contains(key);
+        if (asked == false)
+            return Result::success();
+
+        if (widget.name != QStringLiteral("SpeedDial"))
+        {
+            return Result::failure(QStringLiteral(
+                "Only a speed dial has speedTargets, speedMs, speedMin, speedMax or speedInputs"));
+        }
+
+        const auto multiplier = [](const QJsonObject &target, const QString &key, int fallback,
+                                   int &out) -> bool {
+            if (target.contains(key) == false)
+            {
+                out = fallback;
+                return true;
+            }
+            out = target.value(key).toInt(-1);
+            return target.value(key).isDouble() && out >= 0 && out <= 10;
+        };
+
+        struct Target { QString id; int fadeIn, fadeOut, duration; };
+        QList<Target> targets;
+        if (patch.contains(QStringLiteral("speedTargets")))
+        {
+            if (patch.value(QStringLiteral("speedTargets")).isArray() == false)
+                return Result::failure(QStringLiteral("speedTargets is a list"));
+            for (const QJsonValue &value : patch.value(QStringLiteral("speedTargets")).toArray())
+            {
+                const QJsonObject target = value.toObject();
+                const QJsonValue id = target.value(QStringLiteral("functionId"));
+                if (id.isDouble() == false || id.toInt(-1) < 0)
+                    return Result::failure(QStringLiteral("Each speed target needs a functionId"));
+
+                Target entry{QString::number(id.toInt()), 0, 0, 0};
+                /* Absent multipliers: the duration follows the dial at 1x and
+                   the fades are left alone -- what a dial is for, written by
+                   someone who only named the function. */
+                if (multiplier(target, QStringLiteral("fadeIn"), 0, entry.fadeIn) == false
+                    || multiplier(target, QStringLiteral("fadeOut"), 0, entry.fadeOut) == false
+                    || multiplier(target, QStringLiteral("duration"), 6, entry.duration) == false)
+                {
+                    return Result::failure(QStringLiteral(
+                        "A speed multiplier is 0 (leave it) to 10 (16x); 6 is 1x"));
+                }
+                targets.append(entry);
+            }
+        }
+
+        const auto milliseconds = [&patch](const QString &key, int &out) -> bool {
+            if (patch.contains(key) == false)
+                return true;
+            out = patch.value(key).toInt(-1);
+            return patch.value(key).isDouble() && out >= 0;
+        };
+        int speedMs = -1, speedMin = -1, speedMax = -1;
+        if (milliseconds(QStringLiteral("speedMs"), speedMs) == false
+            || milliseconds(QStringLiteral("speedMin"), speedMin) == false
+            || milliseconds(QStringLiteral("speedMax"), speedMax) == false)
+        {
+            return Result::failure(
+                QStringLiteral("speedMs, speedMin and speedMax are milliseconds, from 0"));
+        }
+        if (speedMin >= 0 && speedMax >= 0 && speedMin > speedMax)
+            return Result::failure(QStringLiteral("speedMin cannot be above speedMax"));
+
+        struct Control { int id; int universe; int channel; };
+        QList<Control> controls;
+        if (patch.contains(QStringLiteral("speedInputs")))
+        {
+            if (patch.value(QStringLiteral("speedInputs")).isArray() == false)
+                return Result::failure(QStringLiteral("speedInputs is a list"));
+            QSet<int> seen;
+            for (const QJsonValue &value : patch.value(QStringLiteral("speedInputs")).toArray())
+            {
+                const QJsonObject input = value.toObject();
+                const QString name = input.value(QStringLiteral("control")).toString();
+                const int id = speedControlId(name);
+                if (id < 0)
+                {
+                    return Result::failure(QStringLiteral(
+                        "A speed input's control is tap, multiply, divide or reset, not \"%1\"")
+                                               .arg(name));
+                }
+                if (seen.contains(id))
+                    return Result::failure(QStringLiteral("\"%1\" is bound twice").arg(name));
+                seen.insert(id);
+
+                const QJsonValue universe = input.value(QStringLiteral("universe"));
+                const QJsonValue channel = input.value(QStringLiteral("channel"));
+                if (universe.isDouble() == false || channel.isDouble() == false
+                    || universe.toInt(-1) < 0 || channel.toInt(-1) < 0)
+                {
+                    return Result::failure(QStringLiteral(
+                        "A speed input needs a non-negative \"universe\" and \"channel\""));
+                }
+                controls.append({id, universe.toInt(), channel.toInt()});
+            }
+        }
+
+        /* Checked: now written, in QLC+'s own spelling. */
+        if (patch.contains(QStringLiteral("speedTargets")))
+        {
+            removeChildren(widget, QStringLiteral("Function"));
+            for (const Target &target : targets)
+            {
+                XmlNode node;
+                node.name = QStringLiteral("Function");
+                node.setAttribute(QStringLiteral("FadeIn"), QString::number(target.fadeIn));
+                node.setAttribute(QStringLiteral("FadeOut"), QString::number(target.fadeOut));
+                node.setAttribute(QStringLiteral("Duration"), QString::number(target.duration));
+                node.text = target.id;
+                widget.children.append(node);
+            }
+        }
+        if (speedMs >= 0)
+            widget.childOrCreate(QStringLiteral("Time")).text = QString::number(speedMs);
+        if (speedMin >= 0 || speedMax >= 0)
+        {
+            XmlNode &limits = widget.childOrCreate(QStringLiteral("AbsoluteValue"));
+            if (speedMin >= 0)
+                limits.setAttribute(QStringLiteral("Minimum"), QString::number(speedMin));
+            if (speedMax >= 0)
+                limits.setAttribute(QStringLiteral("Maximum"), QString::number(speedMax));
+        }
+        if (patch.contains(QStringLiteral("speedInputs")))
+        {
+            /* Only the four controls are replaced; the dial's own input (ID 0,
+               the knob itself) is the "input" key's business. */
+            for (int i = widget.children.count() - 1; i >= 0; i--)
+            {
+                const XmlNode &child = widget.children.at(i);
+                const int id = child.attribute(QStringLiteral("ID"), QStringLiteral("-1")).toInt();
+                if (child.name == QStringLiteral("Input") && id >= 1 && id <= 4)
+                    widget.children.removeAt(i);
+            }
+            for (const Control &control : controls)
+            {
+                XmlNode node;
+                node.name = QStringLiteral("Input");
+                node.setAttribute(QStringLiteral("ID"), QString::number(control.id));
+                node.setAttribute(QStringLiteral("Universe"), QString::number(control.universe));
+                node.setAttribute(QStringLiteral("Channel"), QString::number(control.channel));
+                widget.children.append(node);
+            }
+        }
+
+        return Result::success();
+    }
+
     /**
      * Apply a patch to one widget.
      *
@@ -1189,6 +1373,12 @@ namespace
         {
             const Result result =
                 setClockTime(widget, patch.value(QStringLiteral("clockTime")));
+            if (result.ok == false)
+                return result;
+        }
+
+        {
+            const Result result = setSpeedDial(widget, patch);
             if (result.ok == false)
                 return result;
         }

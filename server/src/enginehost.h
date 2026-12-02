@@ -26,6 +26,7 @@
 
 #include "workspaceloader.h"
 #include "consolelayout.h"
+#include "projectstyle.h"
 #include "audiotriggers.h"
 #include "levelsource.h"
 #include "vcpatch.h"
@@ -335,6 +336,15 @@ public:
     bool removeAutoRule(quint32 functionId, QString &errorMessage);
     void setAutoSettings(const struct AutoSettings &settings);
 
+    /**
+     * The project's style guide (F13): kept, saved and undone here, read and
+     * understood in mcp/src/styles/. An empty object removes it.
+     */
+    const ProjectStyle &projectStyle() const { return m_style; }
+    bool setProjectStyle(const QJsonObject &style, QString &errorMessage);
+    /** For the undo ring: put back what a snapshot holds, without a new entry. */
+    void restoreProjectStyle(const QByteArray &snapshot) { m_style.restore(snapshot); }
+
     /** The external-input routing table, for whoever needs to ask it. */
     InputRouter *inputRouter() const { return m_router; }
 
@@ -553,6 +563,7 @@ private:
     AudioTriggers *m_triggers = nullptr;
     MusicClock *m_clock = nullptr;
     AutoRules *m_autoRules = nullptr;
+    ProjectStyle m_style;
     AutoPilot *m_pilot = nullptr;
     InputRouter *m_router = nullptr;
     ClockScheduler *m_scheduler = nullptr;

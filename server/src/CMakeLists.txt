@@ -8,6 +8,7 @@ add_executable(${module_name}
     audiotriggers.cpp audiotriggers.h
     autopilot.cpp autopilot.h
     autorules.cpp autorules.h
+    projectstyle.cpp projectstyle.h
     energymeter.cpp energymeter.h
     musicclock.cpp musicclock.h
     inputrouter.cpp inputrouter.h

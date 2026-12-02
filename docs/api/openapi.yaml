@@ -1511,6 +1511,27 @@ paths:
                     juego de fixtures contra el que una Scene resuelve sus
                     palettes."
                   items: {type: integer, minimum: 0}
+                heads:
+                  type: array
+                  description: |
+                    "EFX: la lista entera de cabezas, en orden, con el ajuste de
+                    cada una. Es la misma forma que devuelve el GET bajo el
+                    mismo nombre, así que se puede leer y volver a escribir tal
+                    cual (el `name` se ignora). El orden es el de la
+                    propagación. Sustituye a `fixtures`, que pone cada fixture
+                    con su cabeza 0 y sin ajustes: los dos a la vez se
+                    rechazan. Una cabeza repetida, una que la fixture no tiene
+                    o un modo que esa cabeza no puede hacer se rechazan antes
+                    de tocar nada."
+                  items:
+                    type: object
+                    required: [fixture]
+                    properties:
+                      fixture: {type: integer, minimum: 0}
+                      head: {type: integer, minimum: 0, default: 0, description: "La cabeza dentro de la fixture, desde 0."}
+                      offset: {type: integer, minimum: 0, maximum: 359, default: 0, description: "Desfase de esta cabeza en la figura, en grados."}
+                      reverse: {type: boolean, default: false, description: "Recorre la figura al revés que el EFX."}
+                      mode: {type: string, enum: [Position, Dimmer, RGB], description: "Qué mueve. Omitido, el primero que la cabeza pueda hacer."}
                 geometry:
                   type: object
                   description: |
@@ -1520,6 +1541,8 @@ paths:
                     también sueltos en el nivel de arriba."
                   additionalProperties: {type: integer}
                 propagation: {type: string, description: "EFX: en qué orden recorren las cabezas la figura."}
+                relative: {type: boolean, description: "EFX: la figura se suma a la posición que ponga otra función (una paleta de posición) en vez de dibujarse sola."}
+                dimmerControl: {type: boolean, description: "EFX en modo Position: el dimmer se abre al empezar el ciclo y se cierra a la mitad, cada cabeza con su desfase."}
                 algorithm: {type: string, description: "EFX o RGBMatrix."}
                 fixtureGroup: {type: integer, description: "RGBMatrix: el grupo sobre el que corre."}
                 colors: {type: array, description: "RGBMatrix: hasta cinco huecos de color.", items: {type: [string, "null"]}}
@@ -2130,11 +2153,23 @@ paths:
               type: object
               properties:
                 name: {type: string}
-                fixtures: {type: array, items: {type: integer}}
-                size: {type: object, properties: {width: {type: integer}, height: {type: integer}}}
+                fixtures:
+                  type: array
+                  items: {type: integer}
+                  description: |
+                    Los miembros. Los que se quedan conservan su celda; los
+                    nuevos van debajo de la rejilla, una celda por cabeza.
+                size:
+                  type: object
+                  properties: {width: {type: integer}, height: {type: integer}}
+                  description: |
+                    Con `cells`, el tamaño de esa rejilla. Sin `cells`, recoloca
+                    los miembros en una rejilla de este tamaño, una celda por
+                    cabeza en orden de lectura (después de cambiar `fixtures` si
+                    también va). Se rechaza si las cabezas no caben.
                 cells:
                   type: array
-                  description: Qué fixture y qué cabeza va en cada celda.
+                  description: Qué fixture y qué cabeza va en cada celda. Va con `size`.
                   items:
                     type: object
                     properties:
@@ -2565,6 +2600,36 @@ paths:
                 clockType: {type: string, enum: [clock, stopwatch, countdown]}
                 clockTime: {type: integer}
                 schedules: {type: array, description: "Reloj: la agenda semanal, que suena aunque no haya navegador abierto.", items: {type: object, additionalProperties: true}}
+                speedTargets:
+                  type: array
+                  description: |
+                    Speed dial: las funciones que mueve, como las devuelve el GET.
+                    Sin esto un dial no mueve nada. Cada multiplicador es el
+                    índice de QLC+: 0 deja esa velocidad como está, 1 es cero,
+                    de 2 a 5 son 1/16 a 1/2, 6 es 1×, de 7 a 10 son 2× a 16×.
+                    Omitido, `duration` vale 6 y los fundidos 0. Ojo: un chaser
+                    en «por paso» ignora la duración común que mueve el dial.
+                  items:
+                    type: object
+                    required: [functionId]
+                    properties:
+                      functionId: {type: integer}
+                      fadeIn: {type: integer, minimum: 0, maximum: 10, default: 0}
+                      fadeOut: {type: integer, minimum: 0, maximum: 10, default: 0}
+                      duration: {type: integer, minimum: 0, maximum: 10, default: 6}
+                speedMs: {type: integer, minimum: 0, description: "Speed dial: el tiempo en el que está, en ms."}
+                speedMin: {type: integer, minimum: 0, description: "Speed dial: el tiempo más corto que admite, en ms."}
+                speedMax: {type: integer, minimum: 0, description: "Speed dial: el más largo."}
+                speedInputs:
+                  type: array
+                  description: "Speed dial: sus cuatro mandos externos, como los devuelve el GET. Sustituye los que hubiera."
+                  items:
+                    type: object
+                    required: [control, universe, channel]
+                    properties:
+                      control: {type: string, enum: [tap, multiply, divide, reset]}
+                      universe: {type: integer, minimum: 0}
+                      channel: {type: integer, minimum: 0}
                 background:
                   type: [string, "null"]
                   description: |
@@ -3422,6 +3487,56 @@ paths:
                   channel: {type: integer}
                   value: {type: integer}
                   note: {type: string}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /api/v1/style:
+    get:
+      tags: [proyecto]
+      summary: La guía de estilo del proyecto.
+      description: |
+        Qué guía sigue el proyecto (`extends`) y lo que le cambia, tal y como
+        se escribió (F13). El daemon la guarda, la escribe en el `.qxw` y la
+        deshace; quien la entiende —la herencia, qué es cada mando, qué valores
+        admite— es `mcp/src/styles/`. `null` si el proyecto no tiene.
+      responses:
+        "200":
+          description: La guía, o `null`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  style: {type: [object, "null"], additionalProperties: true}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    put:
+      tags: [proyecto]
+      summary: Poner, cambiar o quitar la guía de estilo del proyecto.
+      description: |
+        La misma forma que devuelve el GET. Sustituye la guía entera; `null`
+        la quita. Es una edición como otra cualquiera: entra en el undo y vive
+        en memoria hasta `POST /project/save`. Se rechaza un objeto de más de
+        64 KB o con un `style` de una versión que este daemon no conoce.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [style]
+              properties:
+                style: {type: [object, "null"], additionalProperties: true}
+      responses:
+        "200":
+          description: Lo que quedó.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  style: {type: [object, "null"], additionalProperties: true}
+        "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
 

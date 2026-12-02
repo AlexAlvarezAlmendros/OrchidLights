@@ -12,6 +12,8 @@
  * documento con dos escenas «Azul» no dice a cuál se refiere el chaser.
  */
 
+import type { StyleDoc } from '../styles/resolve.js'
+
 export const SPEC_VERSION = 1
 
 /** Un canal, dicho como lo diría una persona o como lo cuenta la máquina. */
@@ -187,6 +189,11 @@ export interface FunctionSpec {
   geometry?: Record<string, number>
   propagation?: string
   heads?: EfxHeadSpec[]
+  /** EFX: la figura se suma a la posición que pone otra función (una paleta
+   *  de posición), en vez de dibujarse sola. */
+  relative?: boolean
+  /** EFX en Position: el dimmer abre al empezar el ciclo y cierra a la mitad. */
+  dimmerControl?: boolean
 
   /** RGBMatrix. */
   group?: string
@@ -217,6 +224,13 @@ export interface WidgetSpec {
   action?: string
   sliderMode?: string
   levelChannels?: { fixture: string; channel: ChannelRef }[]
+  /**
+   * Slider en modo `adjust`: qué atributo de qué función mueve, por nombre de
+   * función y por índice de atributo (el orden en que la función los declara:
+   * en un EFX, la intensidad, el ancho, el alto…). Es un fader de tamaño o de
+   * velocidad de un efecto. `null` lo quita.
+   */
+  adjust?: { function: string; attribute?: number } | null
   background?: string | null
   foreground?: string | null
   font?: string | null
@@ -225,6 +239,27 @@ export interface WidgetSpec {
   geometry?: { x?: number; y?: number; width?: number; height?: number }
   input?: { universe: number; channel: number } | null
   children?: WidgetSpec[]
+
+  /**
+   * Speed dial: las funciones que mueve, por nombre. Sin esto un dial no mueve
+   * nada. Cada multiplicador es el índice de QLC+: 0 deja esa velocidad como
+   * está, 1 es cero, de 2 a 5 son 1/16 a 1/2, 6 es 1×, de 7 a 10 son 2× a 16×.
+   * Omitidos, `duration` vale 6 y los fundidos 0. Un chaser en «por paso»
+   * ignora la duración común que mueve el dial: para que siga el tap, sus pasos
+   * van sin tiempos.
+   */
+  speedTargets?: { function: string; fadeIn?: number; fadeOut?: number; duration?: number }[]
+  /** Speed dial: el tiempo en el que está, en ms. */
+  speedMs?: number
+  /** Speed dial: los límites del tiempo, en ms. */
+  speedMin?: number
+  speedMax?: number
+  /** Speed dial: sus mandos externos. */
+  speedInputs?: {
+    control: 'tap' | 'multiply' | 'divide' | 'reset'
+    universe: number
+    channel: number
+  }[]
 }
 
 export interface ConsoleSpec {
@@ -246,5 +281,19 @@ export interface ShowSpec {
   functions?: FunctionSpec[]
   /** Los ajustes del piloto automático. Las reglas van en cada función. */
   autopilot?: AutopilotSpec
+  /**
+   * El pulso del show: de dónde sale el beat y a qué BPM. Es lo que hace
+   * avanzar los chasers y las matrices en Beats. `internal` es el metrónomo
+   * del motor, `audio` el detector sobre la entrada (se rechaza en una máquina
+   * sin entrada) y `none`, ninguno. Se guarda con el proyecto.
+   */
+  beat?: { source?: 'internal' | 'audio' | 'none'; bpm?: number }
+  /**
+   * La guía de estilo del proyecto (F13): de qué guía hereda (`extends`) y lo
+   * que le cambia. Es parcial respecto a su guía, pero la sección sustituye
+   * entera la guía del proyecto; `null` la quita. Los mandos y lo que admiten
+   * están en `mcp/src/styles/knobs.ts`.
+   */
+  style?: StyleDoc | null
   console?: ConsoleSpec
 }

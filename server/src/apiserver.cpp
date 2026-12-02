@@ -342,9 +342,11 @@ void ApiServer::registerRoutes()
                already built, like pressing its buttons. */
             area = EngineHost::AccessVcControl;
         }
-        else if (path.startsWith(QStringLiteral("/api/v1/auto")))
+        else if (path.startsWith(QStringLiteral("/api/v1/auto"))
+                 || path == QStringLiteral("/api/v1/style"))
         {
-            /* Its rules and settings are building. */
+            /* Its rules and settings are building, and so is the style guide
+               the show is built to. */
             area = EngineHost::AccessFunctions;
         }
         else if (path.startsWith(QStringLiteral("/api/v1/functions")))
@@ -2205,6 +2207,33 @@ void ApiServer::registerRoutes()
                 }
             }
 
+            /* "heads" is what GET returns under the same name -- fixture, head,
+               offset, reverse, mode, and a "name" that is only there for
+               people and is ignored here -- so a body read can be written back
+               as it came. Absent fields take the engine's defaults. */
+            QList<DocWriter::EfxHead> heads;
+            const bool hasHeads = body.value("heads").isArray();
+            if (hasHeads)
+            {
+                for (const QJsonValue &value : body.value("heads").toArray())
+                {
+                    const QJsonObject entry = value.toObject();
+                    if (value.isObject() == false || entry.value("fixture").isDouble() == false
+                        || entry.value("fixture").toInt(-1) < 0)
+                    {
+                        return jsonError(StatusCode::BadRequest,
+                                         QStringLiteral("Each head needs a \"fixture\" id"));
+                    }
+                    DocWriter::EfxHead head;
+                    head.fixture = quint32(entry.value("fixture").toInt());
+                    head.head = entry.value("head").toInt(0);
+                    head.offset = entry.value("offset").toInt(0);
+                    head.reverse = entry.value("reverse").toBool(false);
+                    head.mode = entry.value("mode").toString();
+                    heads.append(head);
+                }
+            }
+
             /* setEfx reads width, height, xOffset and the rest off the top
                level, but GET returns them nested under "geometry" -- so the
                write did not accept what the read emitted, and a client that
@@ -2223,7 +2252,8 @@ void ApiServer::registerRoutes()
             }
 
             result = DocWriter::setEfx(doc, id, efxBody.value("algorithm").toString(), efxBody,
-                                       hasFixtures ? &fixtures : nullptr);
+                                       hasFixtures ? &fixtures : nullptr,
+                                       hasHeads ? &heads : nullptr);
             break;
         }
         case Function::SceneType:
@@ -2438,6 +2468,24 @@ void ApiServer::registerRoutes()
             }
 
             const DocWriter::Result result = DocWriter::setFixtureGroupMembers(doc, id, members);
+            if (result.ok == false)
+                return jsonError(StatusCode::BadRequest, result.error);
+        }
+
+        /* A size without cells lays the members out in that grid, after any
+           change of members: {"fixtures": [...], "size": {4, 2}} is "these
+           fixtures, as a 4x2". It used to be read only next to "cells", so a
+           size sent alone was accepted and did nothing. */
+        if (body.contains("cells") == false && body.contains("size"))
+        {
+            if (body.value("size").isObject() == false)
+            {
+                return jsonError(StatusCode::BadRequest,
+                                 QStringLiteral("\"size\" is {\"width\", \"height\"}"));
+            }
+            const QJsonObject size = body.value("size").toObject();
+            const DocWriter::Result result = DocWriter::setFixtureGroupSize(
+                doc, id, size.value("width").toInt(0), size.value("height").toInt(0));
             if (result.ok == false)
                 return jsonError(StatusCode::BadRequest, result.error);
         }
@@ -4416,6 +4464,47 @@ void ApiServer::registerRoutes()
 
         QJsonObject body;
         body["suggestions"] = m_engine->autoRules()->suggestions();
+        return QHttpServerResponse(body);
+    });
+
+    /* ---- The style guide (F13) --------------------------------------------
+     *
+     * Kept, saved and undone here; understood in mcp/src/styles/, which
+     * resolves the inheritance and knows what every knob may be. The same
+     * shape both ways: {"style": {...}} or {"style": null}. */
+    m_server->route("/api/v1/style", QHttpServerRequest::Method::Get,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        const QJsonObject style = m_engine->projectStyle().style();
+        QJsonObject body;
+        body["style"] = style.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(style);
+        return QHttpServerResponse(body);
+    });
+
+    m_server->route("/api/v1/style", QHttpServerRequest::Method::Put,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(request.body(), &parseError);
+        const QJsonValue style = document.object().value("style");
+        if (parseError.error != QJsonParseError::NoError || document.isObject() == false
+            || (style.isObject() == false && style.isNull() == false))
+        {
+            return jsonError(StatusCode::BadRequest,
+                             QStringLiteral("Expected {\"style\": {...}} or {\"style\": null}"));
+        }
+
+        QString error;
+        if (m_engine->setProjectStyle(style.toObject(), error) == false)
+            return jsonError(StatusCode::BadRequest, error);
+
+        const QJsonObject stored = m_engine->projectStyle().style();
+        QJsonObject body;
+        body["style"] = stored.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(stored);
         return QHttpServerResponse(body);
     });
 

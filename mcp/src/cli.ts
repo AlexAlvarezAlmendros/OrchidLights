@@ -18,6 +18,9 @@ import { describePilot } from './pilot.js'
 import { SpecError, applySpec } from './spec/apply.js'
 import { exportSpec } from './spec/export.js'
 import type { ShowSpec } from './spec/types.js'
+import { BUILTIN_STYLES } from './styles/builtin.js'
+import { KNOBS } from './styles/knobs.js'
+import { type StyleDoc, explainKnob, resolveStyle } from './styles/resolve.js'
 
 const USAGE = `orchidctl — la mesa OrchidLights desde una shell
 
@@ -38,6 +41,10 @@ const USAGE = `orchidctl — la mesa OrchidLights desde una shell
   orchidctl auto layer <capa> <on|off>
                                       encender o apagar una capa esta noche
   orchidctl auto suggest              qué rol propondría para cada función sin regla
+  orchidctl style                     la guía de estilo del proyecto, resuelta, y de dónde sale
+  orchidctl style list                las guías que vienen con la mesa
+  orchidctl style use <guía>          que el proyecto herede de otra, sin perder lo que cambia
+  orchidctl style explain <mando>     qué es un mando, cuánto vale y de qué reglas sale
   orchidctl library <busqueda>        buscar en los 1.735 perfiles
   orchidctl library <fabricante> <modelo>    sus modos y sus canales
   orchidctl save                      escribir el proyecto al disco
@@ -366,6 +373,91 @@ async function main(): Promise<number> {
           console.log(found.manufacturers.join(', '))
         },
         found,
+      )
+      return 0
+    }
+
+    case 'style': {
+      const [sub, arg] = rest
+      if (sub === 'list') {
+        out(
+          flags,
+          () => {
+            for (const [name, style] of Object.entries(BUILTIN_STYLES)) {
+              const parent = style.extends ? ` (sobre ${style.extends})` : ''
+              console.log(`${name.padEnd(17)}${style.name}${parent}`)
+              console.log(`${' '.repeat(17)}${style.description ?? ''}`)
+            }
+          },
+          BUILTIN_STYLES,
+        )
+        return 0
+      }
+
+      const stored = (await client.get<{ style: StyleDoc | null }>('/style')).style
+
+      if (sub === 'use') {
+        if (!arg) {
+          console.error('orchidctl style use <guía>   (orchidctl style list las enseña)')
+          return 1
+        }
+        // Cambia de quién hereda, y lo que el proyecto le cambiaba se queda.
+        const next: StyleDoc = { ...(stored ?? { style: 1 }), extends: arg }
+        const { problems } = resolveStyle(next)
+        if (problems.length > 0) {
+          for (const problem of problems) console.error(problem)
+          return 1
+        }
+        await client.put('/style', { style: next })
+        console.error(
+          `el proyecto sigue «${BUILTIN_STYLES[arg]?.name ?? arg}» — orchidctl save para escribirlo al disco`,
+        )
+        return 0
+      }
+
+      const { problems, resolved } = resolveStyle(stored ?? {})
+      if (resolved === undefined) {
+        for (const problem of problems) console.error(problem)
+        return 1
+      }
+
+      if (sub === 'explain') {
+        const knob = arg ? explainKnob(resolved, arg) : undefined
+        if (knob === undefined) {
+          console.error(
+            `no hay ningún mando "${arg ?? ''}". Hay: ${KNOBS.map((k) => k.path).join(', ')}`,
+          )
+          return 1
+        }
+        out(
+          flags,
+          () => {
+            console.log(`${knob.path} — ${knob.label}`)
+            console.log(`  vale ${JSON.stringify(knob.value)} (de ${knob.from})`)
+            console.log(`  ${knob.help}`)
+            console.log(`  sale de ${knob.rules.join(', ')} (docs/planning/F13-reglas/)`)
+          },
+          knob,
+        )
+        return 0
+      }
+
+      out(
+        flags,
+        () => {
+          console.log(
+            `guía: ${resolved.chain.slice(1).join(' ← ')}${stored ? '' : ' (el proyecto no tiene; la de partida)'}`,
+          )
+          const changed = KNOBS.filter((knob) => resolved.from[knob.path] !== 'base')
+          if (changed.length === 0) {
+            console.log('todos los mandos en su valor de partida')
+          }
+          for (const knob of changed) {
+            const value = JSON.stringify(resolved.values[knob.path])
+            console.log(`  ${knob.path.padEnd(34)}${value}  ← ${resolved.from[knob.path]}`)
+          }
+        },
+        { stored, resolved },
       )
       return 0
     }

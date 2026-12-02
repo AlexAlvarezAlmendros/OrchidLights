@@ -168,6 +168,12 @@ QByteArray UndoRing::snapshot(Doc *doc, Scope scope, quint32 id)
                 return QByteArray();
             return s_ring->m_engine->autoRules()->settingsSnapshot();
         }
+        case StyleScope:
+        {
+            if (s_ring == nullptr)
+                return QByteArray();
+            return s_ring->m_engine->projectStyle().snapshot();
+        }
         case FixtureScope:
         {
             const Fixture *fixture = doc->fixture(id);
@@ -462,6 +468,11 @@ bool UndoRing::apply(Doc *doc, const Entry &entry, bool forward, QString &error)
             {
                 if (m_engine->autoRules() != nullptr)
                     m_engine->autoRules()->restoreSettings(target);
+                break;
+            }
+            case StyleScope:
+            {
+                m_engine->restoreProjectStyle(target);
                 break;
             }
             case FixtureScope:

@@ -644,6 +644,7 @@ void EngineHost::newProject()
        lets go first and picks it back up after. */
     m_input->suspend();
     m_autoRules->clear();
+    m_style.clear();
 
     m_doc->masterTimer()->stop();
     m_doc->clearContents();
@@ -937,6 +938,7 @@ bool EngineHost::loadProject(const QString &fileName, QString &errorMessage)
        functions do: left for Doc to announce function by function, every
        screen would be told to re-read them once per rule. */
     m_autoRules->clear();
+    m_style.clear();
 
     /* Stop the clock across the swap. Loading rebuilds fixtures and functions
        underneath a timer that is writing DMX from another thread. */
@@ -954,7 +956,12 @@ bool EngineHost::loadProject(const QString &fileName, QString &errorMessage)
     /* The autopilot's rules come out of the preserved sections and into a
        model of their own: see AutoRules for why they do not stay as text. */
     if (ok)
+    {
         m_autoRules->load(m_preserved.sections);
+        /* The style guide the same way: out of the text, into its own model,
+           and back as a section when the project is saved. */
+        m_style.load(m_preserved.sections);
+    }
 
     if (ok == false)
     {
@@ -1083,7 +1090,23 @@ WorkspaceLoader::Preserved EngineHost::preservedForSave() const
     if (rules.isEmpty() == false)
         preserved.sections.append(rules);
 
+    const QString style = m_style.toXml();
+    if (style.isEmpty() == false)
+        preserved.sections.append(style);
+
     return preserved;
+}
+
+bool EngineHost::setProjectStyle(const QJsonObject &style, QString &errorMessage)
+{
+    UndoGuard guard(m_doc, UndoRing::StyleScope, QStringLiteral("setProjectStyle"), 0);
+
+    if (m_style.setStyle(style, errorMessage) == false)
+        return false;
+
+    UNDO_COMMIT();
+    m_doc->setModified();
+    return true;
 }
 
 bool EngineHost::setAutoRule(quint32 functionId, const AutoRule &rule, QString &errorMessage)

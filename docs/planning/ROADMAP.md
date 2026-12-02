@@ -1055,6 +1055,56 @@ sonar y en qué línea entran. Vive en el daemon y pulsa botones, no escribe DMX
 - [ ] `ui-smoke.sh` del piloto, el panel en el móvil y en el tema de pase, las
   cadenas en inglés.
 
+### F13 — Guías de estilo: criterio configurable para montar y diseñar
+
+> El plan entero, con la valoración de las fuentes, en
+> [`F13-guias-de-estilo.md`](F13-guias-de-estilo.md); las reglas, con su fuente
+> y su página, en [`F13-reglas/`](F13-reglas/).
+
+Una guía de estilo dice cómo monta y diseña OrchidLights para un tipo de
+trabajo —boda, club, concierto, DJ—: qué grupos, posiciones, colores y consola
+prepara, y con qué medidas hace escenas, EFX, chasers y matrices. La leen el
+asistente y el piloto, la aplican generadores en código y la comprueba un
+revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
+
+- [x] **G0 — Leer y valorar** (2026-11-17): 277 fuentes leídas, sus reglas con
+  fuente y solidez, y el mapa de lo que el motor y el documento pueden expresar.
+- [x] **G1 — El documento dice lo que hace falta** (2026-11-18).
+  - [x] **Los chasers respetan los tiempos de sus pasos** (2026-11-17). Un
+    chaser aplicado desde el documento quedaba en duración común 0 y saltaba
+    de paso sin parar; ahora queda en «por paso» cuando sus pasos llevan
+    tiempos y el documento no dice el modo. Comprobado con la mesa corriendo
+    en `spec-smoke.sh`.
+  - [x] **Cada cabeza de un EFX con su desfase, su sentido y su modo**
+    (2026-11-17). El documento solo escribía los ids de los focos, y cada uno
+    entraba con su cabeza 0, sin desfase y en su modo por defecto: ocho cabezas
+    en bloque en vez de una ola. El PUT acepta ahora `heads` con la forma del
+    GET. Comprobado en el DMX: dos escáneres desfasados 180° van en espejo.
+  - [x] **Las matrices con su mezcla, su modo y sus propiedades, y los grupos
+    con su rejilla** (2026-11-18). Por el camino: crear un grupo de barras
+    solapaba sus cabezas, un tamaño sin celdas no hacía nada, y la mezcla, el
+    modo de control y la propagación rechazaban las minúsculas aunque el
+    mensaje decía que no.
+  - [x] **Los speed dials con sus funciones, su tiempo, sus límites y sus
+    mandos** (2026-11-18). Un dial creado por la API o el documento no movía
+    nada, porque nada podía decirle qué mover. Comprobado moviéndolo por
+    WebSocket: la duración del chaser sigue al dial.
+  - [x] **La consola, en un proyecto nuevo o de QLC+ 4, y sin duplicarse**
+    (2026-11-18). Cada aplicación de una consola escrita a mano —la forma del
+    ejemplo de las instrucciones del asistente— creaba otro marco sin hijos,
+    porque el documento buscaba sus marcos en la raíz y el daemon los ponía en
+    el marco principal. Y un proyecto sin consola no recibía ninguna.
+  - [x] **Los sliders de ajuste, el pulso y el modo relativo del EFX**
+    (2026-11-18), y la acción de un botón y el modo de un slider comparados
+    sin mirar mayúsculas.
+- [x] **G2 — La guía como dato** (2026-11-18). 48 mandos, cada uno con su
+  rango y las reglas de las que sale; doce estilos de serie, de `base` a
+  `boda`; herencia y validación en `mcp/src/styles/`; guardada en el `.qxw`
+  sin que el daemon la interprete, con undo; `style:` en el documento,
+  `/api/v1/style` y `orchidctl style`. Aplazada la librería de guías propias.
+- [ ] G3 generadores · G4 revisor · G5 el asistente con criterio · G6 el piloto
+  con guía · G7 medir.
+
 ## 5. Riesgos
 
 

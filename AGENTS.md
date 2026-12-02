@@ -64,7 +64,7 @@ con el `.deb`.
 > Ubuntu 24.04.
 
 Trae tres recursos que conviene leer antes de construir nada: `orchid://guide`
-(esto mismo, que viaja dentro del paquete), `orchid://routes` (las 158
+(esto mismo, que viaja dentro del paquete), `orchid://routes` (las 160
 operaciones en una línea cada una) y `orchid://project` (el proyecto cargado,
 como documento).
 
@@ -235,7 +235,7 @@ está el contrato completo. **Contesta sin token a propósito**: un cliente que
 tiene que autenticarse para enterarse de que tiene que autenticarse es un
 cliente que adivina.
 
-El contrato entero —158 operaciones, con la forma de cada petición y cada
+El contrato entero —160 operaciones, con la forma de cada petición y cada
 respuesta— está en `GET /api/v1/openapi.json`, servido por el propio daemon, y
 en `docs/api/openapi.yaml` en el repositorio. **Léelo antes de inventarte una
 ruta.** `server/test/openapi-smoke.sh` lo compara con la tabla de rutas real en
@@ -381,12 +381,21 @@ recarga. Es para montar el look; `/dump` es lo que lo convierte en escena.
 ```bash
 curl -s -X POST "$BASE/functions/13/steps" -H 'Content-Type: application/json' \
   -d '{"function": 12, "fadeIn": 500, "hold": 2000, "fadeOut": 500}'
+curl -s -X PATCH "$BASE/functions/13" -H 'Content-Type: application/json' \
+  -d '{"fadeInMode": "perstep", "fadeOutMode": "perstep", "durationMode": "perstep"}'
 
 curl -s -X POST "$BASE/vc/widgets" -H 'Content-Type: application/json' \
   -d '{"type": "Button", "parent": 1}'
 curl -s -X PATCH "$BASE/vc/widgets/1042" -H 'Content-Type: application/json' \
   -d '{"caption": "Azul", "functionId": 12, "action": "toggle", "background": "#1e3a8a"}'
 ```
+
+**El segundo PATCH no es opcional.** Un chaser nace como en QLC+: los fundidos
+en `default` y la duración en `common`, con 0 ms. En ese estado los tiempos
+de cada paso no cuentan, y el chaser salta de paso sin parar: no da error, da
+una persecución que parpadea en vez de durar dos segundos. `perstep` es lo que
+hace que cuenten. El documento declarativo lo pone solo cuando los pasos
+llevan tiempos y el documento no dice el modo; por REST lo pones tú.
 
 Los colores no son decoración: una botonera donde todo es gris es una botonera
 que nadie puede usar a oscuras.
@@ -410,6 +419,23 @@ su `<Input ID>`, y el daemon los encamina como cualquier otro control. `GET
 /vc` los devuelve nombrados en `speedInputs`. El tap promedia los últimos
 cuatro intervalos y empieza de nuevo si pasan más de tres segundos entre
 golpes, que es lo que separa un tempo de una pausa.
+
+Un dial se monta con el PATCH del widget, o en el documento, con lo mismo que
+devuelve el GET: `speedTargets` (las funciones que mueve y con qué
+multiplicador), `speedMs`, `speedMin`, `speedMax` y `speedInputs`. **Sin
+`speedTargets` un dial no mueve nada.** El dial mueve la duración *común* de
+cada función, así que un chaser que tiene que seguir el tap se escribe con sus
+pasos **sin tiempos**. Uno con `hold` en los pasos queda en «por paso» e ignora
+el dial.
+
+```yaml
+console:
+  widgets:
+    - type: speeddial
+      caption: TEMPO
+      speedTargets: [{function: Persecución, duration: 6}]   # 6 es 1×
+      speedInputs: [{control: tap, universe: 1, channel: 7}]
+```
 
 **Y una regla de los marcos solo que conviene saber:** un botón que arranca
 una Collection arrastra la regla del marco de cada miembro. Si un look es una
@@ -435,6 +461,47 @@ ellas y no matan el look.
 ```bash
 curl -s -X POST "$BASE/project/save"
 ```
+
+---
+
+## La guía de estilo
+
+Una guía de estilo dice con qué gusto se monta y se diseña un proyecto: qué
+posiciones y grupos preparar, de qué familia salen los colores, cómo se
+reparte un efecto entre focos, a qué tempo van los chasers, cuánto estrobo, qué
+consola. Cada proyecto sigue una (`extends`) y le cambia lo que quiera. Vienen
+doce: `base`, `rock`, `metal-teatral`, `country`, `pop`, `urbano`,
+`electronica-club`, `dj-fiesta`, `boda`, `corporativo`, `acustico` y `teatro`.
+
+```yaml
+style:
+  style: 1
+  extends: dj-fiesta
+  color: {bank: vivid, banned: [magenta]}
+  effects: {maxSize: {high: 60}}     # por energía: solo cambia la alta
+```
+
+```bash
+orchidctl style list                # las de serie, con qué piden
+orchidctl style use boda            # heredar de otra, sin perder los cambios
+orchidctl style                     # la guía resuelta, y de dónde sale cada valor
+orchidctl style explain strobe.maxFlashesPerSecond
+```
+
+Tres cosas que conviene saber:
+
+- **Cada mando sale de una regla.** Los mandos, lo que admiten, su valor de
+  partida y las reglas de `docs/planning/F13-reglas/` de las que salen están en
+  `mcp/src/styles/knobs.ts`. Un mando mal escrito no pasa callado: la guía se
+  rechaza entera con el documento, con una pista.
+- **El daemon la guarda y no la entiende.** `GET` y `PUT /api/v1/style` la
+  llevan tal cual, en una sección propia del `.qxw`, `<OrchidLightsStyle>`, y
+  entra en el undo. Quien la entiende es `mcp/src/styles/`, que corre igual en
+  la web y en la shell. Como `<OrchidLightsAuto>`, QLC+ abre el show pero no la
+  conserva si guarda.
+- **La sección `style` del documento sustituye entera la guía del
+  proyecto.** Es parcial respecto a la guía de la que hereda, no respecto a la
+  del proyecto. `style: null` la quita.
 
 ---
 

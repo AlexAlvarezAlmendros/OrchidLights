@@ -64,7 +64,8 @@ public:
         MonitorScope,
         ChannelsScope,
         BatchScope,     //!< children, applied in order and undone in reverse
-        AutoScope       //!< the autopilot's settings; its rules ride with their functions
+        AutoScope,      //!< the autopilot's settings; its rules ride with their functions
+        StyleScope      //!< the project's style guide (F13)
     };
 
     struct Item
