@@ -1,0 +1,196 @@
+---
+// The tutorials, drawn as the console's cue list: a numbered step per row,
+// its times on the right, and the one you are on lit.
+import type { CollectionEntry } from 'astro:content'
+import { url } from '../lib/sitio'
+
+interface Props {
+  tutoriales: CollectionEntry<'tutoriales'>[]
+  titulo?: string
+  /** The slug of the tutorial being read, lit as the running cue. */
+  actual?: string
+  compacta?: boolean
+}
+
+const { tutoriales, titulo = 'Tutoriales', actual, compacta = false } = Astro.props
+const primero = tutoriales[0]
+---
+
+<div class:list={['cuelist', { compacta }]}>
+  <div class="cabeza">
+    <h2 class="titulo">{titulo}</h2>
+    {
+      !actual && primero && (
+        <a class="transporte" href={url(`/tutoriales/${primero.id}/`)} aria-label={`Empezar por el primero: ${primero.data.title}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8z"
+            />
+          </svg>
+          <span>Empezar</span>
+        </a>
+      )
+    }
+  </div>
+  <ol>
+    {
+      tutoriales.map((t, i) => (
+        <li>
+          <a
+            href={url(`/tutoriales/${t.id}/`)}
+            aria-current={t.id === actual ? 'page' : undefined}
+          >
+            <span class="n">{i + 1}</span>
+            <span class="nombre">
+              <strong>{t.data.title}</strong>
+              {!compacta && <span class="desc">{t.data.description}</span>}
+            </span>
+            <span class="tiempos">
+              {t.data.level} · {t.data.duration}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .cuelist {
+    background: #15171c;
+    border: 1px solid #323843;
+    border-radius: 20px;
+    padding: 0.6rem;
+  }
+
+  .cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.6rem 0.8rem;
+  }
+
+  .titulo {
+    margin: 0;
+    font-size: 1.2rem;
+    font-stretch: 105%;
+  }
+
+  .transporte {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0 1rem;
+    border-radius: 12px;
+    border: 1px solid #323843;
+    background: #1d2027;
+    color: var(--texto);
+    text-decoration: none;
+    font-weight: 700;
+  }
+
+  .transporte:hover {
+    border-color: var(--vivo);
+    color: var(--texto);
+  }
+
+  .transporte svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  li a {
+    display: grid;
+    grid-template-columns: 2.2rem 1fr auto;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 56px;
+    padding: 0.7rem 0.8rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    color: var(--texto);
+    text-decoration: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+
+  li a:hover {
+    background: #1d2027;
+  }
+
+  /* The running cue: the live green ring the console draws. */
+  li a[aria-current='page'] {
+    background: color-mix(in srgb, var(--vivo) 10%, #15171c);
+    border-color: var(--vivo);
+  }
+
+  .n {
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: #a1a8b4;
+    text-align: center;
+  }
+
+  li a:hover .n,
+  li a[aria-current='page'] .n {
+    color: var(--vivo);
+  }
+
+  .nombre {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .nombre strong {
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .desc {
+    color: var(--texto-2);
+    font-size: 0.93rem;
+    line-height: 1.45;
+  }
+
+  .tiempos {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: #a1a8b4;
+    white-space: nowrap;
+  }
+
+  .compacta li a {
+    min-height: 48px;
+    padding-block: 0.5rem;
+  }
+
+  .compacta .nombre strong {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .compacta .tiempos {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    li a {
+      grid-template-columns: 1.6rem 1fr;
+    }
+
+    .tiempos {
+      grid-column: 2;
+    }
+  }
+</style>

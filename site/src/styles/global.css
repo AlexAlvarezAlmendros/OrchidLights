@@ -1,0 +1,313 @@
+/* The site is the room the desk lives in: a dark stage, light that comes from
+   the fixtures and nowhere else, and the desk's own controls. The colours are
+   the logo's (the tile, the sepals, the petal) and the interface's (live,
+   armed, danger), so nothing here is invented for the occasion. */
+
+:root {
+  /* The stage: the logo's tile, from its top to its floor. */
+  --negro: #07060b;
+  --suelo: #0b0a12;
+  --tela: #12101c;
+  --tela-2: #1b1530;
+  --tela-3: #251e3d;
+
+  /* Lines are never text. */
+  --linea: rgb(255 255 255 / 9%);
+  --linea-2: rgb(255 255 255 / 16%);
+
+  /* Text, three levels, measured on --suelo. */
+  --texto: #ecebf3;
+  --texto-2: #b3afc4;
+  --texto-3: #8a85a0;
+
+  /* The orchid. */
+  --violeta: #7c5cff;
+  --violeta-texto: #b3a3ff;
+  --sepalo: #4a2fd0;
+  --petalo: #e9ddff;
+  --magenta: #d24bff;
+
+  /* Meaning, as in the interface. */
+  --vivo: #38d9a9;
+  --armado: #f5a524;
+  --peligro: #ff5c5c;
+
+  /* The light the room is lit with. JavaScript changes the look; without it,
+     the orchid's own two colours. */
+  --haz-1: #7c5cff;
+  --haz-2: #d24bff;
+  --gm: 1;
+
+  --letra: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", sans-serif;
+  --titulo: "Archivo Variable", "Archivo", sans-serif;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  --ancho: 72rem;
+  --radio: 14px;
+  --radio-s: 10px;
+
+  color-scheme: dark;
+}
+
+/* The looks of the desk in the header. The page carries the chosen one down to
+   the lamps of the footer. */
+:root[data-look="azul"] { --haz-1: #4f7bff; --haz-2: #7aa2ff; }
+:root[data-look="ambar"] { --haz-1: #ff9f2e; --haz-2: #ffc46b; }
+:root[data-look="rojo"] { --haz-1: #ff3b3b; --haz-2: #ff6a4d; }
+:root[data-look="persecucion"] { --haz-1: #7c5cff; --haz-2: #38d9a9; }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--negro);
+  color: var(--texto);
+  font-family: var(--letra);
+  font-size: 100%;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-size: 1.0625rem;
+  overflow-x: clip;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--titulo);
+  font-stretch: 112%;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  margin: 0 0 0.6em;
+}
+
+h1 {
+  font-weight: 800;
+  font-size: clamp(2.3rem, 1.4rem + 4.2vw, 4.6rem);
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-weight: 750;
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.9rem);
+}
+
+h3 {
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--violeta-texto);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--petalo);
+}
+
+:focus-visible {
+  outline: 2px solid var(--armado);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+:not(pre) > code {
+  background: var(--tela-2);
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  padding: 0.08em 0.38em;
+  white-space: break-spaces;
+}
+
+kbd {
+  background: var(--tela-2);
+  border: 1px solid var(--linea-2);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 0.05em 0.4em;
+}
+
+pre {
+  overflow-x: auto;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radio-s);
+  border: 1px solid var(--linea);
+  line-height: 1.55;
+}
+
+pre.astro-code {
+  background-color: var(--tela) !important;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--violeta) 55%, transparent);
+  color: #fff;
+}
+
+.envoltura {
+  width: min(100% - 2.5rem, var(--ancho));
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.saltar {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--petalo);
+  color: var(--negro);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radio-s);
+  font-weight: 700;
+}
+
+.saltar:focus {
+  top: 1rem;
+}
+
+/* -------------------------------------------------------------------------
+   Buttons of the site. The main one is lit: the white-hot centre of the
+   orchid, the one thing on the screen that glows. The rest are the desk's
+   own dark buttons.
+   ------------------------------------------------------------------------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.7rem 1.3rem;
+  border-radius: var(--radio);
+  border: 1px solid var(--linea-2);
+  background: var(--tela-2);
+  color: var(--texto);
+  font: 700 1rem/1.2 var(--letra);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.boton:hover {
+  background: var(--tela-3);
+  border-color: color-mix(in srgb, var(--violeta) 50%, var(--linea-2));
+  color: var(--texto);
+}
+
+.boton:active {
+  transform: translateY(1px);
+}
+
+.boton.encendido {
+  background: linear-gradient(to bottom, #ffffff, var(--petalo));
+  color: #150f2b;
+  border-color: #fff;
+}
+
+.boton.encendido:hover {
+  background: #fff;
+  color: #150f2b;
+}
+
+.boton svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+
+/* -------------------------------------------------------------------------
+   Sections of the home page.
+   ------------------------------------------------------------------------- */
+.seccion {
+  padding-block: clamp(4rem, 3rem + 5vw, 8rem);
+  position: relative;
+}
+
+.seccion > .envoltura > h2,
+.cabeza-seccion h2 {
+  max-width: 22ch;
+}
+
+.entradilla {
+  color: var(--texto-2);
+  font-size: 1.15rem;
+  max-width: 60ch;
+}
+
+/* A screenshot of the interface, in the dark bezel of a screen. */
+.captura {
+  margin: 0;
+  border-radius: var(--radio);
+  border: 1px solid var(--linea-2);
+  background: var(--suelo);
+  overflow: hidden;
+}
+
+.captura img {
+  display: block;
+  width: 100%;
+}
+
+.captura figcaption {
+  font-size: 0.9rem;
+  color: var(--texto-3);
+  padding: 0.6rem 0.9rem;
+  border-top: 1px solid var(--linea);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

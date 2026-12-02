@@ -1,0 +1,196 @@
+---
+import Descargas from '../components/Descargas.astro'
+import Base from '../layouts/Base.astro'
+import { fecha, ultimaVersion } from '../lib/release'
+import { GITHUB, url } from '../lib/sitio'
+
+const version = await ultimaVersion()
+const nombre = (clase: string) => version.archivos.find((a) => a.clase === clase)?.nombre
+const deb = nombre('deb') ?? 'OrchidLights_<versión>_amd64.deb'
+const appimage = nombre('appimage') ?? 'OrchidLights_<versión>_amd64.AppImage'
+const motor = nombre('motor') ?? 'OrchidLights-daemon-x86_64.AppImage'
+---
+
+<Base
+  titulo="Descargas"
+  descripcion={`Descarga OrchidLights ${version.numero}: paquete .deb para Ubuntu y Debian, AppImage para cualquier Linux y el motor sin ventana. Gratis y de código abierto.`}
+>
+  <section class="envoltura pagina">
+    <div class="cabeza">
+      <h1>Descargas</h1>
+      <p class="entradilla">
+        OrchidLights {version.numero}, publicada el {fecha(version.fecha)}. Gratis y con licencia
+        Apache 2.0. Necesitas un solo archivo: si usas Ubuntu o Debian, el paquete .deb.
+      </p>
+    </div>
+
+    <Descargas version={version} detalle />
+
+    <div class="instrucciones">
+      <h2>Cómo instalarlo</h2>
+      <p>
+        Abre una terminal en la carpeta donde se ha descargado el archivo, normalmente
+        <em>Descargas</em>, y sigue el apartado del que hayas elegido.
+      </p>
+
+      <div class="formatos">
+        <section>
+          <h3>Paquete .deb</h3>
+          <pre><code>sudo apt install ./{deb}</code></pre>
+          <p>
+            Después ábrelo desde el menú de aplicaciones, donde aparece como <strong
+              >OrchidLights</strong
+            >. Los archivos <code>.qxw</code> se abren con doble clic.
+          </p>
+        </section>
+
+        <section>
+          <h3>AppImage de escritorio</h3>
+          <pre><code>chmod +x {appimage}
+./{appimage}</code></pre>
+          <p>
+            No se instala ni aparece en el menú. Necesita WebKitGTK 2.38 o posterior, que traen las
+            distribuciones actuales.
+          </p>
+        </section>
+
+        <section>
+          <h3>Solo el motor</h3>
+          <pre><code>chmod +x {motor}
+./{motor} --open</code></pre>
+          <p>
+            <code>--open</code> abre la interfaz en el navegador, en
+            <code>http://127.0.0.1:9998</code>. Añade <code>--no-output</code> para practicar sin
+            enviar señal a los focos, y <code>--listen-all</code> para entrar desde otros equipos.
+          </p>
+        </section>
+      </div>
+
+      <p class="siguiente">
+        El paso a paso, con el show de demostración y qué hacer si algo falla:
+        <a href={url('/tutoriales/instalar/')}>Instalar OrchidLights</a>.
+      </p>
+    </div>
+
+    <div class="notas">
+      <section>
+        <h2>Comprobar la descarga</h2>
+        <p>
+          Descarga también <code>SHA256SUMS.txt</code> en la misma carpeta y escribe:
+        </p>
+        <pre><code>sha256sum -c --ignore-missing SHA256SUMS.txt</code></pre>
+        <p>Cada archivo descargado tiene que salir como «La suma coincide» u «OK».</p>
+      </section>
+
+      <section>
+        <h2>Qué necesita</h2>
+        <ul>
+          <li>Un ordenador con Linux de 64 bits para procesadores Intel o AMD (x86_64).</li>
+          <li>
+            Los paquetes se construyen y se prueban en cada versión sobre Ubuntu 24.04.
+          </li>
+          <li>
+            Para <code>orchidctl</code> y el servidor MCP, Node.js 18 o posterior. El resto del
+            programa no lo necesita.
+          </li>
+          <li>Para controlar focos: un adaptador USB a DMX o un nodo Art-Net o sACN en la red.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Otros sistemas</h2>
+        <p>
+          Todavía no hay instaladores para Windows, macOS ni para placas ARM como la Raspberry Pi.
+          Puedes compilar OrchidLights desde el código fuente siguiendo
+          <a href={`${GITHUB}#compilar`}>las instrucciones del README</a>, y cualquier dispositivo
+          con navegador puede manejar una mesa instalada en un equipo con Linux.
+        </p>
+      </section>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pagina {
+    padding-block: 4rem 2rem;
+  }
+
+  .cabeza {
+    max-width: 48rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .instrucciones {
+    margin-top: 4.5rem;
+  }
+
+  .formatos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .formatos section {
+    padding: 1.3rem;
+    border-radius: 18px;
+    border: 1px solid var(--linea-2);
+    background: var(--tela);
+  }
+
+  .formatos h3 {
+    font-size: 1.15rem;
+  }
+
+  .formatos pre,
+  .notas pre {
+    background: #0b0a10;
+    font-size: 0.82rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .formatos p {
+    color: var(--texto-2);
+    font-size: 0.96rem;
+    margin: 0;
+  }
+
+  .siguiente {
+    margin-top: 1.5rem;
+    font-weight: 700;
+  }
+
+  .notas {
+    margin-top: 4.5rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem;
+    padding-top: 3rem;
+    border-top: 1px solid var(--linea);
+  }
+
+  .notas h2 {
+    font-size: 1.3rem;
+  }
+
+  .notas p,
+  .notas li {
+    color: var(--texto-2);
+    font-size: 0.98rem;
+  }
+
+  .notas ul {
+    padding-left: 1.2rem;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 64rem) {
+    .formatos,
+    .notas {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

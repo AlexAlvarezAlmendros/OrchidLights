@@ -1,0 +1,285 @@
+---
+import { ultimaVersion } from '../lib/release'
+import { GITHUB, RELEASES, enRepo, url } from '../lib/sitio'
+
+const version = await ultimaVersion()
+const focos = Array.from({ length: 12 }, (_, i) => i)
+---
+
+<footer class="pie">
+  <div class="vara" aria-hidden="true">
+    <svg class="truss" preserveAspectRatio="none" viewBox="0 0 1200 26">
+      <defs>
+        <pattern id="celosia" width="26" height="26" patternUnits="userSpaceOnUse">
+          <path d="M0 2 L13 24 L26 2" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+        </pattern>
+      </defs>
+      <rect x="0" y="0" width="1200" height="3" fill="currentColor"></rect>
+      <rect x="0" y="23" width="1200" height="3" fill="currentColor"></rect>
+      <rect x="0" y="2" width="1200" height="22" fill="url(#celosia)"></rect>
+    </svg>
+    <div class="focos">
+      {focos.map((i) => <span class="foco" style={`--i:${i}`} />)}
+    </div>
+  </div>
+
+  <div class="envoltura columnas">
+    <div class="firma">
+      <a class="marca" href={url('/')}>
+        <img src={url('/orchidlights.svg')} alt="" width="44" height="44" />
+        <span>OrchidLights</span>
+      </a>
+      <p>
+        Control de iluminación DMX desde el navegador y desde el escritorio. Gratis y de código
+        abierto.
+      </p>
+      <p class="version">
+        <span class="punto" aria-hidden="true"></span>
+        Versión {version.numero}
+      </p>
+    </div>
+
+    <nav aria-label="Producto">
+      <h2>Producto</h2>
+      <ul>
+        <li><a href={url('/descargas/')}>Descargas</a></li>
+        <li><a href={url('/#como-funciona')}>Cómo funciona</a></li>
+        <li><a href={RELEASES}>Novedades de cada versión</a></li>
+        <li><a href={GITHUB}>Código en GitHub</a></li>
+      </ul>
+    </nav>
+
+    <nav aria-label="Aprender">
+      <h2>Aprender</h2>
+      <ul>
+        <li><a href={url('/tutoriales/')}>Tutoriales</a></li>
+        <li><a href={url('/manual/')}>Manual de uso</a></li>
+        <li><a href={url('/manual/13-problemas-y-glosario/')}>Problemas y glosario</a></li>
+        <li><a href={enRepo('AGENTS.md')}>Guía para agentes</a></li>
+      </ul>
+    </nav>
+
+    <nav aria-label="Proyecto">
+      <h2>Proyecto</h2>
+      <ul>
+        <li><a href={`${GITHUB}/issues`}>Avisar de un fallo</a></li>
+        <li><a href={enRepo('CONTRIBUTING.md')}>Cómo colaborar</a></li>
+        <li><a href={enRepo('COPYING')}>Licencia Apache 2.0</a></li>
+        <li><a href={enRepo('NOTICE')}>Créditos</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="envoltura creditos">
+    <p>
+      © 2026 Alex Alvarez. El motor de iluminación, los plugins de salida y la librería de fixtures
+      vienen de <a href="https://www.qlcplus.org/">QLC+</a>, de Massimo Callegari y su comunidad,
+      que a su vez continúa Q Light Controller, de Heikki Junnila. Todo bajo licencia Apache 2.0.
+    </p>
+  </div>
+</footer>
+
+<style>
+  .pie {
+    position: relative;
+    margin-top: 4rem;
+    background: linear-gradient(to bottom, var(--suelo), var(--negro) 70%);
+    border-top: 1px solid var(--linea);
+    overflow: hidden;
+  }
+
+  /* The pipe the lamps hang from, and the light they throw on the footer. */
+  .vara {
+    position: relative;
+    height: 11rem;
+    margin-bottom: -6rem;
+    pointer-events: none;
+  }
+
+  .truss {
+    display: block;
+    width: 100%;
+    height: 26px;
+    color: #3a3550;
+  }
+
+  .focos {
+    position: absolute;
+    inset: 26px 0 0;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .foco {
+    position: relative;
+    width: 18px;
+    height: 22px;
+    border-radius: 3px 3px 7px 7px;
+    background: linear-gradient(to bottom, #2b2740, #17141f);
+    border: 1px solid #3a3550;
+  }
+
+  /* The lens. */
+  .foco::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: -3px;
+    height: 5px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color) 80%, white);
+    opacity: var(--gm);
+    box-shadow: 0 0 8px var(--color);
+  }
+
+  /* The beam: a cone of the look's colour, falling onto the footer. */
+  .foco::after {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    width: 140px;
+    height: 150px;
+    translate: -50% 0;
+    clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color) 55%, transparent),
+      transparent 85%
+    );
+    opacity: calc(var(--gm) * 0.55);
+    filter: blur(4px);
+    mix-blend-mode: screen;
+  }
+
+  .foco {
+    --color: var(--haz-1);
+  }
+
+  .foco:nth-child(even) {
+    --color: var(--haz-2);
+  }
+
+  :global(:root[data-look='persecucion']) .foco::after,
+  :global(:root[data-look='persecucion']) .foco::before {
+    animation: persecucion 2.4s steps(1) infinite;
+    animation-delay: calc(var(--i) * 0.2s);
+  }
+
+  :global(:root[data-blackout]) .foco::after,
+  :global(:root[data-blackout]) .foco::before {
+    opacity: 0;
+  }
+
+  @keyframes persecucion {
+    0% { opacity: 0.9; }
+    20% { opacity: 0.08; }
+  }
+
+  .columnas {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    gap: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: var(--texto);
+    text-decoration: none;
+    font: 800 1.35rem/1 var(--titulo);
+    font-stretch: 115%;
+    margin-bottom: 1rem;
+  }
+
+  .marca img {
+    border-radius: 11px;
+  }
+
+  .firma p {
+    color: var(--texto-2);
+    max-width: 34ch;
+  }
+
+  .version {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--texto-2);
+    border: 1px solid var(--linea-2);
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .punto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--vivo);
+  }
+
+  nav h2 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--texto);
+    margin-bottom: 0.9rem;
+  }
+
+  nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    color: var(--texto-2);
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    color: var(--texto);
+    text-decoration: underline;
+  }
+
+  .creditos {
+    position: relative;
+    border-top: 1px solid var(--linea);
+    padding-block: 1.5rem 2.5rem;
+  }
+
+  .creditos p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--texto-3);
+    max-width: 80ch;
+  }
+
+  .creditos a {
+    color: var(--texto-2);
+  }
+
+  @media (max-width: 52rem) {
+    .columnas {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .firma {
+      grid-column: 1 / -1;
+    }
+
+    .focos .foco:nth-child(n + 7) {
+      display: none;
+    }
+  }
+</style>

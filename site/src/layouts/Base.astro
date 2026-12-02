@@ -1,0 +1,56 @@
+---
+import '@fontsource-variable/archivo'
+import '@fontsource-variable/atkinson-hyperlegible-next'
+import '@fontsource-variable/jetbrains-mono'
+import '../styles/global.css'
+import Cabecera from '../components/Cabecera.astro'
+import Pie from '../components/Pie.astro'
+import { url } from '../lib/sitio'
+
+interface Props {
+  titulo: string
+  descripcion: string
+  imagen?: string
+}
+
+const { titulo, descripcion, imagen = '/capturas/compartir.png' } = Astro.props
+const canonica = new URL(Astro.url.pathname, Astro.site)
+const tituloCompleto = titulo === 'OrchidLights' ? titulo : `${titulo} · OrchidLights`
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="canonical" href={canonica} />
+    <link rel="icon" href={url('/orchidlights.svg')} type="image/svg+xml" />
+    <meta name="theme-color" content="#07060b" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OrchidLights" />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={canonica} />
+    <meta property="og:image" content={new URL(url(imagen), Astro.site)} />
+    <meta property="og:locale" content="es_ES" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // The look chosen on the desk of the home page lights every page's
+      // footer, for the rest of the visit.
+      try {
+        const look = sessionStorage.getItem('orchid-look')
+        if (look) document.documentElement.dataset.look = look
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <Cabecera />
+    <main id="contenido">
+      <slot />
+    </main>
+    <Pie />
+  </body>
+</html>

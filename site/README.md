@@ -1,0 +1,121 @@
+# La web de OrchidLights
+
+Esta carpeta es la web pública del proyecto: la portada, las descargas, los
+nueve tutoriales y el manual de uso. Es un sitio estático hecho con
+[Astro](https://astro.build), que se publica en GitHub Pages en
+`https://alexalvarezalmendros.github.io/OrchidLights/`.
+
+No es parte de la mesa: el daemon y la interfaz de la aplicación están en
+`server/` y `web/`. Lo que se construye aquí no viaja en ningún paquete.
+
+## Verla en local
+
+Hace falta **Node 22.23.4 o posterior**, que es lo que pide Astro 7, y pnpm.
+
+```bash
+cd site
+pnpm install
+pnpm dev          # http://localhost:4321/OrchidLights/
+```
+
+`pnpm build` deja la web en `dist/`, y `pnpm preview` la sirve tal cual.
+Después de construir, `node scripts/comprobar.mjs` recorre `dist/` y avisa de
+cualquier enlace, imagen o ancla que no exista. El workflow lo ejecuta siempre.
+
+## De dónde sale cada cosa
+
+| Parte | Dónde se edita |
+|---|---|
+| Portada | `src/pages/index.astro` y `src/components/Sala.astro` |
+| Tutoriales | `src/content/tutoriales/*.md` |
+| Manual | `docs/manual/*.md`, en la raíz del repositorio |
+| Descargas | La última release de GitHub, leída al construir |
+| Estilos | `src/styles/global.css` y el `<style>` de cada componente |
+
+**El manual no se copia: se lee de `docs/manual`.** Cada capítulo
+`NN-nombre.md` se convierte en una página `/manual/NN-nombre/`. Un plugin de
+Markdown (`src/lib/enlaces.mjs`) reescribe sus enlaces: los que van a otro
+capítulo pasan a la página de ese capítulo, las imágenes a `/manual/img/` y el
+resto a GitHub. Al arrancar, Astro copia a `public/` las capturas del manual,
+el show de demostración y el logo; esas copias no se suben al repositorio.
+
+**Los tutoriales son Markdown con una cabecera:**
+
+```yaml
+---
+title: Conectar un controlador MIDI
+description: Lo que tendrás al terminar, en una frase.
+order: 4                      # su lugar en la lista
+duration: 20 min
+level: Intermedio             # Básico, Intermedio o Avanzado
+manual: [03-patch, 05-consola]   # capítulos relacionados, por su nombre de archivo
+cover: img/03-perfiles-entrada.png   # opcional: la imagen al compartirlo, del manual
+---
+```
+
+**Las descargas no se escriben a mano.** Al construir, `src/lib/release.ts` pide
+a la API de GitHub la última release y clasifica sus archivos por el nombre
+(`.deb`, `.AppImage`, el motor, `.rpm`, `.exe`/`.msi`, `.dmg`, las sumas). El día
+que una release traiga un instalador de Windows o de macOS, su tarjeta deja de
+decir «Todavía no» sin tocar la web. Si la API no contesta, se usa
+`src/lib/release-respaldo.json` y la página lo dice. Para renovar ese respaldo:
+
+```bash
+gh api repos/AlexAlvarezAlmendros/OrchidLights/releases/latest \
+  --jq '{tag_name, name, html_url, published_at,
+         assets: [.assets[] | {name, size, digest, browser_download_url}]}' \
+  > src/lib/release-respaldo.json
+```
+
+## Publicarla
+
+El workflow `.github/workflows/site.yml` construye la web, comprueba los
+enlaces y la publica en GitHub Pages. Se ejecuta:
+
+- en cada push a `main` que toque `site/` o `docs/manual/`;
+- cuando se publica una release, para que las descargas apunten a ella;
+- a mano, desde la pestaña Actions.
+
+En un pull request solo la construye y comprueba los enlaces; no publica nada.
+
+**Antes del primer despliegue hay que activar Pages**, una sola vez: en
+*Settings → Pages*, en *Source*, elegir **GitHub Actions**. O desde la terminal:
+
+```bash
+gh api -X POST repos/AlexAlvarezAlmendros/OrchidLights/pages -f build_type=workflow
+```
+
+Dos variables cambian dónde se sirve:
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `SITE_URL` | El dominio, para los enlaces absolutos y la imagen al compartir | `https://alexalvarezalmendros.github.io` |
+| `BASE_PATH` | La carpeta bajo el dominio. `/` en un dominio propio | `/OrchidLights` |
+
+El workflow las toma de la configuración de Pages, así que con un dominio
+propio no hay que tocar nada.
+
+## Las capturas
+
+Las imágenes de la portada no están hechas a mano: salen de dos guiones.
+
+**`capturas/portada.mjs`** saca de una mesa de verdad la consola, el móvil y las
+miniaturas de los pasos, sin llamadas numeradas, y las deja en
+`src/assets/capturas/`. Necesita una mesa de pruebas con el show de
+demostración en el puerto 19998, arrancada como explica
+[`docs/manual/capturas/README.md`](../docs/manual/capturas/README.md):
+
+```bash
+CHROME=/usr/bin/google-chrome node capturas/portada.mjs
+```
+
+**`capturas/compartir.mjs`** saca la imagen que enseña un enlace a la web
+cuando se comparte (`public/capturas/compartir.png`, de 1200×630). Es la parte
+de arriba de la portada, así que se ejecuta después de `pnpm build`:
+
+```bash
+CHROME=/usr/bin/google-chrome node capturas/compartir.mjs
+```
+
+Sin `CHROME` usan el Chromium de Playwright (`npx playwright-core install
+chromium`).
