@@ -133,12 +133,16 @@ const looks = [
 </section>
 
 <script>
+  import { montaHaces } from '../lib/haces'
+
   type Look = 'orquidea' | 'azul' | 'ambar' | 'rojo' | 'persecucion'
 
   const sala = document.querySelector<HTMLElement>('[data-sala]')
   const raiz = document.documentElement
 
   if (sala) {
+    // The real rig, if the browser can draw it; the CSS beams otherwise.
+    const escena = montaHaces(sala)
     const teclas = [...sala.querySelectorAll<HTMLButtonElement>('button[data-look]')]
     const blackout = sala.querySelector<HTMLButtonElement>('[data-blackout]')!
     const gm = sala.querySelector<HTMLInputElement>('[data-gm]')!
@@ -163,6 +167,7 @@ const looks = [
       else delete raiz.dataset.look
       raiz.toggleAttribute('data-sin-look', look === null)
       raiz.toggleAttribute('data-blackout', negro)
+      escena?.cambia({ look, negro })
 
       const enMarcha = look ? nombres[look] : null
       nota.textContent = negro
@@ -192,6 +197,7 @@ const looks = [
       const v = Number(gm.value)
       raiz.style.setProperty('--gm', String(v / 100))
       gmValor.textContent = `${v}%`
+      escena?.cambia({ gm: v / 100 })
     })
 
     pinta()
@@ -246,6 +252,28 @@ const looks = [
     inset: 0;
     z-index: -1;
     pointer-events: none;
+  }
+
+  /* The WebGL rig (src/lib/haces.ts): beams behind, fixtures on top. Once it
+     runs, the CSS rig below steps aside. */
+  .techo :global(canvas) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  /* It stops short of the bottom of the room: fade its edge so it doesn't show. */
+  .techo :global(.lienzo-haces) {
+    mix-blend-mode: screen;
+    -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+    mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  }
+
+  .sala[data-haces] .cabeza,
+  .sala[data-haces] .vara,
+  .sala[data-haces] .suelo {
+    display: none;
   }
 
   .vara {

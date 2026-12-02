@@ -45,8 +45,19 @@ const servidor = createServer((peticion, respuesta) => {
 await new Promise((listo) => servidor.listen(0, '127.0.0.1', listo))
 const { port } = servidor.address()
 
-const navegador = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
-const pagina = await navegador.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, locale: 'es-ES' })
+// WebGL without a GPU, for the rig at the top of the page.
+const navegador = await chromium.launch({
+  ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+})
+// Reduced motion holds the heads still in their first position, so the card
+// comes out the same every time.
+const pagina = await navegador.newPage({
+  viewport: { width: 1200, height: 630 },
+  deviceScaleFactor: 1,
+  locale: 'es-ES',
+  reducedMotion: 'reduce',
+})
 await pagina.goto(`http://127.0.0.1:${port}${BASE}/`, { waitUntil: 'networkidle' })
 // The card is the room, the name and the title: no header, nothing to click.
 await pagina.addStyleTag({
@@ -72,7 +83,7 @@ await pagina.evaluate((base) => {
   texto?.prepend(marca)
   texto?.querySelector('h1')?.after(lema)
 }, BASE)
-await pagina.waitForTimeout(800)
+await pagina.waitForTimeout(2000)
 
 mkdirSync(SALIDA, { recursive: true })
 const imagen = await pagina.screenshot()
