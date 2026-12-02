@@ -13,9 +13,16 @@ Y una petición que trae "tools" es el asistente de la web: entonces hace de
 modelo con un guion, en el formato de streaming de Anthropic -- mira el
 proyecto, aplica un documento y termina --, para que ai-ui-smoke.sh pruebe la
 cadena entera sin gastar un token.
+
+Si entre esas herramientas hay una de entrega (entregar_botonera,
+entregar_reglas, entregar_programa) no es la conversación sino una tarea de un
+toque, y el guion es el de esa tarea: mira algo, entrega mal a propósito una
+vez -- para que ai-tasks-smoke.sh vea que la mesa devuelve la entrega en vez de
+escribirla -- y entrega bien.
 """
 
 import json
+import re
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -45,6 +52,66 @@ GUION_DOCUMENTO = {
 }
 
 
+def encargo(body):
+    """El pedido de una tarea, por apartados: {título del apartado: [ids]}.
+
+    Las listas del pedido son líneas «- id 12 · «Azul» · Scene», bajo una línea
+    de título, y un apartado acaba en una línea en blanco.
+    """
+    primero = body["messages"][0]["content"]
+    texto = "".join(b.get("text", "") for b in primero) if isinstance(primero, list) else primero
+    apartados = {}
+    for bloque in texto.split("\n\n"):
+        lineas = bloque.split("\n")
+        ids = [int(m.group(1)) for linea in lineas if (m := re.match(r"- id (\d+) ·", linea))]
+        if ids:
+            apartados[lineas[0].split(" (")[0]] = ids
+    return apartados
+
+
+def boton(funcion, accion="toggle"):
+    return {"funcion": funcion, "texto": f"F{funcion}", "color": "#1e3a8a", "accion": accion}
+
+
+def guion_de_tarea(entrega, body, hechos):
+    """El guion de una tarea de un toque, según cuántas herramientas lleva ya."""
+    datos = encargo(body)
+
+    if entrega == "entregar_botonera":
+        ids = datos["Funciones elegidas"]
+        if hechos == 0:
+            return "Miro una.", ("toolu_b1", "ver_funcion", {"id": ids[0]})
+        if hechos == 1:
+            # Mal a propósito: se deja la última sin botón.
+            return "La entrego.", ("toolu_b2", entrega, {"titulo": "SHOW", "grupos": [
+                {"titulo": "COLOR", "solo": True, "botones": [boton(i) for i in ids[:-1]]}]})
+        return "Ahora entera.", ("toolu_b3", entrega, {"titulo": "SHOW", "grupos": [
+            {"titulo": "COLOR", "solo": True,
+             "botones": [boton(i, "override") for i in ids[:-1]]},
+            {"titulo": "GOLPES", "solo": False, "botones": [boton(ids[-1], "flash")]}]})
+
+    if entrega == "entregar_reglas":
+        ids = datos["Funciones pendientes de marcar"]
+        reglas = [{"funcion": ids[0], "role": "color", "energy": ["low", "mid", "high"],
+                   "enter": "bar"}]
+        reglas += [{"funcion": i, "role": "look", "energy": ["high"], "enter": "drop",
+                    "hold": {"min": 4, "max": 16}} for i in ids[1:-1]]
+        return "Las marco.", ("toolu_r1", entrega, {
+            "reglas": reglas, "fuera": [{"funcion": ids[-1], "motivo": "no es del show"}]})
+
+    funcion = datos["Funciones del proyecto"][0]
+    fixture = datos["Fixtures"][0]
+    if hechos == 0:
+        return "Miro la fixture.", ("toolu_s1", "ver_fixture", {"id": fixture})
+    if hechos == 1:
+        # Mal a propósito: una orden que el motor no tiene, y la que la mesa no deja pasar.
+        return "Lo escribo.", ("toolu_s2", entrega, {
+            "programa": f"fadeout:{funcion}\nsystemcommand:/bin/true"})
+    return "Corregido.", ("toolu_s3", entrega, {
+        "programa": f"startfunction:{funcion} // la primera\nwait:1000\n"
+                    f"setfixture:{fixture} ch:0 val:255"})
+
+
 def guion(body):
     """Qué contesta el modelo de mentira según lo que ya le han devuelto."""
     resultados = [
@@ -52,6 +119,10 @@ def guion(body):
         and isinstance(message.get("content"), list)
         for block in message["content"] if block.get("type") == "tool_result"
     ]
+    entrega = next((t["name"] for t in body.get("tools", [])
+                    if t["name"].startswith("entregar_")), None)
+    if entrega:
+        return guion_de_tarea(entrega, body, len(resultados))
     if not resultados:
         return "Miro el proyecto.", ("toolu_1", "ver_proyecto", {})
     if len(resultados) == 1:

@@ -175,6 +175,10 @@ public:
      *  engine tick. */
     void setValue(quint32 sliderId, uchar value);
 
+    /** Drop the live value of one fader, so the next define seeds it afresh.
+     *  For a fader that changed role: the value belonged to the old one. */
+    void forgetValue(quint32 sliderId);
+
     /** Last value set for a slider, for clients joining late. */
     uchar value(quint32 sliderId) const;
 

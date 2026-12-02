@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-enter-kiosk"
+description = "Enables the enter_kiosk command without any pre-configured scope."
+commands.allow = ["enter_kiosk"]
+
+[[permission]]
+identifier = "deny-enter-kiosk"
+description = "Denies the enter_kiosk command without any pre-configured scope."
+commands.deny = ["enter_kiosk"]

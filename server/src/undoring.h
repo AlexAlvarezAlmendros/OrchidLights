@@ -63,7 +63,9 @@ public:
         ConsoleScope,
         MonitorScope,
         ChannelsScope,
-        BatchScope      //!< children, applied in order and undone in reverse
+        BatchScope,     //!< children, applied in order and undone in reverse
+        AutoScope,      //!< the autopilot's settings; its rules ride with their functions
+        StyleScope      //!< the project's style guide (F13)
     };
 
     struct Item
@@ -88,7 +90,8 @@ public:
 
     /** The entity's current state, in the same XML the .qxw carries.
      *  Fixtures ride with their plan item, because deleting a lamp deletes
-     *  where it stood and undo must bring both back. */
+     *  where it stood and undo must bring both back. Functions ride with
+     *  their autopilot rule for the same reason. */
     static QByteArray snapshot(Doc *doc, Scope scope, quint32 id);
 
     /** Push a finished entry. Same scope+label+ids within a second COALESCE

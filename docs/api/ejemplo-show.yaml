@@ -4,6 +4,7 @@
 #   orchidctl diff  docs/api/ejemplo-show.yaml    # qué haría
 #   orchidctl apply docs/api/ejemplo-show.yaml    # hacerlo
 #   orchidctl run "Persecución azul" && orchidctl dmx 1
+#   orchidctl auto on                             # y que la lleve el piloto
 #
 # Todo va por nombre: los ids los reparte el motor y no se pueden escribir.
 # Los canales también, porque "Dimmer" sobrevive a un cambio de modo y el 6 no.
@@ -62,6 +63,9 @@ functions:
     type: Scene
     fadeIn: 1000
     fadeOut: 1000
+    # La regla del piloto automático: es un look, para cuando la música va
+    # tranquila. Solo `role` es obligatorio; lo demás toma el valor del rol.
+    auto: {role: look, energy: [low, mid]}
     values:
       - {fixture: Par 1, channel: Blue, value: 255}
       - {fixture: Par 2, channel: Blue, value: 255}
@@ -72,6 +76,7 @@ functions:
     type: Scene
     fadeIn: 1000
     fadeOut: 1000
+    auto: {role: look, energy: [low, mid]}
     values:
       - {fixture: Par 1, channel: Red, value: 255}
       - {fixture: Par 1, channel: Green, value: 120}
@@ -83,6 +88,18 @@ functions:
   - name: Persecución azul
     type: Chaser
     runOrder: loop
+    # Y este, para cuando sube: entra en el cambio de energía y se queda al
+    # menos ocho compases. Una función sin `auto` no existe para el piloto.
+    auto: {role: look, energy: [high], enter: section, hold: {min: 8, max: 32}}
     steps:
       - {function: Azul frontal, fadeIn: 500, hold: 1500, fadeOut: 500}
       - {function: Ámbar frontal, fadeIn: 500, hold: 1500, fadeOut: 500}
+
+# Los ajustes del piloto, que son del show y no de ninguna función. Con esto
+# escrito el piloto NO está armado: armar es de quien maneja la mesa esa noche
+# (`orchidctl auto on`, o AUTO en la barra), y no se guarda con el proyecto.
+autopilot:
+  barsPerPhrase: 8
+  manualHold: 16          # compases que se respeta una pulsación del operador
+  layers:
+    look: {order: sequence}

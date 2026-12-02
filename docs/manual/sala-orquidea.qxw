@@ -1,0 +1,758 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Workspace>
+<Workspace>
+ <Creator>
+  <Name>OrchidLights</Name>
+  <Version>0.2.0 GIT</Version>
+  <Author>OrchidLights</Author>
+ </Creator>
+ <Engine>
+  <InputOutputMap>
+   <BeatGenerator BeatType="Internal" BPM="120"/>
+   <NetworkServer Type="Native" AutoStart="False" Name="" Password=""/>
+   <Universe Name="Escenario" ID="0">
+    <Output Plugin="ArtNet" Name="127.0.0.1" UID="" Line="0">
+     <PluginParameters UniverseChannels="104"/>
+    </Output>
+   </Universe>
+   <Universe Name="Universe 2" ID="1"/>
+   <Universe Name="Universe 3" ID="2"/>
+   <Universe Name="Universe 4" ID="3"/>
+  </InputOutputMap>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>LED PAR56</Model>
+   <Mode>Mode 1</Mode>
+   <ID>0</ID>
+   <Name>Par 1</Name>
+   <Universe>0</Universe>
+   <Address>0</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>LED PAR56</Model>
+   <Mode>Mode 1</Mode>
+   <ID>1</ID>
+   <Name>Par 2</Name>
+   <Universe>0</Universe>
+   <Address>5</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>LED PAR56</Model>
+   <Mode>Mode 1</Mode>
+   <ID>2</ID>
+   <Name>Par 3</Name>
+   <Universe>0</Universe>
+   <Address>10</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>LED PAR56</Model>
+   <Mode>Mode 1</Mode>
+   <ID>3</ID>
+   <Name>Par 4</Name>
+   <Universe>0</Universe>
+   <Address>15</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>LED PAR56</Model>
+   <Mode>Mode 1</Mode>
+   <ID>4</ID>
+   <Name>Contra 1</Name>
+   <Universe>0</Universe>
+   <Address>20</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>LED PAR56</Model>
+   <Mode>Mode 1</Mode>
+   <ID>5</ID>
+   <Name>Contra 2</Name>
+   <Universe>0</Universe>
+   <Address>25</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>LED PAR56</Model>
+   <Mode>Mode 1</Mode>
+   <ID>6</ID>
+   <Name>Contra 3</Name>
+   <Universe>0</Universe>
+   <Address>30</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>LED PAR56</Model>
+   <Mode>Mode 1</Mode>
+   <ID>7</ID>
+   <Name>Contra 4</Name>
+   <Universe>0</Universe>
+   <Address>35</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Martin</Manufacturer>
+   <Model>MAC Aura</Model>
+   <Mode>Standard</Mode>
+   <ID>8</ID>
+   <Name>Wash L</Name>
+   <Universe>0</Universe>
+   <Address>40</Address>
+   <Channels>14</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Martin</Manufacturer>
+   <Model>MAC Aura</Model>
+   <Mode>Standard</Mode>
+   <ID>9</ID>
+   <Name>Wash R</Name>
+   <Universe>0</Universe>
+   <Address>54</Address>
+   <Channels>14</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>MH-X25</Model>
+   <Mode>12 Ch</Mode>
+   <ID>10</ID>
+   <Name>Spot L</Name>
+   <Universe>0</Universe>
+   <Address>68</Address>
+   <Channels>12</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stairville</Manufacturer>
+   <Model>MH-X25</Model>
+   <Mode>12 Ch</Mode>
+   <ID>11</ID>
+   <Name>Spot R</Name>
+   <Universe>0</Universe>
+   <Address>80</Address>
+   <Channels>12</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Martin</Manufacturer>
+   <Model>Atomic 3000</Model>
+   <Mode>Mode 3</Mode>
+   <ID>12</ID>
+   <Name>Estrobo</Name>
+   <Universe>0</Universe>
+   <Address>92</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>Generic</Model>
+   <Mode>4 Channel</Mode>
+   <ID>13</ID>
+   <Name>Sala</Name>
+   <Universe>0</Universe>
+   <Address>100</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <FixtureGroup ID="0">
+   <Name>Pares</Name>
+   <Size X="4" Y="2"/>
+   <Head X="0" Y="0" Fixture="4">0</Head>
+   <Head X="1" Y="0" Fixture="5">0</Head>
+   <Head X="2" Y="0" Fixture="6">0</Head>
+   <Head X="3" Y="0" Fixture="7">0</Head>
+   <Head X="0" Y="1" Fixture="0">0</Head>
+   <Head X="1" Y="1" Fixture="1">0</Head>
+   <Head X="2" Y="1" Fixture="2">0</Head>
+   <Head X="3" Y="1" Fixture="3">0</Head>
+  </FixtureGroup>
+  <FixtureGroup ID="1">
+   <Name>Cabezas</Name>
+   <Size X="4" Y="1"/>
+   <Head X="0" Y="0" Fixture="8">0</Head>
+   <Head X="1" Y="0" Fixture="9">0</Head>
+   <Head X="2" Y="0" Fixture="10">0</Head>
+   <Head X="3" Y="0" Fixture="11">0</Head>
+  </FixtureGroup>
+  <ChannelsGroup ID="0" Name="Luz de sala" Value="0">13,0,13,1,13,2,13,3</ChannelsGroup>
+  <Palette ID="0" Type="Color" Name="Rojo corporativo" Value="#ffffff"/>
+  <Palette ID="1" Type="PanTilt" Name="Centro de pista" Value="0,0"/>
+  <Palette ID="2" Type="Dimmer" Name="Media luz" Value="0"/>
+  <Function ID="0" Type="Scene" Name="Azul noche" Path="Looks">
+   <Speed FadeIn="1000" FadeOut="1000" Duration="0"/>
+   <FixtureVal ID="0">2,40,3,255</FixtureVal>
+   <FixtureVal ID="1">2,40,3,255</FixtureVal>
+   <FixtureVal ID="2">2,40,3,255</FixtureVal>
+   <FixtureVal ID="3">2,40,3,255</FixtureVal>
+   <FixtureVal ID="4">1,30,3,200</FixtureVal>
+   <FixtureVal ID="5">1,30,3,200</FixtureVal>
+   <FixtureVal ID="6">1,30,3,200</FixtureVal>
+   <FixtureVal ID="7">1,30,3,200</FixtureVal>
+   <FixtureVal ID="8">0,22,1,160,9,0,10,60,11,255,12,0</FixtureVal>
+   <FixtureVal ID="9">0,22,1,160,9,0,10,60,11,255,12,0</FixtureVal>
+   <FixtureVal ID="10">5,27,6,5,7,120</FixtureVal>
+   <FixtureVal ID="11">5,27,6,5,7,120</FixtureVal>
+  </Function>
+  <Function ID="1" Type="Scene" Name="Ámbar cálido" Path="Looks">
+   <Speed FadeIn="1000" FadeOut="1000" Duration="0"/>
+   <FixtureVal ID="0">1,255,2,120</FixtureVal>
+   <FixtureVal ID="1">1,255,2,120</FixtureVal>
+   <FixtureVal ID="2">1,255,2,120</FixtureVal>
+   <FixtureVal ID="3">1,255,2,120</FixtureVal>
+   <FixtureVal ID="4">1,255,2,60</FixtureVal>
+   <FixtureVal ID="5">1,255,2,60</FixtureVal>
+   <FixtureVal ID="6">1,255,2,60</FixtureVal>
+   <FixtureVal ID="7">1,255,2,60</FixtureVal>
+   <FixtureVal ID="8">0,22,1,200,9,255,10,140,11,20,12,60</FixtureVal>
+   <FixtureVal ID="9">0,22,1,200,9,255,10,140,11,20,12,60</FixtureVal>
+  </Function>
+  <Function ID="2" Type="Scene" Name="Rojo intenso" Path="Looks">
+   <Speed FadeIn="1000" FadeOut="1000" Duration="0"/>
+   <FixtureVal ID="0">1,255</FixtureVal>
+   <FixtureVal ID="1">1,255</FixtureVal>
+   <FixtureVal ID="2">1,255</FixtureVal>
+   <FixtureVal ID="3">1,255</FixtureVal>
+   <FixtureVal ID="4">1,255,3,30</FixtureVal>
+   <FixtureVal ID="5">1,255,3,30</FixtureVal>
+   <FixtureVal ID="6">1,255,3,30</FixtureVal>
+   <FixtureVal ID="7">1,255,3,30</FixtureVal>
+   <FixtureVal ID="8">0,22,1,255,9,255,10,0,11,0,12,0</FixtureVal>
+   <FixtureVal ID="9">0,22,1,255,9,255,10,0,11,0,12,0</FixtureVal>
+   <FixtureVal ID="10">5,37,6,5,7,255</FixtureVal>
+   <FixtureVal ID="11">5,37,6,5,7,255</FixtureVal>
+  </Function>
+  <Function ID="3" Type="Scene" Name="Blanco frontal" Path="Looks">
+   <Speed FadeIn="1000" FadeOut="1000" Duration="0"/>
+   <FixtureVal ID="0">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="1">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="2">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="3">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="8">0,22,1,220,9,0,10,0,11,0,12,255</FixtureVal>
+   <FixtureVal ID="9">0,22,1,220,9,0,10,0,11,0,12,255</FixtureVal>
+  </Function>
+  <Function ID="4" Type="Scene" Name="Paso 1 · exteriores" Path="Pasos">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">1,255,3,160</FixtureVal>
+   <FixtureVal ID="3">1,255,3,160</FixtureVal>
+   <FixtureVal ID="5">1,255,3,160</FixtureVal>
+   <FixtureVal ID="6">1,255,3,160</FixtureVal>
+   <FixtureVal ID="8">0,22,1,255,9,255,10,0,11,160,12,0</FixtureVal>
+  </Function>
+  <Function ID="5" Type="Scene" Name="Paso 2 · interiores" Path="Pasos">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="1">2,180,3,255</FixtureVal>
+   <FixtureVal ID="2">2,180,3,255</FixtureVal>
+   <FixtureVal ID="4">2,180,3,255</FixtureVal>
+   <FixtureVal ID="7">2,180,3,255</FixtureVal>
+   <FixtureVal ID="9">0,22,1,255,9,0,10,180,11,255,12,0</FixtureVal>
+  </Function>
+  <Function ID="6" Type="Scene" Name="Paso 3 · frente" Path="Pasos">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">1,255,2,160</FixtureVal>
+   <FixtureVal ID="1">1,255,2,160</FixtureVal>
+   <FixtureVal ID="2">1,255,2,160</FixtureVal>
+   <FixtureVal ID="3">1,255,2,160</FixtureVal>
+   <FixtureVal ID="10">5,7,6,5,7,255</FixtureVal>
+   <FixtureVal ID="11">5,7,6,5,7,255</FixtureVal>
+  </Function>
+  <Function ID="7" Type="Scene" Name="Paso 4 · contra" Path="Pasos">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="4">1,120,3,255</FixtureVal>
+   <FixtureVal ID="5">1,120,3,255</FixtureVal>
+   <FixtureVal ID="6">1,120,3,255</FixtureVal>
+   <FixtureVal ID="7">1,120,3,255</FixtureVal>
+   <FixtureVal ID="8">0,22,1,255,9,120,10,0,11,255,12,0</FixtureVal>
+   <FixtureVal ID="9">0,22,1,255,9,120,10,0,11,255,12,0</FixtureVal>
+  </Function>
+  <Function ID="8" Type="Scene" Name="Color rojo" Path="Colores">
+   <Speed FadeIn="300" FadeOut="300" Duration="0"/>
+   <FixtureVal ID="0">1,255,2,0,3,0</FixtureVal>
+   <FixtureVal ID="1">1,255,2,0,3,0</FixtureVal>
+   <FixtureVal ID="2">1,255,2,0,3,0</FixtureVal>
+   <FixtureVal ID="3">1,255,2,0,3,0</FixtureVal>
+   <FixtureVal ID="4">1,255,2,0,3,0</FixtureVal>
+   <FixtureVal ID="5">1,255,2,0,3,0</FixtureVal>
+   <FixtureVal ID="6">1,255,2,0,3,0</FixtureVal>
+   <FixtureVal ID="7">1,255,2,0,3,0</FixtureVal>
+   <FixtureVal ID="8">9,255,10,0,11,0,12,0</FixtureVal>
+   <FixtureVal ID="9">9,255,10,0,11,0,12,0</FixtureVal>
+  </Function>
+  <Function ID="9" Type="Scene" Name="Color cian" Path="Colores">
+   <Speed FadeIn="300" FadeOut="300" Duration="0"/>
+   <FixtureVal ID="0">1,0,2,220,3,255</FixtureVal>
+   <FixtureVal ID="1">1,0,2,220,3,255</FixtureVal>
+   <FixtureVal ID="2">1,0,2,220,3,255</FixtureVal>
+   <FixtureVal ID="3">1,0,2,220,3,255</FixtureVal>
+   <FixtureVal ID="4">1,0,2,220,3,255</FixtureVal>
+   <FixtureVal ID="5">1,0,2,220,3,255</FixtureVal>
+   <FixtureVal ID="6">1,0,2,220,3,255</FixtureVal>
+   <FixtureVal ID="7">1,0,2,220,3,255</FixtureVal>
+   <FixtureVal ID="8">9,0,10,220,11,255,12,0</FixtureVal>
+   <FixtureVal ID="9">9,0,10,220,11,255,12,0</FixtureVal>
+  </Function>
+  <Function ID="10" Type="Scene" Name="Color magenta" Path="Colores">
+   <Speed FadeIn="300" FadeOut="300" Duration="0"/>
+   <FixtureVal ID="0">1,255,2,0,3,200</FixtureVal>
+   <FixtureVal ID="1">1,255,2,0,3,200</FixtureVal>
+   <FixtureVal ID="2">1,255,2,0,3,200</FixtureVal>
+   <FixtureVal ID="3">1,255,2,0,3,200</FixtureVal>
+   <FixtureVal ID="4">1,255,2,0,3,200</FixtureVal>
+   <FixtureVal ID="5">1,255,2,0,3,200</FixtureVal>
+   <FixtureVal ID="6">1,255,2,0,3,200</FixtureVal>
+   <FixtureVal ID="7">1,255,2,0,3,200</FixtureVal>
+   <FixtureVal ID="8">9,255,10,0,11,200,12,0</FixtureVal>
+   <FixtureVal ID="9">9,255,10,0,11,200,12,0</FixtureVal>
+  </Function>
+  <Function ID="11" Type="Scene" Name="Color verde" Path="Colores">
+   <Speed FadeIn="300" FadeOut="300" Duration="0"/>
+   <FixtureVal ID="0">1,0,2,255,3,60</FixtureVal>
+   <FixtureVal ID="1">1,0,2,255,3,60</FixtureVal>
+   <FixtureVal ID="2">1,0,2,255,3,60</FixtureVal>
+   <FixtureVal ID="3">1,0,2,255,3,60</FixtureVal>
+   <FixtureVal ID="4">1,0,2,255,3,60</FixtureVal>
+   <FixtureVal ID="5">1,0,2,255,3,60</FixtureVal>
+   <FixtureVal ID="6">1,0,2,255,3,60</FixtureVal>
+   <FixtureVal ID="7">1,0,2,255,3,60</FixtureVal>
+   <FixtureVal ID="8">9,0,10,255,11,60,12,0</FixtureVal>
+   <FixtureVal ID="9">9,0,10,255,11,60,12,0</FixtureVal>
+  </Function>
+  <Function ID="12" Type="Scene" Name="Pos · centro" Path="Posiciones">
+   <Speed FadeIn="1500" FadeOut="1500" Duration="0"/>
+   <FixtureVal ID="8">3,128,5,70</FixtureVal>
+   <FixtureVal ID="9">3,128,5,70</FixtureVal>
+   <FixtureVal ID="10">0,128,1,70</FixtureVal>
+   <FixtureVal ID="11">0,128,1,70</FixtureVal>
+  </Function>
+  <Function ID="13" Type="Scene" Name="Pos · público" Path="Posiciones">
+   <Speed FadeIn="1500" FadeOut="1500" Duration="0"/>
+   <FixtureVal ID="8">3,128,5,150</FixtureVal>
+   <FixtureVal ID="9">3,128,5,150</FixtureVal>
+   <FixtureVal ID="10">0,128,1,150</FixtureVal>
+   <FixtureVal ID="11">0,128,1,150</FixtureVal>
+  </Function>
+  <Function ID="14" Type="Scene" Name="Pos · cruce" Path="Posiciones">
+   <Speed FadeIn="1500" FadeOut="1500" Duration="0"/>
+   <FixtureVal ID="8">3,170,5,100</FixtureVal>
+   <FixtureVal ID="9">3,86,5,100</FixtureVal>
+   <FixtureVal ID="10">0,170,1,100</FixtureVal>
+   <FixtureVal ID="11">0,86,1,100</FixtureVal>
+  </Function>
+  <Function ID="15" Type="Scene" Name="Pos · abanico" Path="Posiciones">
+   <Speed FadeIn="1500" FadeOut="1500" Duration="0"/>
+   <FixtureVal ID="8">3,80,5,110</FixtureVal>
+   <FixtureVal ID="9">3,176,5,110</FixtureVal>
+   <FixtureVal ID="10">0,80,1,110</FixtureVal>
+   <FixtureVal ID="11">0,176,1,110</FixtureVal>
+  </Function>
+  <Function ID="16" Type="Scene" Name="Estrobo blanco" Path="Efectos">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="12">0,255,1,20,2,200</FixtureVal>
+  </Function>
+  <Function ID="17" Type="Scene" Name="Luz de sala" Path="Sala">
+   <Speed FadeIn="2000" FadeOut="2000" Duration="0"/>
+   <FixtureVal ID="13">0,255,1,255,2,255,3,255</FixtureVal>
+  </Function>
+  <Function ID="18" Type="Chaser" Name="Persecución" Path="Looks">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <SpeedModes FadeIn="Default" FadeOut="Default" Duration="Common"/>
+   <Step Number="0" FadeIn="100" Hold="400" FadeOut="100">4</Step>
+   <Step Number="1" FadeIn="100" Hold="400" FadeOut="100">5</Step>
+   <Step Number="2" FadeIn="100" Hold="400" FadeOut="100">6</Step>
+   <Step Number="3" FadeIn="100" Hold="400" FadeOut="100">7</Step>
+  </Function>
+  <Function ID="19" Type="Chaser" Name="Entrada de público" Path="Secuencias">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <Direction>Forward</Direction>
+   <RunOrder>SingleShot</RunOrder>
+   <SpeedModes FadeIn="PerStep" FadeOut="PerStep" Duration="PerStep"/>
+   <Step Number="0" FadeIn="2000" Hold="4000" FadeOut="3000">17</Step>
+   <Step Number="1" FadeIn="4000" Hold="6000" FadeOut="2000">0</Step>
+   <Step Number="2" FadeIn="3000" Hold="8000" FadeOut="2000">1</Step>
+   <Step Number="3" FadeIn="500" Hold="4000" FadeOut="1000">2</Step>
+  </Function>
+  <Function ID="20" Type="EFX" Name="Círculo cabezas" Path="Efectos">
+   <Fixture>
+    <ID>8</ID>
+    <Head>0</Head>
+    <Mode>0</Mode>
+    <Direction>Forward</Direction>
+    <StartOffset>0</StartOffset>
+   </Fixture>
+   <Fixture>
+    <ID>9</ID>
+    <Head>0</Head>
+    <Mode>0</Mode>
+    <Direction>Forward</Direction>
+    <StartOffset>90</StartOffset>
+   </Fixture>
+   <Fixture>
+    <ID>10</ID>
+    <Head>0</Head>
+    <Mode>0</Mode>
+    <Direction>Forward</Direction>
+    <StartOffset>180</StartOffset>
+   </Fixture>
+   <Fixture>
+    <ID>11</ID>
+    <Head>0</Head>
+    <Mode>0</Mode>
+    <Direction>Forward</Direction>
+    <StartOffset>270</StartOffset>
+   </Fixture>
+   <PropagationMode>Parallel</PropagationMode>
+   <Speed FadeIn="0" FadeOut="0" Duration="6000"/>
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm>Circle</Algorithm>
+   <Width>90</Width>
+   <Height>60</Height>
+   <Rotation>0</Rotation>
+   <StartOffset>0</StartOffset>
+   <IsRelative>0</IsRelative>
+   <DimmerControl>0</DimmerControl>
+   <Axis Name="X">
+    <Offset>127</Offset>
+    <Frequency>2</Frequency>
+    <Phase>90</Phase>
+   </Axis>
+   <Axis Name="Y">
+    <Offset>110</Offset>
+    <Frequency>3</Frequency>
+    <Phase>0</Phase>
+   </Axis>
+  </Function>
+  <Function ID="21" Type="RGBMatrix" Name="Ola de color" Path="Efectos">
+   <Speed FadeIn="0" FadeOut="0" Duration="250"/>
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Waves</Algorithm>
+   <Color Index="0">4294901888</Color>
+   <Color Index="1">4278241535</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+  </Function>
+  <Function ID="22" Type="Collection" Name="Fiesta" Path="Looks">
+   <Step Number="0">18</Step>
+   <Step Number="1">20</Step>
+  </Function>
+  <Function ID="23" Type="Sequence" Name="Barrido de cabezas" Path="Secuencias" BoundScene="12">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <SpeedModes FadeIn="Default" FadeOut="Default" Duration="Common"/>
+   <Step Number="0" FadeIn="0" Hold="0" FadeOut="0" Values="8">8:3,128,5,70:9:3,128,5,70:10:0,128,1,70:11:0,128,1,70</Step>
+   <Step Number="1" FadeIn="0" Hold="0" FadeOut="0" Values="8">8:3,128,5,70:9:3,128,5,70:10:0,128,1,70:11:0,128,1,70</Step>
+   <Step Number="2" FadeIn="0" Hold="0" FadeOut="0" Values="8">8:3,128,5,70:9:3,128,5,70:10:0,128,1,70:11:0,128,1,70</Step>
+  </Function>
+  <Function ID="24" Type="Script" Name="Guion de apertura" Path="Secuencias">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <Direction>Forward</Direction>
+   <RunOrder>SingleShot</RunOrder>
+   <Command>%2F%2F%20Apertura%3A%20sala%20fuera%2C%20azul%20dentro%20y%2C%20a%20los%208%20s%2C%20el%20primer%20tema</Command>
+   <Command>startfunction%3A0%20%2F%2F%20Azul%20noche</Command>
+   <Command>wait%3A8s</Command>
+   <Command>stopfunction%3A0</Command>
+   <Command>startfunction%3A2%20%2F%2F%20Rojo%20intenso</Command>
+   <Command>wait%3A4s</Command>
+   <Command>startfunction%3A18%20%2F%2F%20Persecuci%C3%B3n</Command>
+  </Function>
+  <Function ID="25" Type="Show" Name="Show de apertura" Path="Secuencias">
+   <TimeDivision Type="Time" BPM="120"/>
+   <Track ID="0" Name="Looks" isMute="0">
+    <ShowFunction ID="0" StartTime="0" Duration="8000" Color="#1e3a8a"/>
+    <ShowFunction ID="1" StartTime="8000" Duration="6000" Color="#b45309"/>
+    <ShowFunction ID="2" StartTime="14000" Duration="6000" Color="#b91c1c"/>
+   </Track>
+   <Track ID="1" Name="Movimiento" isMute="0">
+    <ShowFunction ID="20" StartTime="4000" Duration="10000" Color="#803c3c"/>
+   </Track>
+   <Track ID="2" Name="Efectos" isMute="0">
+    <ShowFunction ID="18" StartTime="14000" Duration="6000" Color="#556b80"/>
+   </Track>
+  </Function>
+  <Monitor DisplayMode="0" ShowLabels="0">
+   <Font>Arial,12,-1,5,400,0,0,0,0,0,0,0,0,0,0,1</Font>
+   <ChannelStyle>0</ChannelStyle>
+   <ValueStyle>0</ValueStyle>
+   <Grid Width="10" Height="5" Depth="6" Units="0"/>
+   <FxItem ID="0" XPos="2000" YPos="5200" ZPos="4200" XRot="-25"/>
+   <FxItem ID="1" XPos="4000" YPos="5200" ZPos="4200" XRot="-25"/>
+   <FxItem ID="2" XPos="6000" YPos="5200" ZPos="4200" XRot="-25"/>
+   <FxItem ID="3" XPos="8000" YPos="5200" ZPos="4200" XRot="-25"/>
+   <FxItem ID="4" XPos="2000" YPos="800" ZPos="4200" XRot="25"/>
+   <FxItem ID="5" XPos="4000" YPos="800" ZPos="4200" XRot="25"/>
+   <FxItem ID="6" XPos="6000" YPos="800" ZPos="4200" XRot="25"/>
+   <FxItem ID="7" XPos="8000" YPos="800" ZPos="4200" XRot="25"/>
+   <FxItem ID="8" XPos="3000" YPos="2600" ZPos="4200" XRot="180"/>
+   <FxItem ID="9" XPos="7000" YPos="2600" ZPos="4200" XRot="180"/>
+   <FxItem ID="10" XPos="1200" YPos="1600" ZPos="0"/>
+   <FxItem ID="11" XPos="8800" YPos="1600" ZPos="0"/>
+   <FxItem ID="12" XPos="5000" YPos="800" ZPos="4200" XRot="25"/>
+  </Monitor>
+ </Engine>
+ <VirtualConsole>
+  <Frame Caption="" ID="26">
+   <Appearance>
+    <FrameStyle>None</FrameStyle>
+    <ForegroundColor>Default</ForegroundColor>
+    <BackgroundColor>Default</BackgroundColor>
+    <BackgroundImage>None</BackgroundImage>
+    <Font>Default</Font>
+   </Appearance>
+   <Label Caption="— LOOKS —" ID="0">
+    <WindowState Visible="True" X="10" Y="10" Width="600" Height="30"/>
+   </Label>
+   <SoloFrame Caption="Looks" ID="1">
+    <WindowState Visible="True" X="10" Y="50" Width="900" Height="280"/>
+    <Button Caption="Azul noche" ID="11">
+     <WindowState Visible="True" X="10" Y="30" Width="130" Height="90"/>
+     <Function ID="0"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4280171146</BackgroundColor>
+     </Appearance>
+    </Button>
+    <Button Caption="Ámbar cálido" ID="12">
+     <WindowState Visible="True" X="150" Y="30" Width="130" Height="90"/>
+     <Function ID="1"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4290007817</BackgroundColor>
+     </Appearance>
+    </Button>
+    <Button Caption="Rojo intenso" ID="13">
+     <WindowState Visible="True" X="290" Y="30" Width="130" Height="90"/>
+     <Function ID="2"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4290321436</BackgroundColor>
+     </Appearance>
+    </Button>
+    <Button Caption="Blanco frontal" ID="14">
+     <WindowState Visible="True" X="430" Y="30" Width="130" Height="90"/>
+     <Function ID="3"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4293257195</BackgroundColor>
+      <ForegroundColor>4279310375</ForegroundColor>
+     </Appearance>
+    </Button>
+    <Button Caption="Persecución" ID="15">
+     <WindowState Visible="True" X="570" Y="30" Width="130" Height="90"/>
+     <Function ID="18"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4286331629</BackgroundColor>
+     </Appearance>
+    </Button>
+    <Button Caption="Fiesta" ID="16">
+     <WindowState Visible="True" X="710" Y="30" Width="130" Height="90"/>
+     <Function ID="22"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4292552567</BackgroundColor>
+     </Appearance>
+    </Button>
+    <SoloFrame Caption="Paletas" ID="17">
+     <WindowState Visible="True" X="10" Y="140" Width="840" Height="120"/>
+     <Button Caption="ROJO" ID="22">
+      <WindowState Visible="True" X="10" Y="30" Width="130" Height="70"/>
+      <Function ID="8"/>
+      <Action>Override</Action>
+      <Appearance>
+       <BackgroundColor>4292617766</BackgroundColor>
+      </Appearance>
+     </Button>
+     <Button Caption="CIAN" ID="23">
+      <WindowState Visible="True" X="150" Y="30" Width="130" Height="70"/>
+      <Function ID="9"/>
+      <Action>Override</Action>
+      <Appearance>
+       <BackgroundColor>4278751666</BackgroundColor>
+      </Appearance>
+     </Button>
+     <Button Caption="MAGENTA" ID="24">
+      <WindowState Visible="True" X="290" Y="30" Width="130" Height="70"/>
+      <Function ID="10"/>
+      <Action>Override</Action>
+      <Appearance>
+       <BackgroundColor>4290782931</BackgroundColor>
+      </Appearance>
+     </Button>
+     <Button Caption="VERDE" ID="25">
+      <WindowState Visible="True" X="430" Y="30" Width="130" Height="70"/>
+      <Function ID="11"/>
+      <Action>Override</Action>
+      <Appearance>
+       <BackgroundColor>4279673674</BackgroundColor>
+      </Appearance>
+     </Button>
+    </SoloFrame>
+   </SoloFrame>
+   <Label Caption="— POSICIONES —" ID="2">
+    <WindowState Visible="True" X="10" Y="350" Width="600" Height="30"/>
+   </Label>
+   <SoloFrame Caption="Posiciones" ID="3">
+    <WindowState Visible="True" X="10" Y="390" Width="900" Height="130"/>
+    <Button Caption="Centro" ID="18">
+     <WindowState Visible="True" X="10" Y="30" Width="130" Height="80"/>
+     <Function ID="12"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4281549141</BackgroundColor>
+     </Appearance>
+    </Button>
+    <Button Caption="Público" ID="19">
+     <WindowState Visible="True" X="150" Y="30" Width="130" Height="80"/>
+     <Function ID="13"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4281549141</BackgroundColor>
+     </Appearance>
+    </Button>
+    <Button Caption="Cruce" ID="20">
+     <WindowState Visible="True" X="290" Y="30" Width="130" Height="80"/>
+     <Function ID="14"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4281549141</BackgroundColor>
+     </Appearance>
+    </Button>
+    <Button Caption="Abanico" ID="21">
+     <WindowState Visible="True" X="430" Y="30" Width="130" Height="80"/>
+     <Function ID="15"/>
+     <Action>Toggle</Action>
+     <Appearance>
+      <BackgroundColor>4281549141</BackgroundColor>
+     </Appearance>
+    </Button>
+   </SoloFrame>
+   <Label Caption="— EFECTOS —" ID="4">
+    <WindowState Visible="True" X="10" Y="540" Width="600" Height="30"/>
+   </Label>
+   <Button Caption="ESTROBO" ID="5">
+    <WindowState Visible="True" X="10" Y="580" Width="130" Height="90"/>
+    <Function ID="16"/>
+    <Action>Flash</Action>
+    <Appearance>
+     <BackgroundColor>4294626325</BackgroundColor>
+     <ForegroundColor>4279310375</ForegroundColor>
+    </Appearance>
+   </Button>
+   <Button Caption="Círculo" ID="6">
+    <WindowState Visible="True" X="150" Y="580" Width="130" Height="90"/>
+    <Function ID="20"/>
+    <Action>Toggle</Action>
+    <Appearance>
+     <BackgroundColor>4279203438</BackgroundColor>
+    </Appearance>
+   </Button>
+   <Button Caption="Ola de color" ID="7">
+    <WindowState Visible="True" X="290" Y="580" Width="130" Height="90"/>
+    <Function ID="21"/>
+    <Action>Toggle</Action>
+    <Appearance>
+     <BackgroundColor>4288485197</BackgroundColor>
+    </Appearance>
+   </Button>
+   <Label Caption="— NIVELES —" ID="8">
+    <WindowState Visible="True" X="10" Y="690" Width="600" Height="30"/>
+   </Label>
+   <Slider Caption="Sala" ID="9" WidgetStyle="Slider" InvertedAppearance="false">
+    <WindowState Visible="True" X="10" Y="730" Width="80" Height="300"/>
+    <SliderMode ValueDisplayStyle="Exact">Level</SliderMode>
+    <Level>
+     <Channel Fixture="13">0</Channel>
+     <Channel Fixture="13">1</Channel>
+     <Channel Fixture="13">2</Channel>
+     <Channel Fixture="13">3</Channel>
+    </Level>
+   </Slider>
+   <Slider Caption="Frontal" ID="10" WidgetStyle="Slider" InvertedAppearance="false">
+    <WindowState Visible="True" X="100" Y="730" Width="80" Height="300"/>
+    <SliderMode ValueDisplayStyle="Exact">Playback</SliderMode>
+    <Playback>
+     <Function>3</Function>
+    </Playback>
+   </Slider>
+   <SpeedDial Caption="Tempo" ID="27">
+    <WindowState Visible="True" X="430" Y="580" Width="200" Height="180"/>
+   </SpeedDial>
+   <Label Caption="— SECUENCIA —" ID="28">
+    <WindowState Visible="True" X="10" Y="1050" Width="600" Height="30"/>
+   </Label>
+   <CueList Caption="Entrada de público" ID="29">
+    <WindowState Visible="True" X="10" Y="1090" Width="600" Height="300"/>
+    <Chaser>19</Chaser>
+   </CueList>
+   <Label Caption="— CABEZAS —" ID="30">
+    <WindowState Visible="True" X="10" Y="1410" Width="600" Height="30"/>
+   </Label>
+   <XYPad Caption="Cabezas" ID="31">
+    <WindowState Visible="True" X="10" Y="1450" Width="320" Height="320"/>
+    <Fixture ID="8" Head="0">
+     <Axis ID="X" LowLimit="0" HighLimit="1" Reverse="False"/>
+     <Axis ID="Y" LowLimit="0" HighLimit="1" Reverse="False"/>
+    </Fixture>
+    <Fixture ID="9" Head="0">
+     <Axis ID="X" LowLimit="0" HighLimit="1" Reverse="False"/>
+     <Axis ID="Y" LowLimit="0" HighLimit="1" Reverse="False"/>
+    </Fixture>
+    <Fixture ID="10" Head="0">
+     <Axis ID="X" LowLimit="0" HighLimit="1" Reverse="False"/>
+     <Axis ID="Y" LowLimit="0" HighLimit="1" Reverse="False"/>
+    </Fixture>
+    <Fixture ID="11" Head="0">
+     <Axis ID="X" LowLimit="0" HighLimit="1" Reverse="False"/>
+     <Axis ID="Y" LowLimit="0" HighLimit="1" Reverse="False"/>
+    </Fixture>
+   </XYPad>
+   <Label Caption="— RELOJ —" ID="34">
+    <WindowState Visible="True" X="10" Y="2110" Width="600" Height="30"/>
+   </Label>
+   <Clock Caption="Hora" ID="35">
+    <WindowState Visible="True" X="10" Y="2150" Width="220" Height="80"/>
+   </Clock>
+   <Slider Caption="Submaster" ID="36" WidgetStyle="Slider" InvertedAppearance="false">
+    <WindowState Visible="True" X="190" Y="730" Width="80" Height="300"/>
+    <SliderMode ValueDisplayStyle="Exact">Submaster</SliderMode>
+    <Level LowLimit="0" HighLimit="255" Value="255"/>
+   </Slider>
+  </Frame>
+  <Properties>
+   <Size Width="1920" Height="1080"/>
+  </Properties>
+ </VirtualConsole>
+ <OrchidLightsAuto Version="1">
+  <Settings BeatsPerBar="4" BarsPerPhrase="8" ManualHold="16" SilenceAfter="30" SilenceFunction="17">
+   <Layer Name="look" Enabled="1" Order="random"/>
+   <Layer Name="color" Enabled="1" Order="sequence"/>
+   <Layer Name="position" Enabled="1" Order="random"/>
+   <Layer Name="accent" Enabled="0"/>
+   <Layer Name="tempo" Enabled="1"/>
+  </Settings>
+  <Rule Function="0" Role="look" Energy="low,mid" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="1" Role="look" Energy="low,mid" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="2" Role="look" Energy="mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="3" Role="look" Energy="mid" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="8" Role="color" Energy="low,mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="9" Role="color" Energy="low,mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="10" Role="color" Energy="low,mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="11" Role="color" Energy="low,mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="12" Role="position" Energy="low,mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="13" Role="position" Energy="low,mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="14" Role="position" Energy="mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="15" Role="position" Energy="high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="16" Role="accent" Energy="high" Enter="drop" HoldMin="1" HoldMax="0" Weight="1" Speed="1"/>
+  <Rule Function="18" Role="look" Energy="high" Enter="drop" HoldMin="8" HoldMax="32" Weight="3" Speed="1"/>
+  <Rule Function="21" Role="look" Energy="mid,high" Enter="phrase" HoldMin="8" HoldMax="32" Weight="1" Speed="1"/>
+  <Rule Function="22" Role="look" Energy="high" Enter="drop" HoldMin="8" HoldMax="32" Weight="2" Speed="1"/>
+ </OrchidLightsAuto>
+</Workspace>

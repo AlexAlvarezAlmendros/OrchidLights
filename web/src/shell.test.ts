@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  enterKiosk,
   isShell,
   leaveKiosk,
   pickProjectToOpen,
@@ -73,6 +74,12 @@ describe('in a plain browser, without the desktop shell', () => {
     await expect(leaveKiosk('1234')).resolves.toBe(false)
     await expect(leaveKiosk(null)).resolves.toBe(false)
   })
+
+  it('says it cannot close the door, so the page closes it itself', async () => {
+    // False, not an error: the page then keeps the kiosk on its own (kiosk.ts).
+    browserWindow()
+    await expect(enterKiosk('1234')).resolves.toBe(false)
+  })
 })
 
 describe('inside the desktop shell', () => {
@@ -114,6 +121,24 @@ describe('inside the desktop shell', () => {
     await expect(leaveKiosk('2468')).resolves.toBe(false)
     shellWindow({})
     await expect(leaveKiosk(null)).resolves.toBe(false)
+  })
+
+  it('hands the PIN chosen on the way in to the shell, and trusts only an exact yes', async () => {
+    const calls = shellWindow({ enter_kiosk: true })
+    await expect(enterKiosk('2468')).resolves.toBe(true)
+    // An empty PIN crosses as it is: the shell reads it as a door anybody opens.
+    await expect(enterKiosk('')).resolves.toBe(true)
+    expect(calls).toEqual([
+      { command: 'enter_kiosk', args: { pin: '2468' } },
+      { command: 'enter_kiosk', args: { pin: '' } },
+    ])
+
+    // Anything else -- a refusal, garbage, nothing -- is a door that did not
+    // close, and the page says so instead of acting as a kiosk.
+    shellWindow({ enter_kiosk: 'yes' })
+    await expect(enterKiosk('2468')).resolves.toBe(false)
+    shellWindow({})
+    await expect(enterKiosk('2468')).resolves.toBe(false)
   })
 
   it('tells the shell to take the daemon down when the page says go', async () => {

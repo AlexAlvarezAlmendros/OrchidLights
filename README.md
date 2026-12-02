@@ -22,6 +22,10 @@ que llevas en el bolsillo durante el pase.
 
 No es un mando a distancia de una aplicación de escritorio. **Es la aplicación.**
 
+> **¿Cómo se usa?** El [manual de uso](docs/manual/README.md) la recorre
+> funcionalidad por funcionalidad, con una captura de cada pantalla y un show de
+> demostración para seguirlo.
+
 ## Estado
 
 **Versión 0.2.0** — descargas en
@@ -46,6 +50,7 @@ que lo recortan.
 | H | **0.2.0** · Escenario 3D editable (colocar, colgar y girar, con gizmo y `G`/`R`) y luz aditiva que nace, muere y aterriza en el suelo | ✅ |
 | I | **0.2.0** · El asistente: monta el show desde una conversación, con fotos y planos, y la clave del proveedor se queda en la mesa | 🟡 Montaje hecho; conversaciones entre dispositivos y modo evento, en camino |
 | J | **0.2.0** · Rediseño: barra lateral y cinco pestañas, hojas en vez de diálogos del sistema, deshacer en vez de preguntar, cuatro temas | ✅ |
+| K | Piloto automático: cambia looks, colores, posiciones y tempo con la música, eligiendo entre las funciones que el diseñador marcó | 🟡 Hecho y con sus pruebas; falta una noche con música por la entrada de línea |
 
 ## La interfaz
 
@@ -100,6 +105,33 @@ pasan desde un ala MIDI, relojes con agenda semanal que suena aunque no haya
 navegador abierto. Deshacer global (`Ctrl+Z`) sobre cualquier edición, kiosk
 con máscara de acceso para el móvil que se presta, y el cromo en español o
 inglés.
+
+### El piloto automático
+
+**AUTO**, en la barra del show. Armado, la mesa cambia sola de look, de color,
+de posición y de tempo en las líneas de la música —el compás, la frase, la
+subida, el bajón—, y lo hace desde el daemon: con el navegador cerrado sigue.
+
+No inventa nada. Elige entre las funciones a las que les diste una **regla** —
+en qué capa van, con qué energía de la música pueden sonar y en qué línea
+entran—, y lo que no tiene regla no lo toca. Las reglas se ponen en el editor
+de cada función o todas a la vez en *Funciones → Piloto*, donde «Proponer»
+marca las que faltan mirando lo que escribe cada escena, en un solo undo.
+
+- **El operador gana.** Pulsa un look a mano y esa capa es tuya unos compases;
+  `STOP ALL` lo desarma. Cada capa se apaga por separado: «los colores en
+  automático, los looks los llevo yo» es un toque.
+- **Escucha la entrada de audio**, con el detector de beat del motor, o cuenta
+  el metrónomo. La energía se mide contra lo más fuerte de los últimos minutos,
+  no como volumen, así que no depende de cómo esté la ganancia; sin micrófono
+  se fija a mano.
+- **Lo que no sabe, lo dice.** El detector encuentra el pulso, no dónde empieza
+  el compás: «Uno aquí» se lo dice, y un *drop* lo recoloca solo. Medido con 35
+  temas, el BPM coincide con el de Mixxx en los cinco que lo tienen analizado,
+  pero el detector se salta beats en 34 de ellos y en uno de cada tres calla
+  cinco segundos o más, así que el daemon sostiene el pulso al último tempo.
+- **Armado no se guarda.** Un proyecto que al cargar empezase a mover luces
+  solo sería el mismo error que uno que abriese el micrófono sin preguntar.
 
 ```bash
 cd web && pnpm install && pnpm build   # el daemon la sirve si existe
@@ -205,7 +237,7 @@ orchidlightsd --check tonight.qxw          # carga, informa y sale
 orchidlightsd --no-output tonight.qxw      # motor en marcha, nada sale a la red
 ```
 
-**El contrato completo está escrito**: 150 operaciones en OpenAPI 3.1, en
+**El contrato completo está escrito**: 160 operaciones en OpenAPI 3.1, en
 [`docs/api/openapi.yaml`](docs/api/openapi.yaml) y servidas por el propio daemon
 en `GET /api/v1/openapi.json`, para que un cliente lo lea de la mesa que tiene
 delante y no de un repositorio que puede ir por otra versión.
@@ -376,10 +408,10 @@ el runtime son 119 MB y doblaría el peso del bundle por algo que muchos no van 
 usar. El `.deb` recomienda `nodejs`, así que un `apt install` normal lo trae, y
 si falta, el lanzador lo dice en una frase en vez de fallar de forma críptica.
 
-**Diecinueve herramientas, no ciento cincuenta.** Una operación por cosa
+**Veinte herramientas, no ciento sesenta.** Una operación por cosa
 que se puede hacer es lo correcto para un API y lo peor posible para un agente:
-con ciento cincuenta herramientas delante, el contexto se gasta en elegir.
-Aquí hay una por *tarea*, más `orchid_request` para las otras ciento veintiséis, con
+con ciento sesenta herramientas delante, el contexto se gasta en elegir.
+Aquí hay una por *tarea*, más `orchid_request` para las demás, con
 el índice de rutas como recurso para encontrarlas.
 
 **Y un CLI**, porque un agente vive en una shell y ya sabe usarla:
@@ -567,6 +599,11 @@ no tiene interfaz que mostrar. Pasará a abrir el navegador cuando llegue F2.
 **El formato de archivo `.qxw` no se toca.** Un show creado en QLC+ abre en
 OrchidLights y viceversa. Esto no es negociable: hay shows en producción de por
 medio.
+
+Lo que OrchidLights añade y QLC+ no conoce —el orden de la consola y las reglas
+del piloto automático— va en secciones propias del archivo. QLC+ avisa de que
+no las entiende y abre el show igual; **si guarda, no las conserva**. No se
+pierde nada del show, y el documento de `orchidctl export` lleva las dos cosas.
 
 ## Licencia y origen
 

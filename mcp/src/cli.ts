@@ -14,9 +14,13 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 import { OrchidClient, OrchidError } from './client.js'
 import { deskOptions } from './config.js'
+import { describePilot } from './pilot.js'
 import { SpecError, applySpec } from './spec/apply.js'
 import { exportSpec } from './spec/export.js'
 import type { ShowSpec } from './spec/types.js'
+import { BUILTIN_STYLES } from './styles/builtin.js'
+import { KNOBS } from './styles/knobs.js'
+import { type StyleDoc, explainKnob, resolveStyle } from './styles/resolve.js'
 
 const USAGE = `orchidctl — la mesa OrchidLights desde una shell
 
@@ -28,6 +32,19 @@ const USAGE = `orchidctl — la mesa OrchidLights desde una shell
   orchidctl run <nombre>              arrancar una función
   orchidctl stop [nombre]             pararla; sin nombre, para todo
   orchidctl blackout [on|off]         a oscuras, y de vuelta
+  orchidctl auto                      el piloto automático: armado, capas y música
+  orchidctl auto on | off             armarlo y desarmarlo
+  orchidctl auto next [capa]          que cambie en el siguiente compás
+  orchidctl auto downbeat             «el uno es aquí»
+  orchidctl auto energy <low|mid|high|auto>
+                                      fijar la energía a mano, o devolverla a la medida
+  orchidctl auto layer <capa> <on|off>
+                                      encender o apagar una capa esta noche
+  orchidctl auto suggest              qué rol propondría para cada función sin regla
+  orchidctl style                     la guía de estilo del proyecto, resuelta, y de dónde sale
+  orchidctl style list                las guías que vienen con la mesa
+  orchidctl style use <guía>          que el proyecto herede de otra, sin perder lo que cambia
+  orchidctl style explain <mando>     qué es un mando, cuánto vale y de qué reglas sale
   orchidctl library <busqueda>        buscar en los 1.735 perfiles
   orchidctl library <fabricante> <modelo>    sus modos y sus canales
   orchidctl save                      escribir el proyecto al disco
@@ -360,6 +377,91 @@ async function main(): Promise<number> {
       return 0
     }
 
+    case 'style': {
+      const [sub, arg] = rest
+      if (sub === 'list') {
+        out(
+          flags,
+          () => {
+            for (const [name, style] of Object.entries(BUILTIN_STYLES)) {
+              const parent = style.extends ? ` (sobre ${style.extends})` : ''
+              console.log(`${name.padEnd(17)}${style.name}${parent}`)
+              console.log(`${' '.repeat(17)}${style.description ?? ''}`)
+            }
+          },
+          BUILTIN_STYLES,
+        )
+        return 0
+      }
+
+      const stored = (await client.get<{ style: StyleDoc | null }>('/style')).style
+
+      if (sub === 'use') {
+        if (!arg) {
+          console.error('orchidctl style use <guía>   (orchidctl style list las enseña)')
+          return 1
+        }
+        // Cambia de quién hereda, y lo que el proyecto le cambiaba se queda.
+        const next: StyleDoc = { ...(stored ?? { style: 1 }), extends: arg }
+        const { problems } = resolveStyle(next)
+        if (problems.length > 0) {
+          for (const problem of problems) console.error(problem)
+          return 1
+        }
+        await client.put('/style', { style: next })
+        console.error(
+          `el proyecto sigue «${BUILTIN_STYLES[arg]?.name ?? arg}» — orchidctl save para escribirlo al disco`,
+        )
+        return 0
+      }
+
+      const { problems, resolved } = resolveStyle(stored ?? {})
+      if (resolved === undefined) {
+        for (const problem of problems) console.error(problem)
+        return 1
+      }
+
+      if (sub === 'explain') {
+        const knob = arg ? explainKnob(resolved, arg) : undefined
+        if (knob === undefined) {
+          console.error(
+            `no hay ningún mando "${arg ?? ''}". Hay: ${KNOBS.map((k) => k.path).join(', ')}`,
+          )
+          return 1
+        }
+        out(
+          flags,
+          () => {
+            console.log(`${knob.path} — ${knob.label}`)
+            console.log(`  vale ${JSON.stringify(knob.value)} (de ${knob.from})`)
+            console.log(`  ${knob.help}`)
+            console.log(`  sale de ${knob.rules.join(', ')} (docs/planning/F13-reglas/)`)
+          },
+          knob,
+        )
+        return 0
+      }
+
+      out(
+        flags,
+        () => {
+          console.log(
+            `guía: ${resolved.chain.slice(1).join(' ← ')}${stored ? '' : ' (el proyecto no tiene; la de partida)'}`,
+          )
+          const changed = KNOBS.filter((knob) => resolved.from[knob.path] !== 'base')
+          if (changed.length === 0) {
+            console.log('todos los mandos en su valor de partida')
+          }
+          for (const knob of changed) {
+            const value = JSON.stringify(resolved.values[knob.path])
+            console.log(`  ${knob.path.padEnd(34)}${value}  ← ${resolved.from[knob.path]}`)
+          }
+        },
+        { stored, resolved },
+      )
+      return 0
+    }
+
     case 'save': {
       const saved = await client.save()
       console.log(`guardado en ${saved.path}`)
@@ -436,6 +538,96 @@ async function main(): Promise<number> {
         `revocado «${target.name}»${result.closed > 0 ? `, ${result.closed} conexión cerrada` : ''}`,
       )
       return 0
+    }
+
+    case 'auto': {
+      const [verb, ...words] = rest
+      const show = async () => {
+        const [auto, functions] = await Promise.all([client.auto(), client.functions()])
+        out(
+          flags,
+          () => console.log(describePilot(auto, new Map(functions.map((f) => [f.id, f.name])))),
+          auto,
+        )
+      }
+
+      switch (verb) {
+        case undefined:
+          await show()
+          return 0
+
+        case 'on':
+        case 'off':
+          await client.put('/auto/state', { armed: verb === 'on' })
+          await show()
+          return 0
+
+        case 'next': {
+          const body = words[0] === undefined ? {} : { layer: words[0] }
+          await client.post('/auto/next', body)
+          console.log(
+            words[0] === undefined
+              ? 'cambian en el siguiente compás'
+              : `${words[0]} cambia en el siguiente compás`,
+          )
+          return 0
+        }
+
+        case 'downbeat':
+          await client.post('/auto/downbeat')
+          console.log('el uno, aquí')
+          return 0
+
+        case 'energy': {
+          const level = words[0]
+          if (level === undefined || !['low', 'mid', 'high', 'auto'].includes(level)) {
+            console.error('orchidctl auto energy <low|mid|high|auto>')
+            return 1
+          }
+          await client.put('/auto/state', { energy: level === 'auto' ? null : level })
+          await show()
+          return 0
+        }
+
+        case 'layer': {
+          const [layer, wanted] = words
+          if (layer === undefined || (wanted !== 'on' && wanted !== 'off')) {
+            console.error('orchidctl auto layer <look|color|position|accent|tempo> <on|off>')
+            return 1
+          }
+          await client.put('/auto/state', { layers: { [layer]: wanted === 'on' } })
+          await show()
+          return 0
+        }
+
+        case 'suggest': {
+          const { suggestions } = await client.get<{
+            suggestions: { function: number; name: string; type: string; role: string }[]
+          }>('/auto/suggest')
+          out(
+            flags,
+            () => {
+              if (suggestions.length === 0) {
+                console.log('todas las funciones tienen ya su regla')
+                return
+              }
+              for (const one of suggestions) {
+                console.log(`${one.role.padEnd(9)} ${one.name}  (${one.type})`)
+              }
+              console.log(
+                '\nEs una propuesta: no se ha escrito nada. Las reglas van en `auto:` de cada función del documento.',
+              )
+            },
+            suggestions,
+          )
+          return 0
+        }
+
+        default:
+          console.error(`no conozco "auto ${verb}".\n`)
+          console.error(USAGE)
+          return 1
+      }
     }
 
     default:

@@ -513,7 +513,9 @@ body {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-@media (max-width: 1179px) {
+/* Up to 1439 px: below that the console's bar does not fit beside the full
+   sidebar, and the bar is the one that cannot give anything up. */
+@media (max-width: 1439px) {
   .rail {
     width: auto;
     align-items: center;
@@ -651,8 +653,12 @@ body {
 
 /* It gives way, but not to nothing: a show name cut to two letters is not a
    name anyone can read at a glance. */
+.showbar {
+  --tb-name-min: min(8.5rem, 30vw);
+}
+
 .tb-identity .projectmenu {
-  min-width: min(8.5rem, 30vw);
+  min-width: var(--tb-name-min);
 }
 
 .projectmenu-trigger strong {
@@ -676,10 +682,57 @@ body {
   display: none;
 }
 
-/* Where the bar runs short of room, two labels become their icon -- still
-   named for a screen reader, still with their tooltip. */
-@media (max-width: 1599px) {
-  .tb-operator span {
+/* What gives way, and in what order, when the bar runs short of room.
+ *
+ * The console is the screen that asks most of it: the mode switch alone is as
+ * wide as the live controls' tempo dock, and with it the bar wanted about
+ * 1380 px -- more than a laptop has next to an open sidebar. Nothing in the
+ * bar could shrink except the show's name, and the name's group could shrink
+ * below its own contents: so the dot and the gear slid under the mode switch,
+ * and BLACKOUT ran off the right edge.
+ *
+ * Now the two ends never move and never shrink. The show's identity keeps its
+ * controls whole (only the name ellipsises, down to its minimum); the tempo,
+ * the pilot, STOP, the master and BLACKOUT keep theirs. The group in between
+ * is the one that gives way: it scrolls under them, mode switch first in line
+ * so it is the last thing to go -- the same rule the phone's strip follows.
+ */
+@media (min-width: 900px) {
+  /* The name's minimum plus the dots and the gear beside it: the room the
+     group needs to stay whole. Spelled out because the name is the one thing
+     in it that may shrink, and `min-content` would count it at full length. */
+  .tb-identity {
+    min-width: calc(var(--tb-name-min) + 5.25rem);
+  }
+
+  .tb-context {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* A scroll box clips what pokes out of it; this is the room a focus ring
+       needs, taken back by the margin so the bar's height does not change. */
+    padding: 4px 2px;
+    margin-block: -4px;
+  }
+
+  .tb-context::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tb-context > * {
+    flex: none;
+  }
+}
+
+/* Before anything has to scroll, the bar tightens: two labels become their
+   icon -- still named for a screen reader, still with their tooltip -- and the
+   spacing closes up. Measured, not guessed: with this the console's bar fits
+   whole from a 1280 px window up, and from 1024 the mode switch is never the
+   part that scrolls. */
+@media (max-width: 1699px) {
+  .tb-operator span,
+  .bpm-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -688,13 +741,80 @@ body {
   }
 }
 
-@media (max-width: 1279px) {
-  .bpm-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+@media (min-width: 900px) and (max-width: 1699px) {
+  .showbar {
+    --tb-name-min: 5rem;
+    gap: 6px;
+    padding-inline: var(--space-2);
+  }
+
+  .tb-group {
+    gap: 6px;
+  }
+
+  .tb-context {
+    margin-left: var(--space-1);
+  }
+
+  .showbar button:not(.icon-button) {
+    padding-inline: 10px;
+  }
+
+  .showbar .segmented button {
+    padding: 0 var(--space-2);
+  }
+
+  /* The tempo keeps its three digits in less room by giving up the spinner
+     arrows: nobody sets a tempo one beat per click, and TAP is right there. */
+  .showbar .bpm-dock input {
+    width: 3.25rem;
+    appearance: textfield;
+  }
+
+  .showbar .bpm-dock input::-webkit-inner-spin-button,
+  .showbar .bpm-dock input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+/* The two chevrons narrow only under a mouse: under a finger every target in
+   the bar keeps its 44 px. */
+@media (min-width: 900px) and (max-width: 1699px) and (pointer: fine) {
+  .showbar .stopall-more,
+  .showbar .pilot-more {
+    min-width: 30px;
+    padding-inline: 0;
+  }
+}
+
+/* A tablet on its side, or a narrow window: the name gives up a little more
+   and the mode switch closes up, so it still shows whole. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .showbar {
+    --tb-name-min: 4.5rem;
+  }
+
+  .tb-group {
+    gap: 4px;
+  }
+
+  .showbar .segmented button {
+    padding: 0 5px;
+    font-size: var(--font-footnote);
+  }
+
+  .showbar button:not(.icon-button) {
+    padding-inline: 6px;
+  }
+
+  .showbar .bpm-dock input {
+    width: 3rem;
+    padding-inline: 6px;
+  }
+
+  .tb-context {
+    margin-left: 0;
   }
 }
 
@@ -4890,6 +5010,337 @@ button.linkish.left {
   gap: 0.35rem;
 }
 
+/* ---- The autopilot -------------------------------------------------------- */
+
+/* AUTO and its chevron, a pair like the panic button's: the lever a hand
+   reaches for, and the rest behind it. */
+.pilot-dock {
+  position: relative;
+  display: flex;
+}
+
+.pilot-arm {
+  min-height: 38px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Armed is a state of the whole desk, so it wears the colour that means
+   "armed" everywhere and is readable from across a booth. */
+.pilot-arm[aria-pressed="true"] {
+  color: #1a1206;
+  background: var(--armed);
+  border-color: var(--armed);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--armed) 55%, transparent);
+}
+
+/* Armed and waiting for music: still armed, visibly not doing anything. */
+.pilot-arm[data-parked="true"] {
+  color: var(--armed);
+  background: color-mix(in srgb, var(--armed) 16%, transparent);
+  box-shadow: none;
+}
+
+[data-theme="blackout"] .pilot-arm[aria-pressed="true"] {
+  color: #000;
+  box-shadow: none;
+}
+
+.pilot-more {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: none;
+  padding: 0 0.45rem;
+  min-width: 0;
+}
+
+.pilot-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 40;
+  width: min(92vw, 22rem);
+  max-height: min(80vh, 40rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* The bar keeps its own labels on one line; a panel hanging from it is
+     prose and has to wrap. */
+  white-space: normal;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface-raised);
+  box-shadow: var(--lift);
+}
+
+.pilot-panel .hint {
+  margin: 0;
+}
+
+.pilot-music {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.pilot-music .segmented {
+  align-self: stretch;
+}
+
+.pilot-music .segmented button {
+  flex: 1 1 0;
+}
+
+.pilot-count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.pilot-count strong {
+  font-size: var(--font-title-2);
+  line-height: 1;
+}
+
+.pilot-count .hint:last-child {
+  margin-left: auto;
+}
+
+/* One dot per beat of the bar, the one sounding lit: counting along at a
+   glance is what tells "it will change on the next one" from "it is stuck". */
+.pilot-beats {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-self: center;
+}
+
+.pilot-beats span {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--fill-1);
+}
+
+.pilot-beats span[data-on="true"] {
+  background: var(--armed);
+}
+
+.pilot-beats span:first-child[data-on="true"] {
+  background: var(--live);
+}
+
+.pilot-energy {
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--fill-2);
+  overflow: hidden;
+}
+
+.pilot-energy span {
+  display: block;
+  height: 100%;
+  background: var(--live);
+  transition: width 400ms linear;
+}
+
+.pilot-layers {
+  background: var(--bg-elevated-1);
+}
+
+.pilot-layer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0.25rem 0.4rem;
+}
+
+.pilot-layer-toggle {
+  min-width: 5.4rem;
+  min-height: 38px;
+  justify-content: center;
+}
+
+.pilot-layer-toggle[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.pilot-layer-toggle[aria-pressed="false"] {
+  color: var(--label-3);
+}
+
+.pilot-layer-now {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.pilot-playing {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pilot-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.pilot-actions button {
+  min-height: 44px;
+  justify-content: center;
+}
+
+/* The rule, inside a function's editor. */
+.pilot-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--separator);
+}
+
+.pilot-rule .segmented {
+  align-self: flex-start;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.pilot-energy-pick {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pilot-energy-pick legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-size: var(--font-footnote, 0.8125rem);
+  color: var(--label-2);
+}
+
+.pilot-energy-pick button[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Every rule at once. */
+.pilot-sheet .sheet-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 1.25rem);
+}
+
+.pilot-layer-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pilot-layer-setting {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.pilot-layer-setting > button {
+  min-width: 6rem;
+  justify-content: center;
+}
+
+.pilot-layer-setting > button[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.pilot-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* The plain proposal and, on a desk with an assistant, the one that asks it:
+   one group, so the second reads as the other way of doing the first. */
+.pilot-table-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pilot-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-subhead, 0.9375rem);
+}
+
+.pilot-table th,
+.pilot-table td {
+  padding: 0.35rem 0.4rem;
+  text-align: center;
+  border-top: 1px solid var(--separator);
+}
+
+.pilot-table thead th {
+  border-top: none;
+  font-weight: 600;
+  color: var(--label-2);
+  font-size: var(--font-footnote, 0.8125rem);
+}
+
+.pilot-table th[scope="row"],
+.pilot-table thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+/* What has no rule recedes: the table reads as the list of what the
+   autopilot has, with the rest waiting behind it. */
+.pilot-table tr[data-ruled="false"] th[scope="row"] {
+  color: var(--label-3);
+}
+
+.pilot-table input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.pilot-table select {
+  max-width: 11rem;
+}
+
+@media (max-width: 640px) {
+  /* The phone's bar has no room for a panel hanging off its right edge. */
+  .pilot-panel {
+    position: fixed;
+    top: auto;
+    right: 0.5rem;
+    left: 0.5rem;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    width: auto;
+  }
+
+  .pilot-table .hint {
+    display: none;
+  }
+}
+
 /* ---- Kiosk: the console and nothing else --------------------------------- */
 
 body[data-kiosk="1"] .rail,
@@ -5369,6 +5820,30 @@ h2.section[data-note="true"] {
 
 .chat-changes [data-kind="delete"] {
   color: var(--danger);
+}
+
+/* A task asked of the assistant from another screen: the same quiet lines as
+   the conversation's tool steps, since they are the same thing seen from
+   somewhere else. */
+.ai-task-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--font-subhead);
+  color: var(--text-dim);
+}
+
+.ai-task-steps li {
+  border-left: 3px solid var(--border);
+  padding-left: 0.75rem;
+}
+
+.ai-task-result {
+  display: block;
+  border-left: 3px solid var(--live);
+  padding-left: 0.75rem;
 }
 
 .chat-notice {

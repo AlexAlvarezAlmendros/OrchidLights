@@ -63,10 +63,43 @@ for evil in '../etc/passwd.qxw' '/etc/passwd.qxw' 'notaproject.txt'; do
         || fail "saving to '$evil' answered $CODE, expected it to be refused"
 done
 
+# The style guide (F13) lives in a section of its own, like the autopilot's
+# rules: it has to reach the file, come back when the file opens, and leave
+# with an undo like any other edit.
+STYLE='{"style":{"style":1,"extends":"electronica-club","color":{"bank":"vivid"},"strobe":{"maxFlashesPerSecond":2}}}'
+curl -sf -X PUT --max-time 5 -H 'Content-Type: application/json' -d "$STYLE" "$BASE/style" > /dev/null \
+    || fail "PUT /style"
+curl -sf -X POST --max-time 5 "$BASE/undo" > /dev/null || fail "POST /undo"
+curl -sf --max-time 5 "$BASE/style" | python3 -c "
+import json, sys
+assert json.load(sys.stdin)['style'] is None, 'undo left the style guide behind'
+" || fail "undo did not take the style guide away"
+curl -sf -X POST --max-time 5 "$BASE/redo" > /dev/null || fail "POST /redo"
+
 curl -sf -X POST --max-time 10 "$BASE/project/save" > /dev/null || fail "POST /project/save"
 
 kill $PID 2>/dev/null || true
 wait $PID 2>/dev/null || true
+
+grep -q '<OrchidLightsStyle>' "$WORK/$NAME" || fail "the style guide did not reach the file"
+
+"$DAEMON" --port "$PORT" --no-output "$WORK/$NAME" > "$WORK/daemon2.log" 2>&1 &
+PID=$!
+for _ in $(seq 1 100); do
+    curl -sf --max-time 1 "$BASE/status" > /dev/null 2>&1 && break
+    sleep 0.2
+done
+curl -sf --max-time 5 "$BASE/style" | python3 -c "
+import json, sys
+got = json.load(sys.stdin)['style']
+want = json.loads('$STYLE')['style']
+assert got == want, f'the style guide came back as {got}'
+" || fail "the style guide did not come back from the file"
+echo "ok   the style guide reaches the file, comes back when it opens, and goes with an undo"
+kill $PID 2>/dev/null || true
+wait $PID 2>/dev/null || true
+# The section is ours and new; the byte-for-byte comparison below walks the
+# sections the original file carried, so it does not see it.
 
 python3 - "$SOURCE" "$WORK/$NAME" <<'PY' || exit 1
 import sys, xml.etree.ElementTree as ET

@@ -26,6 +26,78 @@ export interface FunctionState {
   flashing?: boolean
 }
 
+/* ---- The autopilot ------------------------------------------------------ */
+
+export type AutoRole = 'look' | 'color' | 'position' | 'accent'
+export type AutoLevel = 'low' | 'mid' | 'high'
+export type AutoEnter = 'bar' | 'phrase' | 'section' | 'drop' | 'break'
+export type AutoLayerName = AutoRole | 'tempo'
+
+/** What a function is to the autopilot: its layer, when it may play, and how
+ *  it comes in. Always whole from the daemon; a rule sent may be as short as
+ *  its role. */
+export interface AutoRule {
+  function: number
+  role: AutoRole
+  energy: AutoLevel[]
+  enter: AutoEnter
+  /** Bars. `max: 0` is no limit. */
+  hold: { min: number; max: number }
+  weight: number
+  speed: number
+}
+
+export interface AutoSettings {
+  beatsPerBar: number
+  barsPerPhrase: number
+  /** Bars a layer is left alone after the operator presses something in it. */
+  manualHold: number
+  layers: Record<AutoLayerName, { enabled: boolean; order?: 'random' | 'sequence' }>
+  silence: { after: number; function: number | null }
+}
+
+export interface AutoLayerState {
+  enabled: boolean
+  current?: number | null
+  bars?: number
+  /** Bars left in the operator's hands; 0 when the layer is the autopilot's. */
+  held: number
+}
+
+/** What the autopilot is doing now. Not saved, not undoable. */
+export interface AutoState {
+  armed: boolean
+  /** Silence: nothing is decided until the music is back. */
+  parked: boolean
+  layers: Record<AutoLayerName, AutoLayerState>
+}
+
+/** Where the music is. */
+export interface MusicClock {
+  source: 'internal' | 'audio' | 'none'
+  bpm: number
+  steady: boolean
+  beat: number
+  bar: number
+  beatsPerBar: number
+  barsPerPhrase: number
+  /** 0..1 against the loudest of the last minutes: not a volume. */
+  energy: number
+  level: AutoLevel
+  /** Only while the energy is set by hand. */
+  manualLevel?: AutoLevel
+  hearing: boolean
+  silent: boolean
+  unavailable?: string
+}
+
+export interface Autopilot {
+  settings: AutoSettings
+  rules: AutoRule[]
+  state: AutoState
+  clock: MusicClock
+}
+
 /** Who uses a function: other functions, console widgets, the autostart. */
 export interface FunctionUsage {
   functions: { id: number; name: string; type: string }[]
@@ -768,6 +840,57 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),
+  /* The autopilot. Rules and settings are edits; state is the evening's. */
+  auto: () => json<Autopilot>('/api/v1/auto'),
+  setAutoState: (body: {
+    armed?: boolean
+    layers?: Partial<Record<AutoLayerName, boolean>>
+    energy?: AutoLevel | null
+  }) =>
+    json<{ state: AutoState; clock: MusicClock }>('/api/v1/auto/state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  autoNext: (layer?: 'look' | 'color' | 'position') =>
+    json<{ state: AutoState }>('/api/v1/auto/next', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(layer === undefined ? {} : { layer }),
+    }),
+  autoDownbeat: () => json<{ clock: MusicClock }>('/api/v1/auto/downbeat', { method: 'POST' }),
+  setAutoRule: (id: number, rule: Partial<Omit<AutoRule, 'function'>> & { role: AutoRole }) =>
+    json<AutoRule>(`/api/v1/auto/rules/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(rule),
+    }),
+  removeAutoRule: (id: number) =>
+    json<{ removed: number }>(`/api/v1/auto/rules/${id}`, { method: 'DELETE' }),
+  setAutoSettings: (
+    settings: Partial<Omit<AutoSettings, 'layers' | 'silence'>> & {
+      layers?: Partial<AutoSettings['layers']>
+      silence?: Partial<AutoSettings['silence']>
+    },
+  ) =>
+    json<AutoSettings>('/api/v1/auto/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings),
+    }),
+  /** Everything edited between these two undoes as one entry. */
+  undoBatch: (label: string) =>
+    json<{ open: boolean; label: string }>('/api/v1/undo/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label }),
+    }),
+  undoBatchEnd: () =>
+    json<{ sealed: number; undo: boolean }>('/api/v1/undo/batch', { method: 'DELETE' }),
+  autoSuggest: () =>
+    json<{ suggestions: { function: number; name: string; type: string; role: AutoRole }[] }>(
+      '/api/v1/auto/suggest',
+    ),
   /** Plugin knobs on a patch (ArtNet's IP, OSC's ports…), persisted with it. */
   setPatchParameters: (
     universe: number,

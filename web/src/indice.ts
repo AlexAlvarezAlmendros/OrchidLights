@@ -12,7 +12,7 @@
  * read the way a person reads a cue sheet.
  */
 
-import type { OrchidClient } from '@orchid/mcp/client'
+import type { Autopilot, OrchidClient } from '@orchid/mcp/client'
 
 /** A Virtual Console node as GET /vc returns it, the fields the outline uses. */
 interface VcNode {
@@ -34,7 +34,7 @@ function endpoint(p?: { plugin?: string; line?: string; output?: string; profile
 }
 
 export async function outline(client: OrchidClient): Promise<string> {
-  const [project, fixtures, functions, universes, plan, groups, vc] = await Promise.all([
+  const [project, fixtures, functions, universes, plan, groups, vc, auto] = await Promise.all([
     client.project(),
     client.fixtures(),
     client.functions(),
@@ -46,7 +46,14 @@ export async function outline(client: OrchidClient): Promise<string> {
     client
       .get<VcNode>('/vc')
       .catch(() => null),
+    /* The autopilot's rules: which functions it may choose, and when. A daemon
+       from before it has no such route, and then there is nothing to say. */
+    client
+      .get<Partial<Autopilot>>('/auto')
+      .catch(() => null),
   ])
+
+  const ruleOf = new Map((auto?.rules ?? []).map((rule) => [rule.function, rule]))
 
   const lines: string[] = []
   lines.push(`Proyecto «${project.name}»${project.modified ? ' · con cambios sin guardar' : ''}`)
@@ -96,11 +103,25 @@ export async function outline(client: OrchidClient): Promise<string> {
   for (const f of functions) {
     const path = f.path || '(raíz)'
     const list = byPath.get(path) ?? []
-    list.push(`${f.name} [${f.type}${f.running ? ', CORRIENDO' : ''}]`)
+    const rule = ruleOf.get(f.id)
+    /* Said only for the functions that have one: most do not, and "no rule"
+       forty times over is noise. All three energies is the default, and so is
+       not said either. */
+    const pilot = rule
+      ? `, piloto: ${rule.role}${rule.energy.length < 3 ? ` ${rule.energy.join('+')}` : ''}`
+      : ''
+    list.push(`${f.name} [${f.type}${pilot}${f.running ? ', CORRIENDO' : ''}]`)
     byPath.set(path, list)
   }
   for (const [path, names] of [...byPath].sort(([a], [b]) => a.localeCompare(b))) {
     lines.push(`- ${path}: ${names.join(' · ')}`)
+  }
+
+  if (ruleOf.size > 0) {
+    lines.push(
+      '',
+      `Piloto automático: ${ruleOf.size} funciones con regla · ${auto?.state?.armed ? 'ARMADO' : 'desarmado'}`,
+    )
   }
 
   lines.push('', 'Consola:')

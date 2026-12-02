@@ -41,6 +41,9 @@
 #include "widgetactions.h"
 #include "consolelayout.h"
 #include "audiotriggers.h"
+#include "musicclock.h"
+#include "autorules.h"
+#include "autopilot.h"
 #include "audioplugincache.h"
 #include "audiorenderer.h"
 #include "docwriter.h"
@@ -330,6 +333,21 @@ void ApiServer::registerRoutes()
             /* Working a widget is control, not editing: the same press the
                WebSocket gates on VC control. */
             area = EngineHost::AccessVcControl;
+        }
+        else if (path == QStringLiteral("/api/v1/auto/state")
+                 || path == QStringLiteral("/api/v1/auto/next")
+                 || path == QStringLiteral("/api/v1/auto/downbeat"))
+        {
+            /* Arming the autopilot and nudging it are levers of a show
+               already built, like pressing its buttons. */
+            area = EngineHost::AccessVcControl;
+        }
+        else if (path.startsWith(QStringLiteral("/api/v1/auto"))
+                 || path == QStringLiteral("/api/v1/style"))
+        {
+            /* Its rules and settings are building, and so is the style guide
+               the show is built to. */
+            area = EngineHost::AccessFunctions;
         }
         else if (path.startsWith(QStringLiteral("/api/v1/functions")))
         {
@@ -647,7 +665,7 @@ void ApiServer::registerRoutes()
      * observes the result through GET /functions. */
     m_server->route("/api/v1/functions/<arg>/start",
                     QHttpServerRequest::Method::Post,
-                    [doc, denied, refused, maskForbidden](const QString &rawId, const QHttpServerRequest &request) {
+                    [this, doc, denied, refused, maskForbidden](const QString &rawId, const QHttpServerRequest &request) {
         if (const int refusal = refused(request))
             return refusal == 403 ? maskForbidden() : unauthorized();
 
@@ -659,6 +677,9 @@ void ApiServer::registerRoutes()
         Function *function = doc->function(id);
         if (function == nullptr)
             return jsonError(StatusCode::NotFound, QStringLiteral("No such function"));
+
+        /* A hand on the show, as far as the autopilot is concerned. */
+        m_engine->pilot()->noteManual(id);
 
         if (function->isRunning() == false)
             function->start(doc->masterTimer(), FunctionParent::master());
@@ -669,7 +690,7 @@ void ApiServer::registerRoutes()
 
     m_server->route("/api/v1/functions/<arg>/stop",
                     QHttpServerRequest::Method::Post,
-                    [doc, denied, refused, maskForbidden](const QString &rawId, const QHttpServerRequest &request) {
+                    [this, doc, denied, refused, maskForbidden](const QString &rawId, const QHttpServerRequest &request) {
         if (const int refusal = refused(request))
             return refusal == 403 ? maskForbidden() : unauthorized();
 
@@ -681,6 +702,8 @@ void ApiServer::registerRoutes()
         Function *function = doc->function(id);
         if (function == nullptr)
             return jsonError(StatusCode::NotFound, QStringLiteral("No such function"));
+
+        m_engine->pilot()->noteManual(id);
 
         if (function->isRunning())
             function->stop(FunctionParent::master());
@@ -2184,6 +2207,33 @@ void ApiServer::registerRoutes()
                 }
             }
 
+            /* "heads" is what GET returns under the same name -- fixture, head,
+               offset, reverse, mode, and a "name" that is only there for
+               people and is ignored here -- so a body read can be written back
+               as it came. Absent fields take the engine's defaults. */
+            QList<DocWriter::EfxHead> heads;
+            const bool hasHeads = body.value("heads").isArray();
+            if (hasHeads)
+            {
+                for (const QJsonValue &value : body.value("heads").toArray())
+                {
+                    const QJsonObject entry = value.toObject();
+                    if (value.isObject() == false || entry.value("fixture").isDouble() == false
+                        || entry.value("fixture").toInt(-1) < 0)
+                    {
+                        return jsonError(StatusCode::BadRequest,
+                                         QStringLiteral("Each head needs a \"fixture\" id"));
+                    }
+                    DocWriter::EfxHead head;
+                    head.fixture = quint32(entry.value("fixture").toInt());
+                    head.head = entry.value("head").toInt(0);
+                    head.offset = entry.value("offset").toInt(0);
+                    head.reverse = entry.value("reverse").toBool(false);
+                    head.mode = entry.value("mode").toString();
+                    heads.append(head);
+                }
+            }
+
             /* setEfx reads width, height, xOffset and the rest off the top
                level, but GET returns them nested under "geometry" -- so the
                write did not accept what the read emitted, and a client that
@@ -2202,7 +2252,8 @@ void ApiServer::registerRoutes()
             }
 
             result = DocWriter::setEfx(doc, id, efxBody.value("algorithm").toString(), efxBody,
-                                       hasFixtures ? &fixtures : nullptr);
+                                       hasFixtures ? &fixtures : nullptr,
+                                       hasHeads ? &heads : nullptr);
             break;
         }
         case Function::SceneType:
@@ -2417,6 +2468,24 @@ void ApiServer::registerRoutes()
             }
 
             const DocWriter::Result result = DocWriter::setFixtureGroupMembers(doc, id, members);
+            if (result.ok == false)
+                return jsonError(StatusCode::BadRequest, result.error);
+        }
+
+        /* A size without cells lays the members out in that grid, after any
+           change of members: {"fixtures": [...], "size": {4, 2}} is "these
+           fixtures, as a 4x2". It used to be read only next to "cells", so a
+           size sent alone was accepted and did nothing. */
+        if (body.contains("cells") == false && body.contains("size"))
+        {
+            if (body.value("size").isObject() == false)
+            {
+                return jsonError(StatusCode::BadRequest,
+                                 QStringLiteral("\"size\" is {\"width\", \"height\"}"));
+            }
+            const QJsonObject size = body.value("size").toObject();
+            const DocWriter::Result result = DocWriter::setFixtureGroupSize(
+                doc, id, size.value("width").toInt(0), size.value("height").toInt(0));
             if (result.ok == false)
                 return jsonError(StatusCode::BadRequest, result.error);
         }
@@ -4300,24 +4369,24 @@ void ApiServer::registerRoutes()
     });
 
     /* The global beat: QLC+'s BPM toolbar. Internal means the engine's own
-       metronome; chasers whose tempo is Beats advance on it. */
+       metronome; audio means the beat tracker on the input. Chasers whose
+       tempo is Beats advance on it either way. */
     m_server->route("/api/v1/beat", QHttpServerRequest::Method::Get,
-                    [doc, denied, refused, maskForbidden](const QHttpServerRequest &request) {
+                    [this, doc, denied, refused, maskForbidden](const QHttpServerRequest &request) {
         if (const int refusal = refused(request))
             return refusal == 403 ? maskForbidden() : unauthorized();
 
-        /* Through InputOutputMap rather than straight at the timer: the
-           generator type is what the .qxw persists, and a project can arrive
-           with the metronome already armed. */
+        /* Through the clock, which reads the engine's generator type: that is
+           what the .qxw persists, and a project can arrive with the metronome
+           already armed. */
         QJsonObject body;
-        body["source"] = doc->inputOutputMap()->beatGeneratorType() == InputOutputMap::Internal
-            ? QStringLiteral("internal") : QStringLiteral("none");
+        body["source"] = MusicClock::sourceName(m_engine->clock()->source());
         body["bpm"] = doc->masterTimer()->bpmNumber();
         return QHttpServerResponse(body);
     });
 
     m_server->route("/api/v1/beat", QHttpServerRequest::Method::Put,
-                    [doc, denied, refused, maskForbidden](const QHttpServerRequest &request) {
+                    [this, doc, denied, refused, maskForbidden](const QHttpServerRequest &request) {
         if (const int refusal = refused(request))
             return refusal == 403 ? maskForbidden() : unauthorized();
 
@@ -4326,17 +4395,19 @@ void ApiServer::registerRoutes()
 
         if (body.contains("source"))
         {
-            const QString source = body.value("source").toString();
-            if (source == QStringLiteral("internal"))
-                map->setBeatGeneratorType(InputOutputMap::Internal);
-            else if (source == QStringLiteral("none"))
-                map->setBeatGeneratorType(InputOutputMap::Disabled);
-            else
+            MusicClock::Source source = MusicClock::None;
+            if (MusicClock::sourceFromName(body.value("source").toString(), source) == false)
             {
                 return jsonError(StatusCode::BadRequest,
-                                 QStringLiteral("\"source\" is internal or none (external "
-                                                "sources arrive with MIDI clock support)"));
+                                 QStringLiteral("\"source\" is internal, audio or none"));
             }
+
+            /* Audio is refused on a machine with nothing to listen with,
+               rather than accepted into a beat that never comes. */
+            QString error;
+            if (m_engine->clock()->setSource(source, error) == false)
+                return jsonError(StatusCode::BadRequest, error);
+
             doc->setModified();
         }
 
@@ -4354,10 +4425,260 @@ void ApiServer::registerRoutes()
         }
 
         QJsonObject response;
-        response["source"] = map->beatGeneratorType() == InputOutputMap::Internal
-            ? QStringLiteral("internal") : QStringLiteral("none");
+        response["source"] = MusicClock::sourceName(m_engine->clock()->source());
         response["bpm"] = doc->masterTimer()->bpmNumber();
         return QHttpServerResponse(response);
+    });
+
+    /* ---- The autopilot --------------------------------------------------- *
+     *
+     * Three kinds of thing behind one prefix, and the difference matters to
+     * who may do them. The rules and the settings are the show's: edits, held
+     * until saved, inside undo. Armed, the layers switched for tonight and the
+     * energy set by hand are the evening's: not edits, not saved, and within
+     * reach of an operator's device. And the clock is nobody's -- it is read.
+     */
+    const auto autoBody = [this]() {
+        QJsonObject body;
+        body["settings"] = m_engine->autoRules()->settings().toJson();
+        body["rules"] = m_engine->autoRules()->rulesJson();
+        body["state"] = m_engine->pilot()->stateJson();
+        body["clock"] = m_engine->clock()->toJson();
+        return body;
+    };
+
+    m_server->route("/api/v1/auto", QHttpServerRequest::Method::Get,
+                    [refused, maskForbidden, autoBody](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        return QHttpServerResponse(autoBody());
+    });
+
+    /* A role for every function without a rule. Read only: it proposes, and
+       whoever asked decides what to write. */
+    m_server->route("/api/v1/auto/suggest", QHttpServerRequest::Method::Get,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        QJsonObject body;
+        body["suggestions"] = m_engine->autoRules()->suggestions();
+        return QHttpServerResponse(body);
+    });
+
+    /* ---- The style guide (F13) --------------------------------------------
+     *
+     * Kept, saved and undone here; understood in mcp/src/styles/, which
+     * resolves the inheritance and knows what every knob may be. The same
+     * shape both ways: {"style": {...}} or {"style": null}. */
+    m_server->route("/api/v1/style", QHttpServerRequest::Method::Get,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        const QJsonObject style = m_engine->projectStyle().style();
+        QJsonObject body;
+        body["style"] = style.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(style);
+        return QHttpServerResponse(body);
+    });
+
+    m_server->route("/api/v1/style", QHttpServerRequest::Method::Put,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(request.body(), &parseError);
+        const QJsonValue style = document.object().value("style");
+        if (parseError.error != QJsonParseError::NoError || document.isObject() == false
+            || (style.isObject() == false && style.isNull() == false))
+        {
+            return jsonError(StatusCode::BadRequest,
+                             QStringLiteral("Expected {\"style\": {...}} or {\"style\": null}"));
+        }
+
+        QString error;
+        if (m_engine->setProjectStyle(style.toObject(), error) == false)
+            return jsonError(StatusCode::BadRequest, error);
+
+        const QJsonObject stored = m_engine->projectStyle().style();
+        QJsonObject body;
+        body["style"] = stored.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(stored);
+        return QHttpServerResponse(body);
+    });
+
+    m_server->route("/api/v1/auto/settings", QHttpServerRequest::Method::Put,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(request.body(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || document.isObject() == false)
+            return jsonError(StatusCode::BadRequest, QStringLiteral("Expected a JSON object"));
+
+        /* Laid over what is there: a body that names one field changes one
+           field. Parsed in AutoRules::parseSettings, where the names are. */
+        AutoSettings settings;
+        QString error;
+        if (m_engine->autoRules()->parseSettings(document.object(), settings, error) == false)
+            return jsonError(StatusCode::BadRequest, error);
+
+        m_engine->setAutoSettings(settings);
+        return QHttpServerResponse(m_engine->autoRules()->settings().toJson());
+    });
+
+    m_server->route("/api/v1/auto/rules/<arg>", QHttpServerRequest::Method::Put,
+                    [this, refused, maskForbidden](const QString &rawId,
+                                                   const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        bool ok = false;
+        const quint32 id = rawId.toUInt(&ok);
+        if (ok == false)
+            return jsonError(StatusCode::BadRequest, QStringLiteral("Function id must be a number"));
+
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(request.body(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || document.isObject() == false)
+            return jsonError(StatusCode::BadRequest, QStringLiteral("Expected a JSON object"));
+
+        AutoRule rule;
+        QString error;
+        if (AutoRules::parseRule(document.object(), rule, error) == false)
+            return jsonError(StatusCode::BadRequest, error);
+
+        if (m_engine->setAutoRule(id, rule, error) == false)
+            return jsonError(StatusCode::NotFound, error);
+
+        return QHttpServerResponse(m_engine->autoRules()->rule(id).toJson(id));
+    });
+
+    m_server->route("/api/v1/auto/rules/<arg>", QHttpServerRequest::Method::Delete,
+                    [this, refused, maskForbidden](const QString &rawId,
+                                                   const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        bool ok = false;
+        const quint32 id = rawId.toUInt(&ok);
+        if (ok == false)
+            return jsonError(StatusCode::BadRequest, QStringLiteral("Function id must be a number"));
+
+        QString error;
+        if (m_engine->removeAutoRule(id, error) == false)
+            return jsonError(StatusCode::NotFound, error);
+
+        QJsonObject response;
+        response["removed"] = qint64(id);
+        return QHttpServerResponse(response);
+    });
+
+    /* Arm it, switch a layer for tonight, set the energy by hand. Not an
+       edit: nothing here is saved and undo does not see it. */
+    m_server->route("/api/v1/auto/state", QHttpServerRequest::Method::Put,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(request.body(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || document.isObject() == false)
+            return jsonError(StatusCode::BadRequest, QStringLiteral("Expected a JSON object"));
+        const QJsonObject body = document.object();
+
+        /* Checked whole before anything is touched: a body that arms and names
+           a layer that does not exist must not leave the desk armed. */
+        if (body.contains("armed") && body.value("armed").isBool() == false)
+            return jsonError(StatusCode::BadRequest, QStringLiteral("\"armed\" is true or false"));
+
+        const QJsonObject layers = body.value("layers").toObject();
+        if (body.contains("layers") && body.value("layers").isObject() == false)
+            return jsonError(StatusCode::BadRequest, QStringLiteral("\"layers\" is an object"));
+        for (auto it = layers.constBegin(); it != layers.constEnd(); ++it)
+        {
+            AutoRule::Role ignored;
+            if ((it.key() != QStringLiteral("tempo")
+                 && AutoRule::roleFromName(it.key(), ignored) == false)
+                || it.value().isBool() == false)
+            {
+                return jsonError(StatusCode::BadRequest,
+                                 QStringLiteral("\"layers\" switches look, color, position, "
+                                                "accent or tempo, each true or false"));
+            }
+        }
+
+        int manual = -2;
+        if (body.contains("energy"))
+        {
+            EnergyMeter::Level level = EnergyMeter::Mid;
+            if (body.value("energy").isNull())
+                manual = -1;
+            else if (MusicClock::levelFromName(body.value("energy").toString(), level))
+                manual = int(level);
+            else
+            {
+                return jsonError(StatusCode::BadRequest,
+                                 QStringLiteral("\"energy\" is low, mid or high, or null to "
+                                                "give it back to the measure"));
+            }
+        }
+
+        if (manual != -2)
+            m_engine->clock()->setManualLevel(manual);
+        for (auto it = layers.constBegin(); it != layers.constEnd(); ++it)
+            m_engine->pilot()->setLayerEnabled(it.key(), it.value().toBool());
+        if (body.contains("armed"))
+            m_engine->pilot()->setArmed(body.value("armed").toBool());
+
+        QJsonObject response;
+        response["state"] = m_engine->pilot()->stateJson();
+        response["clock"] = m_engine->clock()->toJson();
+        return QHttpServerResponse(response);
+    });
+
+    /* Move on at the next bar line: one layer, or all of them. */
+    m_server->route("/api/v1/auto/next", QHttpServerRequest::Method::Post,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        const QJsonObject body = QJsonDocument::fromJson(request.body()).object();
+        const QString layer = body.value("layer").toString();
+
+        if (m_engine->pilot()->armed() == false)
+        {
+            return jsonError(StatusCode::Conflict,
+                             QStringLiteral("The autopilot is not armed; PUT /api/v1/auto/state "
+                                            "{\"armed\": true} first"));
+        }
+
+        if (m_engine->pilot()->next(layer) == false)
+        {
+            return jsonError(StatusCode::BadRequest,
+                             QStringLiteral("\"layer\" is look, color or position, or left out "
+                                            "for all three"));
+        }
+
+        QJsonObject response;
+        response["state"] = m_engine->pilot()->stateJson();
+        return QHttpServerResponse(response, StatusCode::Accepted);
+    });
+
+    /* "One is here." The beat tracker finds a pulse, not a downbeat; this is
+       how a person tells the desk where the bar starts. */
+    m_server->route("/api/v1/auto/downbeat", QHttpServerRequest::Method::Post,
+                    [this, refused, maskForbidden](const QHttpServerRequest &request) {
+        if (const int refusal = refused(request))
+            return refusal == 403 ? maskForbidden() : unauthorized();
+
+        m_engine->clock()->downbeat();
+
+        QJsonObject response;
+        response["clock"] = m_engine->clock()->toJson();
+        return QHttpServerResponse(response, StatusCode::Accepted);
     });
 
     /* The kiosk access mask: which areas an untrusted client may touch.

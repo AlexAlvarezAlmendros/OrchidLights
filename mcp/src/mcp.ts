@@ -2,9 +2,9 @@
 /**
  * El servidor MCP de OrchidLights.
  *
- * Diecinueve herramientas, no ciento cincuenta. El daemon expone una
+ * Veinte herramientas, no ciento sesenta. El daemon expone una
  * operación por cosa que se puede hacer, que es lo correcto para un API y lo
- * peor posible para un agente: con ciento cincuenta herramientas delante,
+ * peor posible para un agente: con ciento sesenta herramientas delante,
  * el contexto se gasta en elegir. Aquí hay una por *tarea* —describir el
  * proyecto, aplicarlo, buscar una lámpara, mirar el universo de vuelta— y una
  * sola salida de emergencia, `orchid_request`, para lo que no entre en ninguna.
@@ -23,6 +23,7 @@ import { stringify as stringifyYaml } from 'yaml'
 import { z } from 'zod'
 import { OrchidClient, OrchidError } from './client.js'
 import { deskOptions } from './config.js'
+import { describePilot } from './pilot.js'
 import { SpecError, applySpec } from './spec/apply.js'
 import { exportSpec } from './spec/export.js'
 import type { ShowSpec } from './spec/types.js'
@@ -415,6 +416,67 @@ server.registerTool(
 )
 
 server.registerTool(
+  'orchid_auto',
+  {
+    title: 'El piloto automático',
+    description:
+      'En cada compás decide qué suena en cada capa del show —look, color, posición, acento ' +
+      'y tempo— según la regla de cada función y la energía de la música. Sin argumentos ' +
+      'cuenta cómo está. Con ellos lo maneja: armarlo, apagar una capa esta noche, fijar la ' +
+      'energía a mano, pedirle que cambie ya o decirle dónde está el uno. NADA de esto es una ' +
+      'edición: no se guarda y orchid_undo no lo ve. Las REGLAS sí lo son y no se escriben ' +
+      'aquí: van en `auto:` de cada función del documento (orchid_export para verlas, ' +
+      'orchid_apply para cambiarlas), y `suggest` propone un rol para las que no tienen. Una ' +
+      'función sin regla no existe para el piloto. Una pulsación del operador le quita esa ' +
+      'capa durante unos compases, y STOP ALL lo desarma.',
+    inputSchema: {
+      armed: z.boolean().optional().describe('Armarlo o desarmarlo.'),
+      layers: z
+        .object({
+          look: z.boolean().optional(),
+          color: z.boolean().optional(),
+          position: z.boolean().optional(),
+          accent: z.boolean().optional(),
+          tempo: z.boolean().optional(),
+        })
+        .optional()
+        .describe('Capas encendidas o apagadas esta noche, por encima del proyecto.'),
+      energy: z
+        .enum(['low', 'mid', 'high', 'measured'])
+        .optional()
+        .describe('Fijar el nivel a mano; `measured` se lo devuelve a la medida del audio.'),
+      next: z
+        .enum(['all', 'look', 'color', 'position'])
+        .optional()
+        .describe('Que esa capa cambie en el siguiente compás.'),
+      downbeat: z.boolean().optional().describe('«El uno es aquí»: recoloca el compás.'),
+      suggest: z
+        .boolean()
+        .optional()
+        .describe('Proponer un rol para las funciones sin regla. No escribe nada.'),
+    },
+  },
+  async ({ armed, layers, energy, next, downbeat, suggest }) =>
+    guard(async () => {
+      if (suggest) {
+        return yaml(await client.get('/auto/suggest'))
+      }
+
+      const state: Record<string, unknown> = {}
+      if (armed !== undefined) state.armed = armed
+      if (layers !== undefined) state.layers = layers
+      if (energy !== undefined) state.energy = energy === 'measured' ? null : energy
+      if (Object.keys(state).length > 0) await client.put('/auto/state', state)
+
+      if (downbeat) await client.post('/auto/downbeat')
+      if (next !== undefined) await client.post('/auto/next', next === 'all' ? {} : { layer: next })
+
+      const [auto, functions] = await Promise.all([client.auto(), client.functions()])
+      return text(describePilot(auto, new Map(functions.map((f) => [f.id, f.name]))))
+    }),
+)
+
+server.registerTool(
   'orchid_press',
   {
     title: 'Pulsar un widget de la consola',
@@ -576,7 +638,7 @@ server.registerTool(
   {
     title: 'Cualquier otra operación del API',
     description:
-      'Las herramientas de arriba cubren lo que se hace a diario, pero el daemon expone 150 ' +
+      'Las herramientas de arriba cubren lo que se hace a diario, pero el daemon expone 160 ' +
       'operaciones: editar el cuerpo de una escena canal a canal, mover la timeline de un ' +
       'show, crear perfiles de entrada, colocar fixtures en el escenario 3D. Lee el recurso ' +
       '`orchid://routes` para ver todas, o `orchid://contract` para la forma exacta de una, ' +
@@ -630,7 +692,7 @@ server.registerResource(
   'routes',
   'orchid://routes',
   {
-    title: 'Las 150 operaciones, en una línea cada una',
+    title: 'Las 160 operaciones, en una línea cada una',
     description:
       'El índice para orchid_request: método, ruta y qué hace. Mucho más corto que el ' +
       'contrato entero, y suficiente para encontrar la operación que hace falta.',

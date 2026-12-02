@@ -16,6 +16,9 @@
     "allow-pick-open-file",
     "allow-pick-save-file",
     "allow-take-pending-open",
-    "allow-resolve-close"
+    "allow-resolve-close",
+    "allow-toggle-fullscreen",
+    "allow-enter-kiosk",
+    "allow-leave-kiosk"
   ]
 }

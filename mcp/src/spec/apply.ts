@@ -19,10 +19,25 @@
  * pide explícitamente lo contrario.
  */
 
-import type { Fixture, FixtureGroup, FunctionSummary, OrchidClient, Universe } from '../client.js'
+import type {
+  Autopilot,
+  Fixture,
+  FixtureGroup,
+  FunctionSummary,
+  OrchidClient,
+  Universe,
+} from '../client.js'
+import { type StyleDoc, resolveStyle } from '../styles/resolve.js'
+import { checkAuto, planAuto } from './auto.js'
 import { ChannelNames } from './channels.js'
 import { Resolver } from './resolver.js'
-import { type FunctionSpec, SPEC_VERSION, type ShowSpec, type WidgetSpec } from './types.js'
+import {
+  type ChaserStepSpec,
+  type FunctionSpec,
+  SPEC_VERSION,
+  type ShowSpec,
+  type WidgetSpec,
+} from './types.js'
 
 export interface ApplyOptions {
   /** Calcular el plan y no aplicarlo. Un agente que no puede ensayar aprende rompiendo. */
@@ -89,16 +104,23 @@ interface Current {
   bodies: Map<number, Record<string, unknown>>
   channels: ChannelNames
   startupFunction: number
+  /** El piloto automático; `undefined` si el daemon es anterior a él. */
+  auto: Autopilot | undefined
 }
 
 async function read(client: OrchidClient, spec: ShowSpec): Promise<Current> {
-  const [fixtures, functions, universes, groups, plan, project] = await Promise.all([
+  const [fixtures, functions, universes, groups, plan, project, auto] = await Promise.all([
     client.fixtures(),
     client.functions(),
     client.universes(),
     client.fixtureGroups(),
     client.plan(),
     client.project(),
+    // Un daemon anterior al piloto contesta 404, y eso solo es un problema si
+    // el documento lleva reglas: se decide en checkAuto, no aquí.
+    client
+      .auto()
+      .catch(() => undefined),
   ])
 
   // Los cuerpos solo de las funciones que el documento describe: leer los de un
@@ -141,6 +163,7 @@ async function read(client: OrchidClient, spec: ShowSpec): Promise<Current> {
     bodies,
     channels: await ChannelNames.of(client, touched),
     startupFunction: project.startupFunction,
+    auto,
   }
 }
 
@@ -233,6 +256,34 @@ export async function planApply(
   problems.push(...(await checkPatchable(client, spec)))
   problems.push(...(await checkProfiles(client, spec, current)))
   problems.push(...checkTypes(spec, current))
+  problems.push(
+    ...checkAuto(
+      spec,
+      current.auto,
+      // Los nombres que habrá después de aplicar, como en checkReferences.
+      new Set([
+        ...current.functions.map((f) => f.name),
+        ...(spec.functions ?? []).map((f) => f.name),
+      ]),
+    ),
+  )
+
+  if (
+    spec.beat?.source !== undefined &&
+    !['internal', 'audio', 'none'].includes(spec.beat.source)
+  ) {
+    problems.push(`beat: la fuente es internal, audio o none, no "${spec.beat.source}"`)
+  }
+  if (
+    spec.beat?.bpm !== undefined &&
+    !(Number.isInteger(spec.beat.bpm) && spec.beat.bpm >= 1 && spec.beat.bpm <= 500)
+  ) {
+    problems.push(`beat: el BPM es un entero de 1 a 500, no ${spec.beat.bpm}`)
+  }
+
+  // La guía, entera y con su herencia, como el resto del documento: un mando
+  // mal escrito que pasara callado sería un gusto que se cree aplicado.
+  if (spec.style) problems.push(...resolveStyle(spec.style).problems)
 
   if (problems.length > 0) return { actions: [], problems }
 
@@ -241,7 +292,12 @@ export async function planApply(
   planFixtures(client, spec, current, actions, options)
   planGroups(client, spec, current, actions, options)
   planFunctions(client, spec, current, actions, options)
+  // Después de las funciones: una regla es de una función, y la función
+  // tiene que existir para que su nombre tenga un id.
+  planAuto(client, spec, current.auto, current.functions, actions, options.prune === true)
   planStartup(client, spec, current, actions)
+  if (spec.beat) actions.push(...(await planBeat(client, spec.beat)))
+  if (spec.style !== undefined) actions.push(...(await planStyle(client, spec.style)))
 
   if (spec.console) actions.push(...(await planConsole(client, spec.console.widgets ?? [])))
 
@@ -302,10 +358,62 @@ function checkReferences(spec: ShowSpec, current: Current): string[] {
         problems.push(`fixtureGroups: "${group.name}" nombra la fixture "${name}", que no existe`)
       }
     }
+    const seenCells = new Set<string>()
+    const seenHeads = new Set<string>()
     for (const cell of group.cells ?? []) {
+      const where = `fixtureGroups: la celda (${cell.x},${cell.y}) de "${group.name}"`
       if (!fixtures.has(cell.fixture)) {
+        problems.push(`${where} nombra la fixture "${cell.fixture}", que no existe`)
+      }
+      if (
+        !Number.isInteger(cell.x) ||
+        !Number.isInteger(cell.y) ||
+        cell.x < 0 ||
+        cell.y < 0 ||
+        (group.size && (cell.x >= group.size.width || cell.y >= group.size.height))
+      ) {
         problems.push(
-          `fixtureGroups: la celda (${cell.x},${cell.y}) de "${group.name}" nombra la fixture "${cell.fixture}", que no existe`,
+          group.size
+            ? `${where} cae fuera de una rejilla de ${group.size.width}×${group.size.height}`
+            : `${where} no es una celda: x e y son enteros desde 0`,
+        )
+      }
+      if (seenCells.has(`${cell.x},${cell.y}`)) problems.push(`${where} está dos veces`)
+      seenCells.add(`${cell.x},${cell.y}`)
+      const head = `${cell.fixture}\u0000${cell.head ?? 0}`
+      if (seenHeads.has(head)) {
+        problems.push(
+          `${where}: la cabeza ${cell.head ?? 0} de "${cell.fixture}" ya tiene otra celda`,
+        )
+      }
+      seenHeads.add(head)
+    }
+    // Las celdas dicen quién está en el grupo. Si el documento da también la
+    // lista, tienen que decir lo mismo: un miembro sin celda deja de serlo al
+    // aplicar, y el documento lo vería distinto en cada pasada.
+    if (group.cells !== undefined && group.fixtures !== undefined) {
+      const placed = new Set(group.cells.map((cell) => cell.fixture))
+      for (const name of group.fixtures) {
+        if (!placed.has(name)) {
+          problems.push(`fixtureGroups: "${group.name}" tiene a "${name}" en fixtures y sin celda`)
+        }
+      }
+      for (const name of placed) {
+        if (!group.fixtures.includes(name)) {
+          problems.push(
+            `fixtureGroups: "${group.name}" tiene una celda de "${name}", que no está en fixtures`,
+          )
+        }
+      }
+    }
+    // Sin celdas escritas, el daemon reparte los miembros por la rejilla, una
+    // celda por cabeza: si ni siquiera caben las fixtures, se dice aquí, antes
+    // de tocar nada, y no a mitad de aplicar.
+    if (group.cells === undefined && group.size && group.fixtures) {
+      const room = group.size.width * group.size.height
+      if (group.fixtures.length > room) {
+        problems.push(
+          `fixtureGroups: "${group.name}" tiene ${group.fixtures.length} fixtures y una rejilla de ${group.size.width}×${group.size.height}, donde caben ${room}`,
         )
       }
     }
@@ -327,9 +435,20 @@ function checkReferences(spec: ShowSpec, current: Current): string[] {
         problems.push(`functions: "${fn.name}" contiene "${member}", que no existe`)
       }
     }
+    const seenHeads = new Set<string>()
     for (const head of fn.heads ?? []) {
       if (!fixtures.has(head.fixture)) {
         problems.push(`functions: "${fn.name}" apunta "${head.fixture}", que no existe`)
+      }
+      const where = `functions: "${fn.name}", cabeza ${head.head ?? 0} de "${head.fixture}"`
+      const key = `${head.fixture}\u0000${head.head ?? 0}`
+      if (seenHeads.has(key)) problems.push(`${where}: está dos veces`)
+      seenHeads.add(key)
+      if (head.offset !== undefined && !(head.offset >= 0 && head.offset <= 359)) {
+        problems.push(`${where}: el desfase va de 0 a 359 grados, no ${head.offset}`)
+      }
+      if (head.mode !== undefined && efxMode(head.mode) === undefined) {
+        problems.push(`${where}: el modo es Position, Dimmer o RGB, no "${head.mode}"`)
       }
     }
     if (fn.group !== undefined && !groups.has(fn.group)) {
@@ -341,13 +460,60 @@ function checkReferences(spec: ShowSpec, current: Current): string[] {
   }
 
   for (const widget of flatten(spec.console?.widgets ?? [])) {
+    const where = `console: el widget "${widget.caption ?? widget.type}"`
     for (const key of ['functionId', 'chaserId'] as const) {
       const name = widget[key]
       if (name !== undefined && !functions.has(name)) {
-        problems.push(
-          `console: el widget "${widget.caption ?? widget.type}" apunta a "${name}", que no existe`,
-        )
+        problems.push(`${where} apunta a "${name}", que no existe`)
       }
+    }
+    if (widget.adjust) {
+      if (widget.type.toLowerCase() !== 'slider') {
+        problems.push(`${where} es un ${widget.type}, y solo un slider ajusta funciones`)
+      }
+      if (!functions.has(widget.adjust.function)) {
+        problems.push(`${where} ajusta "${widget.adjust.function}", que no existe`)
+      }
+      const attribute = widget.adjust.attribute
+      if (attribute !== undefined && !(Number.isInteger(attribute) && attribute >= 0)) {
+        problems.push(`${where}: el atributo que ajusta es un índice desde 0, no ${attribute}`)
+      }
+    }
+    const isDial = widget.type.toLowerCase() === 'speeddial'
+    const dialKeys = ['speedTargets', 'speedMs', 'speedMin', 'speedMax', 'speedInputs'] as const
+    if (!isDial && dialKeys.some((key) => widget[key] !== undefined)) {
+      problems.push(
+        `${where} es un ${widget.type}, y solo un speeddial tiene speedTargets y compañía`,
+      )
+    }
+    for (const target of widget.speedTargets ?? []) {
+      if (!functions.has(target.function)) {
+        problems.push(`${where} mueve "${target.function}", que no existe`)
+      }
+      for (const key of ['fadeIn', 'fadeOut', 'duration'] as const) {
+        const value = target[key]
+        if (value !== undefined && !(Number.isInteger(value) && value >= 0 && value <= 10)) {
+          problems.push(
+            `${where}: el multiplicador ${key} de "${target.function}" va de 0 (dejarlo) a 10 (16×); 6 es 1×, no ${value}`,
+          )
+        }
+      }
+    }
+    const controls = new Set<string>()
+    for (const input of widget.speedInputs ?? []) {
+      const control = String(input.control).toLowerCase()
+      if (!['tap', 'multiply', 'divide', 'reset'].includes(control)) {
+        problems.push(`${where}: un mando es tap, multiply, divide o reset, no "${input.control}"`)
+      }
+      if (controls.has(control)) problems.push(`${where}: "${control}" está dos veces`)
+      controls.add(control)
+    }
+    if (
+      widget.speedMin !== undefined &&
+      widget.speedMax !== undefined &&
+      widget.speedMin > widget.speedMax
+    ) {
+      problems.push(`${where}: speedMin no puede pasar de speedMax`)
     }
   }
 
@@ -741,19 +907,41 @@ function planGroups(
     mentioned.add(wanted.name)
     const existing = byName.get(wanted.name)
 
+    // La rejilla es lo que decide hacia dónde corre una matriz: qué cabeza de
+    // qué foco va en cada celda. Con `cells`, se escribe entera; sin ellas, un
+    // `size` coloca los miembros en esa rejilla, una celda por cabeza.
+    const gridSize = wanted.cells === undefined ? undefined : (wanted.size ?? sizeOf(wanted.cells))
+    const writeGrid = async (resolver: Resolver, groupId: number) => {
+      const cells = await Promise.all(
+        (wanted.cells ?? []).map(async (cell) => ({
+          x: cell.x,
+          y: cell.y,
+          fixture: (await resolver.fixture(cell.fixture)).id,
+          head: cell.head ?? 0,
+        })),
+      )
+      await client.patch(`/fixture-groups/${groupId}`, { size: gridSize, cells })
+    }
+
     if (existing === undefined) {
+      // Un grupo escrito solo con celdas tiene por miembros los de sus celdas,
+      // y nace con ellos: el plan lo cuenta bien y el grupo no pasa vacío por
+      // la mesa entre las dos escrituras.
+      const members = wanted.fixtures ?? [...new Set((wanted.cells ?? []).map((c) => c.fixture))]
       actions.push({
         section: 'fixtureGroups',
         kind: 'create',
         name: wanted.name,
-        detail: `${wanted.fixtures?.length ?? 0} fixtures`,
+        detail: `${members.length} fixtures`,
         run: async (resolver) => {
-          const ids = await resolver.fixtureIds(wanted.fixtures ?? [])
+          const ids = await resolver.fixtureIds(members)
           const created = await client.post<{ id: number }>('/fixture-groups', {
             name: wanted.name,
             fixtures: ids,
           })
-          if (wanted.size) {
+          if (wanted.cells !== undefined) {
+            await writeGrid(resolver, created.id)
+          } else if (wanted.size) {
             await client.patch(`/fixture-groups/${created.id}`, { size: wanted.size })
           }
         },
@@ -767,16 +955,38 @@ function planGroups(
 
     const membersDiffer =
       wanted.fixtures !== undefined && !same([...members].sort(), [...wanted.fixtures].sort())
-    const sizeDiffers = wanted.size !== undefined && !same(existing.size, wanted.size)
+    const sizeDiffers =
+      (wanted.size !== undefined || gridSize !== undefined) &&
+      !same(existing.size, gridSize ?? wanted.size)
+    const cellsDiffer =
+      wanted.cells !== undefined &&
+      !same(
+        sortCells(
+          (existing.cells ?? []).map((cell) => ({
+            x: cell.x,
+            y: cell.y,
+            fixture: fixtureName.get(cell.fixture),
+            head: cell.head ?? 0,
+          })),
+        ),
+        sortCells(wanted.cells.map((cell) => ({ ...cell, head: cell.head ?? 0 }))),
+      )
 
-    if (!membersDiffer && !sizeDiffers) continue
+    if (!membersDiffer && !sizeDiffers && !cellsDiffer) continue
 
     actions.push({
       section: 'fixtureGroups',
       kind: 'update',
       name: wanted.name,
-      detail: [membersDiffer && 'miembros', sizeDiffers && 'rejilla'].filter(Boolean).join(' y '),
+      detail: [membersDiffer && 'miembros', (sizeDiffers || cellsDiffer) && 'rejilla']
+        .filter(Boolean)
+        .join(' y '),
       run: async (resolver) => {
+        // Las celdas dicen también quién está: con ellas, los miembros salen solos.
+        if (wanted.cells !== undefined) {
+          await writeGrid(resolver, existing.id)
+          return
+        }
         const body: Record<string, unknown> = {}
         if (membersDiffer) body.fixtures = await resolver.fixtureIds(wanted.fixtures ?? [])
         if (sizeDiffers) body.size = wanted.size
@@ -820,6 +1030,137 @@ const SUMMARY_ATTRIBUTES = [
 ] as const
 
 const BODY_ATTRIBUTES = ['fadeInMode', 'fadeOutMode', 'durationMode'] as const
+
+type SpeedModes = Partial<Record<(typeof BODY_ATTRIBUTES)[number], string>>
+
+/**
+ * Los modos de velocidad que hacen falta para que los tiempos de los pasos
+ * cuenten.
+ *
+ * Un chaser nace con los fundidos en `default` y la duración en `common` con
+ * 0 ms (`engine/src/chaser.cpp:49-51`). En ese estado los tiempos de cada paso
+ * no cuentan: el motor usa la duración común, que es cero, y el chaser salta
+ * de paso sin parar. No da error; da una persecución que parpadea en vez de
+ * durar dos segundos. Quien escribe `hold: 2000` en un paso quiere que dure dos
+ * segundos, así que, si el documento no dice el modo ni el tiempo común de la
+ * función, el modo es `perstep` en lo que fijan los pasos.
+ *
+ * Lo que el documento dice manda: un `durationMode` escrito, o una `duration`
+ * de la función, que es lo que se usa en `common`. Por eso un documento
+ * exportado, que lleva sus modos, vuelve tal cual.
+ */
+export function impliedSpeedModes(wanted: FunctionSpec): SpeedModes {
+  if ((wanted.type !== 'Chaser' && wanted.type !== 'Sequence') || wanted.steps === undefined) {
+    return {}
+  }
+  const steps = wanted.steps
+  const modes: SpeedModes = {}
+  if (
+    wanted.durationMode === undefined &&
+    wanted.duration === undefined &&
+    steps.some((step) => step.hold !== undefined || step.duration !== undefined)
+  ) {
+    modes.durationMode = 'perstep'
+  }
+  if (
+    wanted.fadeInMode === undefined &&
+    wanted.fadeIn === undefined &&
+    steps.some((step) => step.fadeIn !== undefined)
+  ) {
+    modes.fadeInMode = 'perstep'
+  }
+  if (
+    wanted.fadeOutMode === undefined &&
+    wanted.fadeOut === undefined &&
+    steps.some((step) => step.fadeOut !== undefined)
+  ) {
+    modes.fadeOutMode = 'perstep'
+  }
+  return modes
+}
+
+/**
+ * El pulso: de dónde sale el beat y a qué BPM. Un chaser en Beats sin pulso no
+ * avanza, así que un documento que monta un show a tempo tiene que poder
+ * decirlo. Solo se escribe lo que difiere.
+ */
+async function planBeat(client: OrchidClient, wanted: NonNullable<ShowSpec['beat']>) {
+  const now = await client.get<{ source: string; bpm: number }>('/beat')
+  const body: Record<string, unknown> = {}
+  if (wanted.source !== undefined && wanted.source !== now.source) body.source = wanted.source
+  if (wanted.bpm !== undefined && wanted.bpm !== now.bpm) body.bpm = wanted.bpm
+  if (Object.keys(body).length === 0) return []
+  return [
+    {
+      section: 'beat',
+      kind: 'update' as const,
+      name: 'pulso',
+      detail: Object.entries(body)
+        .map(([key, value]) => `${key} → ${String(value)}`)
+        .join(', '),
+      run: async () => {
+        await client.put('/beat', body)
+      },
+    },
+  ]
+}
+
+/**
+ * La guía de estilo del proyecto. El daemon la guarda tal cual y la entiende
+ * `mcp/src/styles/`, así que se compara entera: si dice otra cosa, se escribe.
+ */
+async function planStyle(client: OrchidClient, wanted: StyleDoc | null) {
+  const now = await client
+    .get<{ style: StyleDoc | null }>('/style')
+    .then((body) => body.style)
+    .catch(() => null)
+  if (same(now ?? null, wanted ?? null)) return []
+  return [
+    {
+      section: 'style',
+      kind: (wanted === null ? 'delete' : now === null ? 'create' : 'update') as ActionKind,
+      name: wanted?.extends ? `guía (sobre ${wanted.extends})` : 'guía',
+      detail: wanted === null ? 'quitar la guía' : (wanted.name ?? wanted.extends ?? 'base'),
+      run: async () => {
+        await client.put('/style', { style: wanted })
+      },
+    },
+  ]
+}
+
+/** El tamaño justo para unas celdas: hasta la última columna y la última fila. */
+function sizeOf(cells: { x: number; y: number }[]): { width: number; height: number } {
+  return {
+    width: Math.max(1, ...cells.map((cell) => cell.x + 1)),
+    height: Math.max(1, ...cells.map((cell) => cell.y + 1)),
+  }
+}
+
+/** Las celdas en orden de lectura: el daemon las da por fila y un documento, como quiera. */
+function sortCells<T extends { x: number; y: number }>(cells: T[]): T[] {
+  return [...cells].sort((a, b) => a.y - b.y || a.x - b.x)
+}
+
+/**
+ * El modo de una cabeza de EFX, como lo escribe el motor. Se acepta sin
+ * distinguir mayúsculas, porque «dimmer» es como lo escribe una persona y el
+ * motor convierte sin avisar cualquier nombre que no conoce en Position.
+ */
+export function efxMode(asked: string): string | undefined {
+  return ['Position', 'Dimmer', 'RGB'].find((mode) => mode.toLowerCase() === asked.toLowerCase())
+}
+
+/**
+ * Lo que se queda un paso después de entrar. El motor guarda `duration` como
+ * `fadeIn + hold` (`engine/src/chaserstep.cpp:37`), así que un paso escrito
+ * solo con su duración —como lo dice quien piensa en «cuánto dura»— lleva
+ * dentro su `hold`.
+ */
+function holdOf(step: ChaserStepSpec): number {
+  if (step.hold !== undefined) return step.hold
+  if (step.duration !== undefined) return Math.max(0, step.duration - (step.fadeIn ?? 0))
+  return 0
+}
 
 function planFunctions(
   client: OrchidClient,
@@ -868,8 +1209,9 @@ function planFunctions(
         (existing as unknown as Record<string, unknown> | undefined)?.[key],
       )
     }
+    const implied = impliedSpeedModes(wanted)
     for (const key of BODY_ATTRIBUTES) {
-      consider(key, wanted[key], currentBody[key])
+      consider(key, wanted[key] ?? implied[key], currentBody[key])
     }
 
     if (Object.keys(body).length > 0 && (existing === undefined || changed.length > 0)) {
@@ -1001,18 +1343,24 @@ function planFunctionBody(
     case 'Sequence': {
       if (wanted.steps === undefined) return undefined
 
-      const now = ((body.steps as Record<string, unknown>[] | undefined) ?? []).map((step) => ({
-        function: current.functions.find((f) => f.id === step.function)?.name,
-        fadeIn: step.fadeIn,
-        hold: step.hold,
-        fadeOut: step.fadeOut,
-      }))
       const target = wanted.steps.map((step) => ({
         function: step.function,
         fadeIn: step.fadeIn ?? 0,
-        hold: step.hold ?? 0,
+        hold: holdOf(step),
         fadeOut: step.fadeOut ?? 0,
+        note: step.note,
       }))
+      // La nota solo se compara donde el documento la dice: un paso que no la
+      // menciona no pide borrar la que tenga.
+      const now = ((body.steps as Record<string, unknown>[] | undefined) ?? []).map(
+        (step, index) => ({
+          function: current.functions.find((f) => f.id === step.function)?.name,
+          fadeIn: step.fadeIn,
+          hold: step.hold,
+          fadeOut: step.fadeOut,
+          note: target[index]?.note === undefined ? undefined : step.note,
+        }),
+      )
 
       if (same(now, target)) return undefined
 
@@ -1029,13 +1377,17 @@ function planFunctionBody(
           for (let index = (live.steps?.length ?? 0) - 1; index >= 0; index--) {
             await client.delete(`/functions/${id}/steps/${index}`)
           }
-          for (const step of wanted.steps ?? []) {
+          for (const [index, step] of target.entries()) {
             await client.post(`/functions/${id}/steps`, {
               function: await resolver.functionId(step.function),
-              fadeIn: step.fadeIn ?? 0,
-              hold: step.hold ?? 0,
-              fadeOut: step.fadeOut ?? 0,
+              fadeIn: step.fadeIn,
+              hold: step.hold,
+              fadeOut: step.fadeOut,
             })
+            // Crear un paso no admite nota; se le pone después, en su sitio.
+            if (step.note !== undefined) {
+              await client.patch(`/functions/${id}/steps/${index}`, { note: step.note })
+            }
           }
         },
       }
@@ -1103,43 +1455,88 @@ function planFunctionBody(
     }
 
     case 'EFX': {
-      if (wanted.algorithm === undefined && wanted.heads === undefined) return undefined
+      if (
+        wanted.algorithm === undefined &&
+        wanted.heads === undefined &&
+        wanted.geometry === undefined &&
+        wanted.propagation === undefined &&
+        wanted.relative === undefined &&
+        wanted.dimmerControl === undefined
+      ) {
+        return undefined
+      }
 
-      const nowHeads = ((body.heads as { fixture: number; head: number }[] | undefined) ?? []).map(
-        (head) => ({
-          fixture: current.fixtures.find((f) => f.id === head.fixture)?.name,
-          head: head.head || undefined,
-        }),
-      )
+      // Cada cabeza con su desfase, su sentido y su modo: es lo que convierte
+      // ocho cabezas en una ola en vez de un bloque. El orden de la lista es el
+      // de la propagación, así que también cuenta.
       const targetHeads = (wanted.heads ?? []).map((head) => ({
         fixture: head.fixture,
-        head: head.head,
+        head: head.head ?? 0,
+        offset: head.offset ?? 0,
+        reverse: head.reverse ?? false,
+        mode: head.mode === undefined ? undefined : efxMode(head.mode),
       }))
+      // Una cabeza que no dice su modo deja el que elija el motor (el primero
+      // que pueda hacer): el modo solo se compara donde el documento lo dice.
+      const nowHeads = (
+        (body.heads as
+          | { fixture: number; head?: number; offset?: number; reverse?: boolean; mode?: string }[]
+          | undefined) ?? []
+      ).map((head, index) => ({
+        fixture: current.fixtures.find((f) => f.id === head.fixture)?.name,
+        head: head.head ?? 0,
+        offset: head.offset ?? 0,
+        reverse: head.reverse ?? false,
+        mode: targetHeads[index]?.mode === undefined ? undefined : head.mode,
+      }))
+
+      // La geometría se compara en lo que el documento dice: un documento
+      // escrito a mano pone tres claves y no las diez, y las que calla no piden
+      // nada.
+      const nowGeometry = (body.geometry as Record<string, unknown> | undefined) ?? {}
+      const geometrySettled = Object.entries(wanted.geometry ?? {}).every(([key, value]) =>
+        same(nowGeometry[key], value),
+      )
+      const propagationSettled =
+        wanted.propagation === undefined ||
+        String(body.propagation ?? '').toLowerCase() === wanted.propagation.toLowerCase()
 
       const settled =
         (wanted.algorithm === undefined || body.algorithm === wanted.algorithm) &&
-        same(nowHeads, targetHeads) &&
-        (wanted.geometry === undefined || same(body.geometry, wanted.geometry))
+        (wanted.heads === undefined || same(nowHeads, targetHeads)) &&
+        geometrySettled &&
+        propagationSettled &&
+        (wanted.relative === undefined || (body.relative ?? false) === wanted.relative) &&
+        (wanted.dimmerControl === undefined ||
+          (body.dimmerControl ?? false) === wanted.dimmerControl)
       if (settled) return undefined
 
       return {
         section: 'functions',
         kind,
         name: wanted.name,
-        detail: `${wanted.algorithm ?? 'figura'} sobre ${targetHeads.length} cabezas`,
+        detail:
+          wanted.heads === undefined
+            ? `${wanted.algorithm ?? 'figura'}`
+            : `${wanted.algorithm ?? 'figura'} sobre ${targetHeads.length} cabezas`,
         run: async (resolver) => {
           const id = await resolver.functionId(wanted.name)
           const payload: Record<string, unknown> = {}
           if (wanted.algorithm !== undefined) payload.algorithm = wanted.algorithm
           if (wanted.geometry !== undefined) payload.geometry = wanted.geometry
           if (wanted.propagation !== undefined) payload.propagation = wanted.propagation
+          if (wanted.relative !== undefined) payload.relative = wanted.relative
+          if (wanted.dimmerControl !== undefined) payload.dimmerControl = wanted.dimmerControl
           if (wanted.heads !== undefined) {
-            // Ids pelados: es lo que acepta la ruta. El detalle por cabeza
-            // —offset, sentido, modo— se lee pero no se escribe por aquí, así
-            // que el documento lo lleva para que se vea y no se pierde nada
-            // que este camino pudiera poner.
-            payload.fixtures = await Promise.all(
-              wanted.heads.map(async (head) => (await resolver.fixture(head.fixture)).id),
+            // La misma forma que devuelve el GET, con ids en vez de nombres.
+            payload.heads = await Promise.all(
+              targetHeads.map(async (head) => ({
+                fixture: (await resolver.fixture(head.fixture)).id,
+                head: head.head,
+                offset: head.offset,
+                reverse: head.reverse,
+                ...(head.mode === undefined ? {} : { mode: head.mode }),
+              })),
             )
           }
           await client.put(`/functions/${id}/body`, payload)
@@ -1148,17 +1545,53 @@ function planFunctionBody(
     }
 
     case 'RGBMatrix': {
-      if (wanted.group === undefined && wanted.algorithm === undefined) return undefined
+      if (
+        wanted.group === undefined &&
+        wanted.algorithm === undefined &&
+        wanted.colors === undefined &&
+        wanted.blendMode === undefined &&
+        wanted.controlMode === undefined &&
+        wanted.properties === undefined
+      ) {
+        return undefined
+      }
 
       const nowGroup =
         typeof body.fixtureGroup === 'number'
           ? current.groups.find((g) => g.id === body.fixtureGroup)?.name
           : undefined
 
+      // El daemon devuelve tantos huecos de color como acepta el script, con ""
+      // en los vacíos, y en minúsculas. Un documento que da menos, o escribe
+      // «#FF0000», dice lo mismo: se compara hueco a hueco lo que dice.
+      const nowColors = (body.colors as (string | null)[] | undefined) ?? []
+      // `null` es «deja el que haya»: no pide nada.
+      const colorsSettled = (wanted.colors ?? []).every(
+        (color, index) =>
+          color === null || color.toLowerCase() === (nowColors[index] ?? '').toLowerCase(),
+      )
+      // Las propiedades del script, en texto, que es como las guarda el motor.
+      const nowProperties = new Map(
+        ((body.properties as { name: string; value: unknown }[] | undefined) ?? []).map((p) => [
+          p.name,
+          String(p.value),
+        ]),
+      )
+      const propertiesSettled = Object.entries(wanted.properties ?? {}).every(
+        ([name, value]) => nowProperties.get(name) === String(value),
+      )
+      const caseless = (a: unknown, b: string | undefined) =>
+        b === undefined || String(a ?? '').toLowerCase() === b.toLowerCase()
+
       const settled =
         (wanted.group === undefined || nowGroup === wanted.group) &&
         (wanted.algorithm === undefined || body.algorithm === wanted.algorithm) &&
-        (wanted.colors === undefined || same(body.colors, wanted.colors))
+        colorsSettled &&
+        caseless(body.blendMode, wanted.blendMode) &&
+        caseless(body.controlMode, wanted.controlMode) &&
+        // Otro algoritmo trae otras propiedades: con él cambiando, se escriben.
+        propertiesSettled &&
+        (wanted.algorithm === undefined || body.algorithm === wanted.algorithm)
       if (settled) return undefined
 
       return {
@@ -1174,6 +1607,9 @@ function planFunctionBody(
           }
           if (wanted.algorithm !== undefined) payload.algorithm = wanted.algorithm
           if (wanted.colors !== undefined) payload.colors = wanted.colors
+          if (wanted.blendMode !== undefined) payload.blendMode = wanted.blendMode
+          if (wanted.controlMode !== undefined) payload.controlMode = wanted.controlMode
+          if (wanted.properties !== undefined) payload.properties = wanted.properties
           await client.put(`/functions/${id}/body`, payload)
         },
       }
@@ -1227,12 +1663,42 @@ function planStartup(
  * cosas, y el plan lo dice en el detalle de la acción.
  */
 async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise<Action[]> {
-  let root: Record<string, unknown>
+  if (widgets.length === 0) return []
+
+  // Un proyecto nacido en el daemon no tiene Virtual Console hasta su primer
+  // widget, y GET /vc contesta 404. No es un fallo, ni un motivo para no hacer
+  // nada, que es lo que hacía esto: el daemon le monta la consola con el
+  // primer widget (EngineHost::addWidget), así que se crean y sus hijos llegan
+  // en la pasada siguiente.
+  let root: Record<string, unknown> | undefined
   try {
     root = await client.get<Record<string, unknown>>('/vc')
   } catch {
-    // Un proyecto sin Virtual Console contesta 404, y eso no es un fallo.
-    return []
+    root = undefined
+  }
+
+  const rootChildren = (root?.children as Record<string, unknown>[] | undefined) ?? []
+
+  // Los proyectos de QLC+ 4 no tienen ids de widget, y toda edición de consola
+  // va por id (regla 6 de AGENTS.md). Antes de tocar nada se le asignan, que
+  // no cambia otra cosa, y el resto se planifica con los ids ya puestos.
+  const everyWidget = (nodes: Record<string, unknown>[]): Record<string, unknown>[] =>
+    nodes.flatMap((node) => [
+      node,
+      ...everyWidget((node.children as Record<string, unknown>[] | undefined) ?? []),
+    ])
+  if (everyWidget(rootChildren).some((node) => typeof node.id !== 'number')) {
+    return [
+      {
+        section: 'console',
+        kind: 'update',
+        name: '/',
+        detail: 'ids para los widgets, que este proyecto no tiene; el resto, al volver a aplicar',
+        run: async () => {
+          await client.post('/vc/widgets/ids', {})
+        },
+      },
+    ]
   }
 
   // Los enlaces se resuelven en el plan, no al correr: un plan que dice «voy a
@@ -1269,6 +1735,37 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
     put('geometry', widget.geometry)
     put('input', widget.input)
 
+    // El speed dial, con la forma que devuelve el GET: los multiplicadores
+    // completos, para que la comparación no vea ausente donde hay un 0.
+    if (widget.speedTargets !== undefined) {
+      const targets = widget.speedTargets.map((target) => ({
+        functionId: functionId.get(target.function),
+        fadeIn: target.fadeIn ?? 0,
+        fadeOut: target.fadeOut ?? 0,
+        duration: target.duration ?? 6,
+      }))
+      // Una función que este lote crea aún no tiene id: se escribe en la
+      // pasada siguiente, entera, y no a medias.
+      if (targets.every((target) => target.functionId !== undefined)) out.speedTargets = targets
+    }
+    if (widget.adjust === null) {
+      out.adjust = null
+    } else if (widget.adjust !== undefined) {
+      const id = functionId.get(widget.adjust.function)
+      // Como un speed target: una función que este lote crea, en la pasada siguiente.
+      if (id !== undefined) out.adjust = { function: id, attribute: widget.adjust.attribute ?? 0 }
+    }
+    put('speedMs', widget.speedMs)
+    put('speedMin', widget.speedMin)
+    put('speedMax', widget.speedMax)
+    if (widget.speedInputs !== undefined) {
+      // En el orden en que QLC+ los numera, que es el que vuelve del fichero.
+      const order = ['tap', 'multiply', 'divide', 'reset']
+      out.speedInputs = [...widget.speedInputs]
+        .map((input) => ({ ...input, control: input.control.toLowerCase() }))
+        .sort((a, b) => order.indexOf(a.control) - order.indexOf(b.control))
+    }
+
     if (widget.levelChannels !== undefined) {
       out.levelChannels = widget.levelChannels
         .map((entry) => {
@@ -1284,12 +1781,17 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
   }
 
   const actions: Action[] = []
-  const key = (type: unknown, caption: unknown) => `${String(type)} ${String(caption ?? '')}`
+  // El tipo, sin mayúsculas: el daemon los devuelve en minúscula («button») y
+  // los acepta de cualquier forma, así que un documento escrito a mano con
+  // «Button» no casaba con el botón que él mismo había creado, y cada
+  // aplicación lo creaba otra vez.
+  const key = (type: unknown, caption: unknown) =>
+    `${String(type).toLowerCase()} ${String(caption ?? '')}`
 
   const walk = (
     wanted: WidgetSpec[],
     existing: Record<string, unknown>[],
-    parentId: number,
+    parentId: number | undefined,
     path: string,
   ) => {
     const byKey = new Map(existing.map((child) => [key(child.type, child.caption), child]))
@@ -1308,9 +1810,11 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
           detail:
             pending > 0 ? `${widget.type}; sus ${pending} hijos, al volver a aplicar` : widget.type,
           run: async () => {
+            // Sin padre, el daemon lo pone en el marco principal, y si el
+            // proyecto no tenía consola se la monta.
             const created = await client.post<{ id: number }>('/vc/widgets', {
               type: widget.type,
-              parent: parentId,
+              ...(parentId === undefined ? {} : { parent: parentId }),
             })
             await client.patch(`/vc/widgets/${created.id}`, wantedBody)
           },
@@ -1318,8 +1822,17 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
         continue
       }
 
+      // Quitar algo que no está (`null` contra ausente) no es trabajo. Y la
+      // acción de un botón y el modo de un slider son palabras del fichero, que
+      // el daemon acepta sin mirar mayúsculas y devuelve unas veces como se
+      // escribieron y otras en minúsculas: «toggle» y «Toggle» dicen lo mismo.
+      const caseless = new Set(['action', 'sliderMode'])
+      const settledField = (field: string, value: unknown) =>
+        caseless.has(field) && typeof value === 'string' && typeof found[field] === 'string'
+          ? value.toLowerCase() === (found[field] as string).toLowerCase()
+          : same(found[field], value) || (value === null && found[field] === undefined)
       const changes = Object.fromEntries(
-        Object.entries(wantedBody).filter(([field, value]) => !same(found[field], value)),
+        Object.entries(wantedBody).filter(([field, value]) => !settledField(field, value)),
       )
 
       if (Object.keys(changes).length > 0) {
@@ -1346,12 +1859,29 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
     }
   }
 
-  walk(
-    widgets,
-    (root.children as Record<string, unknown>[] | undefined) ?? [],
-    root.id as number,
-    '',
+  // Dónde empieza el documento. Una consola de QLC+ tiene un solo marco
+  // principal, que lo contiene todo. El exportador lo escribe como primer nivel
+  // (y así coincide), pero quien escribe a mano pone sus marcos arriba: «LOOKS»,
+  // «COLORES». Comparados contra la raíz no se encontraban nunca, se creaban
+  // dentro del marco principal, y cada aplicación creaba otro, sin hijos. Si
+  // el primer nivel del documento no es el de la raíz, es el de ese marco.
+  const top =
+    rootChildren.length === 1 && rootChildren[0]?.type === 'frame' ? rootChildren[0] : undefined
+  const describesRoot = widgets.every((widget) =>
+    rootChildren.some(
+      (child) => key(child.type, child.caption) === key(widget.type, widget.caption),
+    ),
   )
+  if (top !== undefined && !describesRoot) {
+    walk(
+      widgets,
+      (top.children as Record<string, unknown>[] | undefined) ?? [],
+      top.id as number,
+      '',
+    )
+  } else {
+    walk(widgets, rootChildren, root?.id as number | undefined, '')
+  }
 
   return actions
 }

@@ -215,6 +215,13 @@ jobs:
       - name: Spec smoke test (un show entero, exportado y vuelto a aplicar)
         run: ./server/test/spec-smoke.sh orchidlightsd resources/samples/Sample.qxw
 
+      # El de arriba prueba el documento que saca el exportador. Este, el que
+      # escribe una persona: tipos con mayúscula, la consola como una lista
+      # suelta, un grupo descrito por sus celdas -- sobre una mesa vacía, que
+      # no tiene consola. Cada una de esas formas fallaba sin dar error.
+      - name: Spec smoke test (un documento escrito a mano, sobre una mesa vacía)
+        run: ./server/test/spec-a-mano-smoke.sh orchidlightsd
+
       - name: Shutdown smoke test (signals, token-gated route, last frame on the wire)
         run: ./server/test/shutdown-smoke.sh orchidlightsd
 
@@ -323,6 +330,13 @@ jobs:
       - name: Smoke test - a submaster scales what it should and nothing else
         run: ./server/test/submaster-smoke.sh orchidlightsd server/test/data/vc-submaster.qxw
 
+      # And where it rests. A fader switched to Submaster kept the zero of the
+      # level fader it had been, and at zero a submaster blacks out its whole
+      # frame with nothing on the console to say why -- again on every load,
+      # because the value was never written to the project.
+      - name: Smoke test - a submaster nobody touched stands at full
+        run: ./server/test/submaster-rest-smoke.sh orchidlightsd
+
       # A matrix preset can look applied in the model and be wrong on the wire,
       # so the colour ones are read back off the universe.
       - name: Smoke test - a matrix widget applies its presets
@@ -333,6 +347,21 @@ jobs:
       # the switch and the input list are checked either way.
       - name: Smoke test - audio triggers say what they can and cannot hear
         run: ./server/test/audio-smoke.sh orchidlightsd server/test/data/vc-audio.qxw
+
+      # The autopilot, on the engine's own metronome and with the energy set by
+      # hand, so every bar line falls where the test can count it: one look at
+      # a time and never none, the energy changing what may play, the operator
+      # winning a layer and the panic button disarming, and the rules surviving
+      # undo, a save and a function that takes a dead one's id.
+      - name: Smoke test - the autopilot decides on the bar line and yields to a hand
+        run: ./server/test/auto-smoke.sh orchidlightsd
+
+      # What the autopilot hears, on a track whose answers are known: sixty
+      # synthesised seconds with an intro, a breakdown and a drop, through the
+      # engine's own capture with the sound card swapped for a pipe. The bench
+      # is built with the daemon and never installed, hence the build tree.
+      - name: Smoke test - the ear tells an intro, a breakdown and a drop apart
+        run: ./server/test/ear-smoke.sh build/server/tools/orchid-earbench
 
       # A channels group is one fader over channels picked by hand. The CRUD is
       # the easy half; the half that matters is that a channel dropped from a
@@ -414,6 +443,13 @@ jobs:
       # provider that plays the model from a script, so no token is spent.
       - name: Smoke test - the assistant builds what it says, through the proxy
         run: ./server/test/ai-ui-smoke.sh orchidlightsd
+
+      # The assistant asked from where the work is: a button board, a script
+      # and the autopilot's rules, each from its own screen. The scripted
+      # model hands in a wrong answer once on purpose, and the desk has to
+      # send it back rather than write it.
+      - name: Smoke test - one-shot assistant tasks write what was checked, as one undo
+        run: ./server/test/ai-tasks-smoke.sh orchidlightsd
 
       - name: Smoke test - an unresolvable fixture is reported, not swallowed
         run: |

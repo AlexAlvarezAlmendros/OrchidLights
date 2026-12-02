@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Suspense, lazy } from 'react'
 import {
+  type Autopilot,
   type FixtureState,
   type FunctionState,
   type ProjectState,
@@ -17,6 +18,7 @@ import { type Insertion, insertionAt, isNoop, sameInsertion } from './drag'
 import { WidgetEditor } from './editor'
 import { Functions } from './functions'
 import { type Lang, currentLang, setLang, t } from './i18n'
+import { enterBrowserKiosk, kioskInLocation, leaveBrowserKiosk } from './kiosk'
 import {
   type Row,
   type VcWidget,
@@ -32,11 +34,19 @@ import { MatrixWidget } from './matrix'
 import { Mesa } from './mesa'
 import { Montaje } from './montaje'
 import { Nav } from './nav'
+import { PilotDock } from './piloto'
 import { Plan } from './plan'
 import { type MenuExtra, ProjectMenu } from './proyecto'
 import { splitHeading, toSections } from './sections'
 import { Setup } from './setup'
-import { leaveKiosk, resolveClose, takePendingOpen, toggleFullscreen } from './shell'
+import {
+  enterKiosk,
+  isShell,
+  leaveKiosk,
+  resolveClose,
+  takePendingOpen,
+  toggleFullscreen,
+} from './shell'
 
 const Stage3D = lazy(() => import('./stage3d'))
 const Conversacion = lazy(() => import('./conversacion'))
@@ -125,6 +135,17 @@ export function App() {
      the show had stopped. */
   const [shows, setShows] = useState<Record<number, { elapsed: number; paused: boolean }>>({})
   const [beatTick, setBeatTick] = useState(0)
+  /* The autopilot: its rules and settings (a document, re-read when somebody
+     edits it), and its state and the music clock (pushed by the feed). Null
+     against a daemon that has none, and then nothing about it is drawn. */
+  const [pilot, setPilot] = useState<Autopilot | null>(null)
+  const [beatAt, setBeatAt] = useState({ beat: 0, bar: 0 })
+  const reloadPilot = useCallback(() => {
+    api
+      .auto()
+      .then(setPilot)
+      .catch(() => setPilot(null))
+  }, [])
   const [remoteRev, setRemoteRev] = useState(0)
   /* The latest frame of each universe, kept only while the plan is open.
      Sixty frames a second through React state would re-render the whole app;
@@ -170,13 +191,15 @@ export function App() {
     () => window.localStorage.getItem('orchid.operator') === 'yes',
   )
   /* Kiosk: the URL decides, not a setting -- a kiosk tablet must come back
-     as a kiosk after a reboot with nobody touching it. */
-  const kiosk = useMemo(
-    () =>
-      new URLSearchParams(window.location.search).get('kiosk') === '1' ||
-      window.location.hash.includes('kiosk=1'),
-    [],
-  )
+     as a kiosk after a reboot with nobody touching it. State rather than a
+     constant because operator mode has a button that closes the door, and
+     both that button and the shell do it by rewriting the address. */
+  const [kiosk, setKiosk] = useState(kioskInLocation)
+  useEffect(() => {
+    const onHash = () => setKiosk(kioskInLocation())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   /** What the daemon's access mask leaves on offer. */
   const [access, setAccess] = useState({
     fixtures: true,
@@ -217,6 +240,7 @@ export function App() {
   }, [scale])
   useEffect(() => {
     if (kiosk) document.body.dataset.kiosk = '1'
+    else delete document.body.dataset.kiosk
   }, [kiosk])
   const [pads, setPads] = useState<Record<number, { x: number; y: number }>>({})
   /** Bumped whenever the project changed under us, so the screens that keep
@@ -331,7 +355,13 @@ export function App() {
       onFramePage: (id, page) => setSharedPages((current) => ({ ...current, [id]: page })),
       onUniverse: (universe, channels) =>
         setFrames((current) => ({ ...current, [universe]: channels })),
-      onBeat: () => setBeatTick((tick) => tick + 1),
+      onBeat: (_bpm, beat, bar) => {
+        setBeatTick((tick) => tick + 1)
+        setBeatAt({ beat, bar })
+      },
+      onAuto: (state, clock) =>
+        setPilot((current) => (current === null ? current : { ...current, state, clock })),
+      onAutoRules: reloadPilot,
       onAccess: () => {
         api
           .access()
@@ -387,6 +417,9 @@ export function App() {
             .layout()
             .then((l) => setLayout(storedRows(l)))
             .catch(() => undefined)
+          /* Another project, another set of rules -- and the function ids
+             they hang from now name other things. */
+          reloadPilot()
         }
         /* The patch screen holds its own state; this is what tells it to look
            again.
@@ -410,6 +443,8 @@ export function App() {
     })
     live.current = feed
     feed.connect(getToken() ?? undefined)
+
+    reloadPilot()
 
     api
       .project()
@@ -478,7 +513,7 @@ export function App() {
     function setErrorMessage(e: unknown) {
       setError(e instanceof Error ? e.message : String(e))
     }
-  }, [])
+  }, [reloadPilot])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -1084,6 +1119,52 @@ export function App() {
     window.localStorage.removeItem('orchid.operator')
   }, [])
 
+  /* The kiosk, one step further in than operator mode and offered only from
+     there: fullscreen, the console and nothing else, and a PIN to get out.
+     The PIN is asked on the way in because the person closing the door is
+     the one who should be able to open it. */
+  const enterKioskMode = useCallback(async () => {
+    const pin = await dialogo.preguntar({
+      title: t('Modo kiosko'),
+      message: t(
+        'Pantalla completa y solo la consola. Para salir hará falta este PIN; vacío, sale cualquiera.',
+      ),
+      label: t('PIN para salir'),
+      confirm: t('Entrar'),
+      secret: true,
+    })
+    if (pin === null) return
+
+    if (isShell()) {
+      /* The shell swaps the window's key for an operator's and navigates;
+         the page comes back as the kiosk by itself. */
+      const entered = await enterKiosk(pin).catch(() => false)
+      if (!entered) setToast({ kind: 'error', text: t('No se pudo entrar en el kiosko') })
+      return
+    }
+    enterBrowserKiosk(pin)
+    setKiosk(true)
+  }, [])
+
+  const leaveKioskMode = useCallback(async () => {
+    const pin = await dialogo.preguntar({
+      title: t('Salir del kiosko'),
+      label: 'PIN',
+      confirm: t('Salir'),
+      secret: true,
+    })
+    if (pin === null) return
+
+    /* Whoever closed the door opens it: the shell when there is one, this
+       page when its own button did, and nobody when the kiosk came by URL. */
+    const left = isShell() ? await leaveKiosk(pin).catch(() => false) : leaveBrowserKiosk(pin)
+    if (!left) {
+      setToast({ kind: 'error', text: t('Ese PIN no abre este kiosko') })
+      return
+    }
+    if (!isShell()) setKiosk(false)
+  }, [])
+
   const connectionLabel =
     connection === 'open'
       ? 'en vivo'
@@ -1298,10 +1379,28 @@ export function App() {
                 onError={setToast}
                 onDone={(text) => notify(text)}
               />
-              {operator ? (
-                <Unlock onUnlock={leaveOperator} />
+              {/* One door at a time, each a step further in: the desk offers
+                  operator mode, operator mode offers the kiosk and its own way
+                  out, and the kiosk offers only its way out. */}
+              {kiosk ? (
+                <button type="button" title={t('Salir del kiosko')} onClick={leaveKioskMode}>
+                  {t('Salir del kiosko')}
+                </button>
+              ) : operator ? (
+                <>
+                  <button
+                    type="button"
+                    className="tb-operator tb-kiosk"
+                    onClick={enterKioskMode}
+                    title={t('Pantalla completa, solo la consola y un PIN para salir')}
+                    aria-label={t('Modo kiosko')}
+                  >
+                    <Icon name="fullscreen" size={18} />
+                    <span>{t('Kiosko')}</span>
+                  </button>
+                  <Unlock onUnlock={leaveOperator} />
+                </>
               ) : (
-                !kiosk &&
                 !compact && (
                   <button
                     type="button"
@@ -1314,27 +1413,19 @@ export function App() {
                   </button>
                 )
               )}
-              {kiosk && (
-                <button
-                  type="button"
-                  title={t('Salir del kiosko')}
-                  onClick={async () => {
-                    const pin = await dialogo.preguntar({
-                      title: t('Salir del kiosko'),
-                      label: 'PIN',
-                      confirm: 'Salir',
-                      secret: true,
-                    })
-                    if (pin !== null) void leaveKiosk(pin)
-                  }}
-                >
-                  {t('Salir del kiosko')}
-                </button>
-              )}
             </div>
 
             <div className="tb-group tb-transport">
               <BpmDock beatTick={beatTick} />
+              <PilotDock
+                pilot={pilot}
+                beat={beatAt}
+                functions={functions}
+                onPilot={(patch) =>
+                  setPilot((current) => (current === null ? current : { ...current, ...patch }))
+                }
+                onError={setToast}
+              />
               <StopAll running={running.size} onError={setToast} />
             </div>
           </div>
@@ -1651,6 +1742,8 @@ export function App() {
               shows={shows}
               running={running}
               revision={revision}
+              pilot={pilot}
+              onPilotChanged={reloadPilot}
               onToggle={toggle}
               onTransport={transport}
               onChanged={reloadFunctions}

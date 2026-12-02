@@ -31,6 +31,9 @@
 #include <QFileInfo>
 
 #include "livefeed.h"
+#include "musicclock.h"
+#include "autopilot.h"
+#include "autorules.h"
 
 #include <QtMath>
 
@@ -74,9 +77,49 @@ LiveFeed::LiveFeed(EngineHost *engine, const ApiAuth *auth, QObject *parent)
     connect(doc->inputOutputMap(), &InputOutputMap::universeWritten,
             this, &LiveFeed::onUniverseWritten, Qt::QueuedConnection);
 
-    /* The beat, straight from the engine's own generator: a metronome drawn
-       from a local timer would drift against the chasers it claims to count. */
-    connect(doc->masterTimer(), &MasterTimer::beat, this, &LiveFeed::onBeat);
+    /* The beat, from the music clock: the engine's own, whichever source is
+       generating it. The timer's signal only fires for its own metronome, so
+       a metronome drawn from it stopped blinking the moment the beat came
+       from anywhere else. */
+    connect(m_engine->clock(), &MusicClock::beat, this, &LiveFeed::onBeat);
+
+    /* The autopilot: armed, what each layer plays, and where the music is.
+       The pilot, the clock and the rules all announce on the same bar line,
+       so their signals are folded into one message per turn of the loop. */
+    m_autoTimer.setSingleShot(true);
+    m_autoTimer.setInterval(0);
+    connect(&m_autoTimer, &QTimer::timeout, this, &LiveFeed::sendAuto);
+    connect(m_engine->pilot(), &AutoPilot::changed, &m_autoTimer, qOverload<>(&QTimer::start));
+    connect(m_engine->clock(), &MusicClock::changed, &m_autoTimer, qOverload<>(&QTimer::start));
+
+    /* The rules themselves are a document, not state: told apart so a screen
+       re-reads them only when they changed, not once a bar. */
+    connect(m_engine->autoRules(), &AutoRules::changed, this, [this] {
+        QJsonObject message;
+        message["type"] = "autorules";
+        const QString payload =
+            QString::fromUtf8(QJsonDocument(message).toJson(QJsonDocument::Compact));
+        for (auto it = m_clients.begin(); it != m_clients.end(); ++it)
+        {
+            if (it.value().authenticated)
+                it.key()->sendTextMessage(payload);
+        }
+    });
+
+    /* A dial the autopilot set moves on every screen, like one a finger set. */
+    connect(m_engine->pilot(), &AutoPilot::dialSet, this, [this](quint32 id, int ms) {
+        QJsonObject update;
+        update["type"] = "speeddial";
+        update["id"] = qint64(id);
+        update["value"] = ms;
+        const QString payload =
+            QString::fromUtf8(QJsonDocument(update).toJson(QJsonDocument::Compact));
+        for (auto it = m_clients.begin(); it != m_clients.end(); ++it)
+        {
+            if (it.value().authenticated)
+                it.key()->sendTextMessage(payload);
+        }
+    });
     /* The mask changed: every open page re-reads what it may offer. */
     connect(m_engine, &EngineHost::accessChanged, this, [this] {
         QJsonObject message;
@@ -871,6 +914,12 @@ void LiveFeed::handleMessage(QWebSocket *socket, Client &client, const QJsonObje
            press there must be the same act, solo frames included -- see
            WidgetActions. */
         const QString action = message.value("action").toString();
+
+        /* Somebody's hand on the show: the autopilot leaves that layer alone
+           for a while. */
+        if (action != QStringLiteral("unflash"))
+            m_engine->pilot()->noteManual(function->id());
+
         if (action == QStringLiteral("start"))
         {
             /* "at" seeks: a show started at 42000 opens on second 42, which is
@@ -907,11 +956,31 @@ void LiveFeed::handleMessage(QWebSocket *socket, Client &client, const QJsonObje
     sendJson(socket, error);
 }
 
+void LiveFeed::sendAuto()
+{
+    QJsonObject message;
+    message["type"] = "auto";
+    message["state"] = m_engine->pilot()->stateJson();
+    message["clock"] = m_engine->clock()->toJson();
+
+    const QString payload =
+        QString::fromUtf8(QJsonDocument(message).toJson(QJsonDocument::Compact));
+
+    for (auto it = m_clients.begin(); it != m_clients.end(); ++it)
+    {
+        if (it.value().authenticated)
+            it.key()->sendTextMessage(payload);
+    }
+}
+
 void LiveFeed::onBeat()
 {
     QJsonObject message;
     message["type"] = "beat";
     message["bpm"] = m_engine->doc()->masterTimer()->bpmNumber();
+    /* Where in the bar, so a screen can count along instead of only blink. */
+    message["beat"] = m_engine->clock()->beatInBar();
+    message["bar"] = m_engine->clock()->barInPhrase();
 
     const QString payload =
         QString::fromUtf8(QJsonDocument(message).toJson(QJsonDocument::Compact));

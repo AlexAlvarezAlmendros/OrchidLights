@@ -14,6 +14,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   type AudioDevices,
+  type AutoRule,
+  type Autopilot,
   type FixtureDetail,
   type FixtureState,
   type FunctionBody,
@@ -21,8 +23,10 @@ import {
   type FunctionUsage,
   api,
 } from './api'
+import { TareaIA, useIA } from './ia'
 import { Icon } from './icons'
 import { Palettes } from './paletas'
+import { PilotRule, PilotTable } from './piloto'
 import { ShowTimeline } from './show'
 import { Slider } from './slider'
 import { Sheet, dialogo } from './ui'
@@ -59,6 +63,8 @@ export function Functions({
   running,
   shows,
   revision,
+  pilot,
+  onPilotChanged,
   onToggle,
   onTransport,
   onChanged,
@@ -66,6 +72,9 @@ export function Functions({
 }: {
   /** A function was removed: the shell offers the way back. */
   onDeleted?: (what: string) => void
+  /** The autopilot's rules, or null on a daemon that has none. */
+  pilot?: Autopilot | null
+  onPilotChanged?: () => void
   functions: FunctionState[]
   fixtures: FixtureState[]
   running: Set<number>
@@ -84,12 +93,17 @@ export function Functions({
   /* Making a function is a moment, not a fixture of the screen: most visits
      here are to find one and run or edit it, so the form waits in a sheet. */
   const [creating, setCreating] = useState(false)
+  const [piloting, setPiloting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [selecting, setSelecting] = useState(false)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   const [batchName, setBatchName] = useState('')
+  /* The assistant, when this desk has one set up: the buttons that ask it
+     are not drawn otherwise. */
+  const ia = useIA()
+  const [boardWithAI, setBoardWithAI] = useState(false)
 
   const run = useCallback(
     async (action: () => Promise<unknown>) => {
@@ -164,10 +178,28 @@ export function Functions({
           >
             Selección
           </button>
+          {pilot && (
+            <button
+              type="button"
+              title="Qué funciones puede elegir el piloto automático, y cuándo"
+              onClick={() => setPiloting(true)}
+            >
+              Piloto{pilot.rules.length > 0 ? ` (${pilot.rules.length})` : ''}
+            </button>
+          )}
           <button type="button" className="primary" onClick={() => setCreating(true)}>
             <Icon name="plus" size={18} /> Nueva función
           </button>
         </div>
+
+        {piloting && pilot && (
+          <PilotTable
+            pilot={pilot}
+            functions={functions}
+            onChanged={() => onPilotChanged?.()}
+            onClose={() => setPiloting(false)}
+          />
+        )}
 
         {selecting && (
           <div className="fields batch-bar">
@@ -232,6 +264,16 @@ export function Functions({
             >
               Crear botonera
             </button>
+            {ia && (
+              <button
+                type="button"
+                disabled={checked.size === 0}
+                title="La IA agrupa las elegidas, y da a cada botón su texto, su color y su acción"
+                onClick={() => setBoardWithAI(true)}
+              >
+                Botonera con IA
+              </button>
+            )}
             <button
               type="button"
               disabled={checked.size === 0}
@@ -281,6 +323,30 @@ export function Functions({
               Mover a carpeta
             </button>
           </div>
+        )}
+
+        {boardWithAI && ia && (
+          <TareaIA
+            titulo="Botonera con IA"
+            explicacion={`La IA mira las ${checked.size} funciones elegidas y monta con ellas una botonera en la consola: las agrupa por lo que son, y da a cada botón un texto corto, el color de lo que hace y su acción.`}
+            etiqueta="Cómo la quieres"
+            ejemplo="Los colores en una fila y los movimientos en otra; el estrobo, de mantener pulsado"
+            hacer={async (instruccion, control) => {
+              const { botoneraConIA } = await import('./encargos')
+              const resumen = await botoneraConIA(
+                {
+                  ajustes: ia,
+                  funciones: functions.filter((f) => checked.has(f.id)),
+                  nombre: batchName,
+                  instruccion,
+                },
+                control,
+              )
+              onChanged()
+              return resumen
+            }}
+            onClose={() => setBoardWithAI(false)}
+          />
         )}
 
         {creating && (
@@ -409,7 +475,11 @@ export function Functions({
           <button type="button" className="back-button" onClick={() => setSelected(null)}>
             <Icon name="chevronLeft" size={18} /> Funciones
           </button>
+          {/* Keyed on the function: the editor's fields are uncontrolled, and
+              without this the folder and the times of the function just left
+              stayed on screen under the name of the next one. */}
           <FunctionEditor
+            key={current.id}
             fn={current}
             functions={functions}
             fixtures={fixtures}
@@ -417,6 +487,9 @@ export function Functions({
             elapsed={shows[current.id]?.elapsed}
             paused={shows[current.id]?.paused === true}
             running={running.has(current.id)}
+            pilotRule={pilot?.rules.find((rule) => rule.function === current.id)}
+            hasPilot={pilot !== null && pilot !== undefined}
+            onPilotChanged={() => onPilotChanged?.()}
             onRun={run}
             onTransport={onTransport}
             onClose={() => setSelected(null)}
@@ -436,12 +509,18 @@ function FunctionEditor({
   elapsed,
   paused,
   running,
+  pilotRule,
+  hasPilot,
+  onPilotChanged,
   onRun,
   onTransport,
   onClose,
   onDeleted,
 }: {
   onDeleted?: (what: string) => void
+  pilotRule: AutoRule | undefined
+  hasPilot: boolean
+  onPilotChanged: () => void
   fn: FunctionState
   functions: FunctionState[]
   fixtures: FixtureState[]
@@ -514,6 +593,12 @@ function FunctionEditor({
             <input
               type="number"
               min={0}
+              /* Uncontrolled, so it reads its default only when it mounts.
+                 Keyed on the value, it mounts again whenever the desk's
+                 answer changes: an undo, another client's edit, a change made
+                 by a button two rows up. The same holds for every field in
+                 this editor that carries a `key` next to its `defaultValue`. */
+              key={String(fn[key] ?? 0)}
               defaultValue={fn[key] ?? 0}
               onBlur={(e) => {
                 const value = Number(e.target.value)
@@ -529,6 +614,7 @@ function FunctionEditor({
         <label className="field grow-field">
           <span>Carpeta</span>
           <input
+            key={fn.path ?? ''}
             defaultValue={fn.path ?? ''}
             placeholder="(raíz) — o Bolo/Sábado"
             onBlur={(e) => {
@@ -574,6 +660,20 @@ function FunctionEditor({
 
       <Organization fn={fn} onApply={apply} />
 
+      {/* A show is the whole evening on a timeline, and a script or a sound
+          is not a look: none of them is something to rotate through. */}
+      {hasPilot && !['Show', 'Script', 'Audio', 'Video'].includes(fn.type) && (
+        <PilotRule
+          fn={fn}
+          rule={pilotRule}
+          onRun={(action) =>
+            onRun(action)
+              .then(onPilotChanged)
+              .catch(() => undefined)
+          }
+        />
+      )}
+
       {body?.type === 'Scene' && (
         <>
           <SceneValues fn={fn} body={body} fixtures={fixtures} onApply={apply} />
@@ -586,7 +686,9 @@ function FunctionEditor({
       )}
       {body?.type === 'EFX' && <EfxBody fn={fn} body={body} fixtures={fixtures} onApply={apply} />}
       {body?.type === 'RGBMatrix' && <MatrixBody fn={fn} body={body} onApply={apply} />}
-      {body?.type === 'Script' && <ScriptBody fn={fn} body={body} onApply={apply} />}
+      {body?.type === 'Script' && (
+        <ScriptBody fn={fn} body={body} functions={functions} fixtures={fixtures} onApply={apply} />
+      )}
       {body?.type === 'Audio' && (
         <>
           <TextBody
@@ -786,6 +888,7 @@ function EfxBody({
               type="number"
               min={0}
               max={key === 'rotation' ? 359 : 255}
+              key={String(body.geometry?.[key] ?? 0)}
               defaultValue={body.geometry?.[key] ?? 0}
               onBlur={(e) => {
                 const value = Number(e.target.value)
@@ -863,6 +966,7 @@ function EfxBody({
                 className="step-time num"
                 title="Offset (grados)"
                 aria-label={`Offset de ${head.name}`}
+                key={String(head.offset ?? 0)}
                 defaultValue={head.offset ?? 0}
                 onBlur={(e) => {
                   const offset = Number(e.target.value)
@@ -1074,6 +1178,7 @@ function MatrixBody({
           <label className="field grow-field">
             <span>Texto</span>
             <input
+              key={body.text.content}
               defaultValue={body.text.content}
               onBlur={(e) =>
                 onApply(() => api.setBody(fn.id, { text: { content: e.target.value } }))
@@ -1160,6 +1265,7 @@ function MatrixBody({
                   aria-label={property.label || property.name}
                   min={property.min}
                   max={property.max}
+                  key={property.value}
                   defaultValue={property.value}
                   onBlur={(e) =>
                     onApply(() =>
@@ -1355,6 +1461,7 @@ function ChaserSteps({
             <span className="grow">{step.name}</span>
             <input
               className="step-note"
+              key={step.note ?? ''}
               defaultValue={step.note ?? ''}
               placeholder="nota"
               aria-label={`Nota del paso ${step.index + 1}`}
@@ -1367,7 +1474,7 @@ function ChaserSteps({
             {perStepSpeeds &&
               (['fadeIn', 'hold', 'fadeOut'] as const).map((key) => (
                 <input
-                  key={key}
+                  key={`${key}-${step[key]}`}
                   type="number"
                   min={0}
                   className="step-time num"
@@ -1662,14 +1769,21 @@ function Organization({
 function ScriptBody({
   fn,
   body,
+  functions,
+  fixtures,
   onApply,
 }: {
   fn: FunctionState
   body: FunctionBody
+  /** What a script starts and writes to: the model is given both by id. */
+  functions: FunctionState[]
+  fixtures: FixtureState[]
   onApply: (action: () => Promise<unknown>) => Promise<void>
 }) {
   const [draft, setDraft] = useState(body.data ?? '')
   const [errors, setErrors] = useState<number[] | null>(null)
+  const ia = useIA()
+  const [writing, setWriting] = useState(false)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the id on purpose
   useEffect(() => {
@@ -1730,6 +1844,15 @@ function ScriptBody({
         >
           Comprobar sintaxis
         </button>
+        {ia && (
+          <button
+            type="button"
+            title="Cuéntale qué tiene que hacer el script y la IA escribe el programa"
+            onClick={() => setWriting(true)}
+          >
+            Escribir con IA
+          </button>
+        )}
         {errors !== null && (
           <span className="hint" data-warn={errors.length > 0}>
             {errors.length === 0
@@ -1738,6 +1861,49 @@ function ScriptBody({
           </span>
         )}
       </div>
+      {writing && ia && (
+        <TareaIA
+          titulo="Escribir el script con IA"
+          explicacion={
+            draft.trim() === ''
+              ? 'Cuenta qué tiene que hacer y la IA escribe el programa, con las funciones y las fixtures de este proyecto. Lo comprueba el motor antes de guardarlo.'
+              : 'Cuenta qué tiene que hacer o qué hay que cambiar: la IA parte del programa que ya hay y lo entrega entero. Lo comprueba el motor antes de guardarlo.'
+          }
+          etiqueta="Qué tiene que hacer"
+          ejemplo="Arranca «Azul frontal», espera 10 segundos, pásalo a «Rojo» y repite hasta que lo pare"
+          obligatoria
+          hacer={async (instruccion, control) => {
+            const { scriptConIA } = await import('./encargos')
+            const programa = await scriptConIA(
+              {
+                ajustes: ia,
+                funcion: fn,
+                programa: draft,
+                funciones: functions,
+                fixtures,
+                instruccion,
+              },
+              control,
+            )
+            /* The same call a hand-typed program takes on leaving the field.
+               `onApply` shows a refusal on the screen behind and swallows it;
+               this sheet has to know too. */
+            let refused: unknown = null
+            await onApply(() =>
+              api.setBody(fn.id, { data: programa }).catch((cause: unknown) => {
+                refused = cause
+                throw cause
+              }),
+            )
+            if (refused !== null) throw refused
+            setDraft(programa)
+            setErrors(null)
+            const lines = programa.split('\n').length
+            return `Programa escrito: ${lines} ${lines === 1 ? 'línea' : 'líneas'}.`
+          }}
+          onClose={() => setWriting(false)}
+        />
+      )}
     </div>
   )
 }

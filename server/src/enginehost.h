@@ -26,6 +26,7 @@
 
 #include "workspaceloader.h"
 #include "consolelayout.h"
+#include "projectstyle.h"
 #include "audiotriggers.h"
 #include "levelsource.h"
 #include "vcpatch.h"
@@ -33,6 +34,10 @@
 class Doc;
 class ClockScheduler;
 class InputRouter;
+class AudioInput;
+class MusicClock;
+class AutoRules;
+class AutoPilot;
 
 /**
  * Owns the QLC+ engine and everything it needs to actually run: the caches, the
@@ -310,6 +315,36 @@ public:
     /** Drives the console from what the microphone hears. */
     AudioTriggers *audio() const { return m_triggers; }
 
+    /** The one microphone, shared by everything that listens to it. */
+    AudioInput *audioInput() const { return m_input; }
+
+    /** The beat, the bar, the phrase and the energy of the music. */
+    MusicClock *clock() const { return m_clock; }
+
+    /** The autopilot, and the rules it decides from. */
+    AutoPilot *pilot() const { return m_pilot; }
+    AutoRules *autoRules() const { return m_autoRules; }
+
+    /**
+     * Editing the autopilot's rules.
+     *
+     * Edits like any other: held in memory until the project is saved, and
+     * inside the undo ring. A rule rides with its function there, so undoing
+     * a deleted function brings its rule back with it.
+     */
+    bool setAutoRule(quint32 functionId, const struct AutoRule &rule, QString &errorMessage);
+    bool removeAutoRule(quint32 functionId, QString &errorMessage);
+    void setAutoSettings(const struct AutoSettings &settings);
+
+    /**
+     * The project's style guide (F13): kept, saved and undone here, read and
+     * understood in mcp/src/styles/. An empty object removes it.
+     */
+    const ProjectStyle &projectStyle() const { return m_style; }
+    bool setProjectStyle(const QJsonObject &style, QString &errorMessage);
+    /** For the undo ring: put back what a snapshot holds, without a new entry. */
+    void restoreProjectStyle(const QByteArray &snapshot) { m_style.restore(snapshot); }
+
     /** The external-input routing table, for whoever needs to ask it. */
     InputRouter *inputRouter() const { return m_router; }
 
@@ -515,17 +550,31 @@ private:
     /** Arm (or re-arm) the autosave countdown after a modification. */
     void armAutosave();
 
+    /** The preserved sections plus the ones this daemon keeps as models and
+     *  only turns back into text to write them. */
+    WorkspaceLoader::Preserved preservedForSave() const;
+
     Doc *m_doc = nullptr;
     LevelSource *m_levels = nullptr;
     class SimpleDeskSource *m_desk = nullptr;
     class QTimer *m_autosave = nullptr;
     SeenInput m_lastInput;
+    AudioInput *m_input = nullptr;
     AudioTriggers *m_triggers = nullptr;
+    MusicClock *m_clock = nullptr;
+    AutoRules *m_autoRules = nullptr;
+    ProjectStyle m_style;
+    AutoPilot *m_pilot = nullptr;
     InputRouter *m_router = nullptr;
     ClockScheduler *m_scheduler = nullptr;
 
     /** Console sliders in GrandMaster mode: their value IS the GM's. */
     QSet<quint32> m_gmSliders;
+
+    /** What each slider was the last time the console was read -- level,
+     *  playback, submaster -- so a change of role can be told from an edit
+     *  that left the fader what it was. */
+    QHash<quint32, QString> m_sliderRoles;
 
     /** Where each speed dial stands right now, and the taps it is averaging.
      *  Runtime state: the file keeps the dial's resting <Time>, and multiply,

@@ -16,8 +16,8 @@ Este documento es para las dos cosas que puede querer un agente aquí:
 
 ## Tres formas de entrar, y cuál usar
 
-**MCP**, si tu cliente lo habla. Diecinueve herramientas con forma de tarea, no
-ciento cincuenta envoltorios de endpoint: con ciento cincuenta
+**MCP**, si tu cliente lo habla. Veinte herramientas con forma de tarea, no
+ciento sesenta envoltorios de endpoint: con ciento sesenta
 herramientas delante el contexto se gasta en elegir.
 
 **Si instalaste el `.deb` de escritorio ya lo tienes**: el servidor MCP y el CLI
@@ -64,7 +64,7 @@ con el `.deb`.
 > Ubuntu 24.04.
 
 Trae tres recursos que conviene leer antes de construir nada: `orchid://guide`
-(esto mismo, que viaja dentro del paquete), `orchid://routes` (las 150
+(esto mismo, que viaja dentro del paquete), `orchid://routes` (las 160
 operaciones en una línea cada una) y `orchid://project` (el proyecto cargado,
 como documento).
 
@@ -78,6 +78,7 @@ orchidctl export -o show.yaml
 orchidctl diff show.yaml        # qué haría, sin hacerlo
 orchidctl apply show.yaml --save
 orchidctl dmx 1                 # ¿ha llegado la luz?
+orchidctl auto                  # el piloto automático: armado, capas y música
 ```
 
 **REST a pelo**, con `curl`, para lo que no cubran los dos anteriores. El
@@ -117,11 +118,15 @@ functions:
     values:
       - {fixture: Cabeza L, channel: Dimmer, value: 255}
       - {fixture: Cabeza L, channel: Blue, value: 255}
+    auto: {role: look, energy: [low, mid]}      # cuándo la elige el piloto
 
   - name: Persecución
     type: Chaser
     steps:
       - {function: Azul frontal, fadeIn: 500, hold: 2000, fadeOut: 500}
+    auto: {role: look, energy: [high], enter: drop}
+
+autopilot: {barsPerPhrase: 8, manualHold: 16}    # los ajustes del piloto
 ```
 
 Cuatro cosas que hay que saber de él, y de las cuatro cuelga todo lo demás:
@@ -230,7 +235,7 @@ está el contrato completo. **Contesta sin token a propósito**: un cliente que
 tiene que autenticarse para enterarse de que tiene que autenticarse es un
 cliente que adivina.
 
-El contrato entero —150 operaciones, con la forma de cada petición y cada
+El contrato entero —160 operaciones, con la forma de cada petición y cada
 respuesta— está en `GET /api/v1/openapi.json`, servido por el propio daemon, y
 en `docs/api/openapi.yaml` en el repositorio. **Léelo antes de inventarte una
 ruta.** `server/test/openapi-smoke.sh` lo compara con la tabla de rutas real en
@@ -376,12 +381,21 @@ recarga. Es para montar el look; `/dump` es lo que lo convierte en escena.
 ```bash
 curl -s -X POST "$BASE/functions/13/steps" -H 'Content-Type: application/json' \
   -d '{"function": 12, "fadeIn": 500, "hold": 2000, "fadeOut": 500}'
+curl -s -X PATCH "$BASE/functions/13" -H 'Content-Type: application/json' \
+  -d '{"fadeInMode": "perstep", "fadeOutMode": "perstep", "durationMode": "perstep"}'
 
 curl -s -X POST "$BASE/vc/widgets" -H 'Content-Type: application/json' \
   -d '{"type": "Button", "parent": 1}'
 curl -s -X PATCH "$BASE/vc/widgets/1042" -H 'Content-Type: application/json' \
   -d '{"caption": "Azul", "functionId": 12, "action": "toggle", "background": "#1e3a8a"}'
 ```
+
+**El segundo PATCH no es opcional.** Un chaser nace como en QLC+: los fundidos
+en `default` y la duración en `common`, con 0 ms. En ese estado los tiempos
+de cada paso no cuentan, y el chaser salta de paso sin parar: no da error, da
+una persecución que parpadea en vez de durar dos segundos. `perstep` es lo que
+hace que cuenten. El documento declarativo lo pone solo cuando los pasos
+llevan tiempos y el documento no dice el modo; por REST lo pones tú.
 
 Los colores no son decoración: una botonera donde todo es gris es una botonera
 que nadie puede usar a oscuras.
@@ -405,6 +419,23 @@ su `<Input ID>`, y el daemon los encamina como cualquier otro control. `GET
 /vc` los devuelve nombrados en `speedInputs`. El tap promedia los últimos
 cuatro intervalos y empieza de nuevo si pasan más de tres segundos entre
 golpes, que es lo que separa un tempo de una pausa.
+
+Un dial se monta con el PATCH del widget, o en el documento, con lo mismo que
+devuelve el GET: `speedTargets` (las funciones que mueve y con qué
+multiplicador), `speedMs`, `speedMin`, `speedMax` y `speedInputs`. **Sin
+`speedTargets` un dial no mueve nada.** El dial mueve la duración *común* de
+cada función, así que un chaser que tiene que seguir el tap se escribe con sus
+pasos **sin tiempos**. Uno con `hold` en los pasos queda en «por paso» e ignora
+el dial.
+
+```yaml
+console:
+  widgets:
+    - type: speeddial
+      caption: TEMPO
+      speedTargets: [{function: Persecución, duration: 6}]   # 6 es 1×
+      speedInputs: [{control: tap, universe: 1, channel: 7}]
+```
 
 **Y una regla de los marcos solo que conviene saber:** un botón que arranca
 una Collection arrastra la regla del marco de cada miembro. Si un look es una
@@ -430,6 +461,138 @@ ellas y no matan el look.
 ```bash
 curl -s -X POST "$BASE/project/save"
 ```
+
+---
+
+## La guía de estilo
+
+Una guía de estilo dice con qué gusto se monta y se diseña un proyecto: qué
+posiciones y grupos preparar, de qué familia salen los colores, cómo se
+reparte un efecto entre focos, a qué tempo van los chasers, cuánto estrobo, qué
+consola. Cada proyecto sigue una (`extends`) y le cambia lo que quiera. Vienen
+doce: `base`, `rock`, `metal-teatral`, `country`, `pop`, `urbano`,
+`electronica-club`, `dj-fiesta`, `boda`, `corporativo`, `acustico` y `teatro`.
+
+```yaml
+style:
+  style: 1
+  extends: dj-fiesta
+  color: {bank: vivid, banned: [magenta]}
+  effects: {maxSize: {high: 60}}     # por energía: solo cambia la alta
+```
+
+```bash
+orchidctl style list                # las de serie, con qué piden
+orchidctl style use boda            # heredar de otra, sin perder los cambios
+orchidctl style                     # la guía resuelta, y de dónde sale cada valor
+orchidctl style explain strobe.maxFlashesPerSecond
+```
+
+Tres cosas que conviene saber:
+
+- **Cada mando sale de una regla.** Los mandos, lo que admiten, su valor de
+  partida y las reglas de `docs/planning/F13-reglas/` de las que salen están en
+  `mcp/src/styles/knobs.ts`. Un mando mal escrito no pasa callado: la guía se
+  rechaza entera con el documento, con una pista.
+- **El daemon la guarda y no la entiende.** `GET` y `PUT /api/v1/style` la
+  llevan tal cual, en una sección propia del `.qxw`, `<OrchidLightsStyle>`, y
+  entra en el undo. Quien la entiende es `mcp/src/styles/`, que corre igual en
+  la web y en la shell. Como `<OrchidLightsAuto>`, QLC+ abre el show pero no la
+  conserva si guarda.
+- **La sección `style` del documento sustituye entera la guía del
+  proyecto.** Es parcial respecto a la guía de la que hereda, no respecto a la
+  del proyecto. `style: null` la quita.
+
+---
+
+## El piloto automático
+
+Un modo que se arma con un botón y, mientras suena música, va cambiando looks,
+colores, posiciones y tempo en las líneas de la música —compás, frase, subida,
+bajón—. **No inventa nada**: elige entre las funciones a las que el diseñador
+dio una regla, y una función sin regla no existe para él. Todo lo que hace
+pasa por la misma puerta que un dedo en un botón, así que un marco solo sigue
+siendo solo y una paleta cae encima del look en vez de mezclarse.
+
+Decide en cuatro **capas**, cada una con una sola cosa arriba, más el tempo:
+
+| Capa | Qué es | Cómo la pone |
+|---|---|---|
+| `look` | Escena, chaser, colección, EFX, matriz | la arranca |
+| `color` | Una escena con solo canales de color | la deja **encima** (`override`) |
+| `position` | Una escena con solo pan y tilt | la arranca en su capa |
+| `accent` | Estrobo, blinder | un flash de `hold.min` compases |
+| `tempo` | — no es una función | los speed dials, al BPM de la música |
+
+### La regla de una función
+
+```yaml
+functions:
+  - name: Persecución roja
+    type: Chaser
+    auto:
+      role: look            # look | color | position | accent
+      energy: [mid, high]   # CUÁNDO: niveles en los que puede sonar
+      enter: phrase         # NORMA: bar | phrase | section | drop | break
+      hold: {min: 8, max: 32}   # compases; max: 0 es sin límite
+      weight: 2             # su parte en el sorteo, de 1 a 10
+      speed: 1              # tempo mientras suena: 0.25, 0.5, 1, 2 o 4
+```
+
+Solo `role` es obligatorio: lo demás toma el valor por defecto del rol, y
+`auto: null` saca la función del piloto. `enter` es la línea en la que puede
+entrar: `bar` vale también en frase y en sección, `phrase` en sección, y
+`section` es «cuando cambia el nivel de energía»; `drop` y `break` solo son
+ellos mismos. Los ajustes del show van arriba, en `autopilot:` — compases por
+frase, cuánto se respeta una pulsación del operador, el orden de cada capa y
+qué dejar cuando hay silencio.
+
+Por REST son `PUT` y `DELETE /api/v1/auto/rules/{id}` y `PUT
+/api/v1/auto/settings`; `GET /api/v1/auto/suggest` propone un rol para cada
+función sin regla mirando lo que escribe —solo color, solo pan y tilt, solo
+shutter— y no escribe nada.
+
+### Manejarlo
+
+```bash
+orchidctl auto                  # armado, qué suena en cada capa, dónde va la música
+orchidctl auto on               # armar; off, desarmar
+orchidctl auto energy high      # fijar la energía a mano; auto se la devuelve a la medida
+orchidctl auto layer color off  # esta noche los colores los llevas tú
+orchidctl auto next look        # que cambie en el siguiente compás
+orchidctl auto downbeat         # «el uno es aquí»
+```
+
+Cuatro cosas que no se ven y conviene saber:
+
+**Armar no es una edición; las reglas sí.** Armado, las capas apagadas esta
+noche y la energía fijada a mano no se guardan con el proyecto ni entran en el
+undo, y un dispositivo de operador puede tocarlas. Las reglas y los ajustes son
+ediciones como cualquier otra: viven en memoria hasta `POST /project/save`.
+Un proyecto **nunca carga armado**.
+
+**El operador gana.** Una pulsación en una capa se la quita al piloto durante
+`manualHold` compases, y `STOP ALL` lo desarma. Si conduces una mesa con el
+piloto armado, tus `orchid_run` y tus pulsaciones cuentan como las de
+cualquiera.
+
+**La energía no es volumen.** Se mide contra lo más fuerte de los últimos
+minutos, así que no depende de la ganancia de la entrada, y un nivel se adopta
+en línea de compás y después de sostenerse uno. Sin entrada de audio —lo normal
+en un servidor— el nivel es `mid` hasta que alguien lo fije.
+
+**El detector encuentra el pulso, no el «uno».** El compás es una cuenta desde
+un ancla, que se recoloca en cada *drop* y con `downbeat`. Y cuando pierde el
+beat —medido: en uno de cada tres temas calla cinco segundos o más— el daemon
+lo sostiene al último tempo, para que un chaser en Beats no se quede clavado.
+
+El pulso viene del metrónomo o del audio: `PUT /api/v1/beat {"source":
+"audio"}`, que se rechaza con 400 en una máquina sin entrada.
+
+> **Dónde viven las reglas.** En una sección propia del `.qxw`,
+> `<OrchidLightsAuto>`: QLC+ avisa de que no la conoce y abre el show igual,
+> pero **no la conserva si guarda**. El documento de `orchidctl export` las
+> lleva, así que es también la copia.
 
 ---
 
@@ -491,6 +654,7 @@ cd mcp && pnpm install && pnpm verify
 server/test/api-smoke.sh build/server/src/orchidlightsd
 server/test/openapi-smoke.sh build/server/src/orchidlightsd
 server/test/spec-smoke.sh build/server/src/orchidlightsd
+server/test/auto-smoke.sh build/server/src/orchidlightsd
 ```
 
 Lo que hay que saber antes de tocar el daemon:
@@ -514,6 +678,18 @@ Lo que hay que saber antes de tocar el daemon:
   olvida es un fallo que solo aparece cuando hay alguien más en la red.
 - **Toda ruta que muta lleva un `UndoGuard`** y un `UNDO_COMMIT()` en cada
   camino de éxito.
+- **El micrófono se pide a `AudioInput`, nunca a `Doc`.** Lo comparten los
+  disparadores de audio, el reloj musical y el generador de beat del motor, y
+  este último guarda un puntero crudo a la captura: quien la cierre por su
+  cuenta la libera debajo de los otros. `ORCHID_NO_AUDIO_INPUT=1` hace que el
+  daemon se comporte como una máquina sin entrada, que es como corren las
+  pruebas: una que escucha la sala donde se ejecuta pasa o falla según quién
+  estuviera hablando.
+- **El detector y el medidor de energía se miden con `orchid-earbench`**, que
+  pasa una grabación por la misma captura del motor más deprisa de lo que
+  suena: `ffmpeg -v error -i tema.flac -f s16le -ac 1 -ar 44100 - |
+  build/server/tools/orchid-earbench`. Los umbrales de `energymeter.h` salen de
+  ahí, no de pensarlos.
 - Los comentarios del código van **en inglés**; la documentación, el ROADMAP y
   los mensajes de commit, **en español**.
 - Nunca añadas atribución a la IA en commits ni en pull requests.

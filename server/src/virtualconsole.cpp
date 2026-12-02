@@ -367,7 +367,10 @@ namespace
                 if (attributes.hasAttribute(QStringLiteral("HighLimit")))
                     widget.high = attributes.value(QStringLiteral("HighLimit")).toInt();
                 if (attributes.hasAttribute(QStringLiteral("Value")))
+                {
                     widget.value = attributes.value(QStringLiteral("Value")).toInt();
+                    widget.hasValue = true;
+                }
 
                 while (reader.readNextStartElement())
                 {
@@ -643,6 +646,16 @@ namespace
                 reader.skipCurrentElement();
             }
         }
+
+        /* A submaster the project never gave a value to stands at full.
+         *
+         * Zero is the natural default for a fader that writes channels, and
+         * the wrong one for a fader that scales everything around it: at
+         * zero it blacks out its whole frame, with nothing on the desk to
+         * say why. Decided here, after the element is read whole, because
+         * <SliderMode> and <Level> come in either order. */
+        if (widget.sliderMode == QStringLiteral("submaster") && widget.hasValue == false)
+            widget.value = widget.high;
     }
 }
 

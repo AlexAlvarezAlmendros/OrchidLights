@@ -20,8 +20,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { type Adjunto, prepararAdjunto } from './adjuntos'
 import { turno } from './agente'
 import { type AiSettings, api } from './api'
+import { mensajeDe } from './fallo'
 import { type Contexto, HERRAMIENTAS } from './herramientas'
 import { t } from './i18n'
+import { asistenteListo } from './ia'
 import { INSTRUCCIONES } from './instrucciones'
 import {
   type Dialecto,
@@ -93,17 +95,6 @@ function alUltimo(campo: 'texto' | 'pensando', delta: string) {
     const nuevo: Item = { tipo: 'asistente', texto: '', pensando: '', [campo]: delta }
     return { ...e, items: [...e.items, nuevo] }
   })
-}
-
-function mensajeDe(causa: unknown): string {
-  /* The SDKs put the provider's own words in .error; ours come in the same
-     shape from the proxy. */
-  const cuerpo = (causa as { error?: { error?: { message?: string }; message?: string } }).error
-  return (
-    cuerpo?.error?.message ??
-    cuerpo?.message ??
-    (causa instanceof Error ? causa.message : String(causa))
-  )
 }
 
 function abortado(causa: unknown): boolean {
@@ -313,10 +304,8 @@ export default function Conversacion() {
   if (!cargado) return null
 
   const proveedor = ajustes?.provider
-  const listo =
-    ajustes !== null && (proveedor === 'openai' || ajustes.providers.anthropic.configured)
 
-  if (!listo) {
+  if (!asistenteListo(ajustes)) {
     return (
       <section className="chat chat-empty">
         <h2>{t('Asistente')}</h2>

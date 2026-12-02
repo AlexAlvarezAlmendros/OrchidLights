@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 300" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title>El camino de la señal, de la función al foco</title>
+  <rect width="1100" height="300" rx="18" fill="#12131a"/>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#8b8ca3"/>
+    </marker>
+  </defs>
+  <text x="550" y="34" fill="#f2f2f8" font-size="18" font-weight="700" text-anchor="middle">El camino de la señal</text>
+  <g fill="#1c1e29" stroke="#34364a" stroke-width="1.5">
+    <rect x="24" y="70" width="170" height="110" rx="12"/>
+    <rect x="236" y="70" width="170" height="110" rx="12"/>
+    <rect x="448" y="70" width="170" height="110" rx="12"/>
+    <rect x="660" y="70" width="170" height="110" rx="12"/>
+    <rect x="872" y="70" width="204" height="110" rx="12"/>
+  </g>
+  <g fill="none" stroke="#8b8ca3" stroke-width="2" marker-end="url(#b)">
+    <path d="M196 125H232"/>
+    <path d="M408 125H444"/>
+    <path d="M620 125H656"/>
+    <path d="M832 125H868"/>
+  </g>
+  <g fill="#f2f2f8" font-size="17" font-weight="700" text-anchor="middle">
+    <text x="109" y="104">Funciones</text>
+    <text x="321" y="104">Submaster</text>
+    <text x="533" y="104">Grand Master</text>
+    <text x="745" y="104">Universo</text>
+    <text x="974" y="104">Salida</text>
+  </g>
+  <g fill="#b9bacd" font-size="13.5" text-anchor="middle">
+    <text x="109" y="130">escenas, chasers…</text>
+    <text x="109" y="150">y lo que sujeta</text>
+    <text x="109" y="168">la Mesa a mano</text>
+    <text x="321" y="130">escala lo que</text>
+    <text x="321" y="150">cuelga de su marco</text>
+    <text x="321" y="168">en la consola</text>
+    <text x="533" y="130">escala o limita</text>
+    <text x="533" y="150">todo el rig</text>
+    <text x="533" y="168">(GM en la barra)</text>
+    <text x="745" y="130">512 canales,</text>
+    <text x="745" y="150">con sus</text>
+    <text x="745" y="168">modificadores</text>
+    <text x="974" y="130">ArtNet · sACN ·</text>
+    <text x="974" y="150">DMX USB · OSC…</text>
+    <text x="974" y="168">hasta los focos</text>
+  </g>
+  <rect x="448" y="206" width="382" height="58" rx="12" fill="#2a1420" stroke="#ff2d87" stroke-width="1.5"/>
+  <text x="639" y="231" fill="#ff7ab0" font-size="15" font-weight="700" text-anchor="middle">BLACKOUT</text>
+  <text x="639" y="251" fill="#e7b9c9" font-size="13.5" text-anchor="middle">para todas las funciones y deja la salida a cero</text>
+  <path d="M639 206V182" stroke="#ff2d87" stroke-width="2" stroke-dasharray="5 4"/>
+  <rect x="24" y="206" width="382" height="58" rx="12" fill="#191b25" stroke="#34364a"/>
+  <text x="215" y="231" fill="#f2f2f8" font-size="15" font-weight="700" text-anchor="middle">STOP</text>
+  <text x="215" y="251" fill="#b9bacd" font-size="13.5" text-anchor="middle">para las funciones, al momento o con fundido</text>
+  <path d="M109 206V182" stroke="#8b8ca3" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="974" y="238" fill="#8f7bff" font-size="13.5" text-anchor="middle">Mira lo que sale de verdad en</text>
+  <text x="974" y="256" fill="#8f7bff" font-size="13.5" text-anchor="middle">Mesa y en Patch › Universos</text>
+</svg>

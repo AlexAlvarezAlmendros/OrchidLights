@@ -83,6 +83,7 @@ public:
 
 private slots:
     void onBeat();
+    void sendAuto();
     void onNewConnection();
     void onTextMessage(const QString &message);
     void onDisconnected();
@@ -136,6 +137,10 @@ private:
 
     EngineHost *m_engine = nullptr;
     const ApiAuth *m_auth = nullptr;
+
+    /** Collapses the autopilot's several signals of one bar line into one
+     *  message. */
+    QTimer m_autoTimer;
 
     QHash<QWebSocket *, Client> m_clients;
     quint32 m_nextClientId = 1;

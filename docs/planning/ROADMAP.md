@@ -472,6 +472,29 @@ resumen en el README:
     lo dice, porque una mesa que no abre su consola por un problema de llaves
     es peor que una jaula de interfaz. `kiosk-smoke.sh` lo comprueba desde
     fuera: la conexión de la ventana es ese dispositivo y no construye nada.
+- [x] **El kiosko se cierra desde la barra** (2026-12-02). Solo se entraba
+      arrancando con `--kiosk`. Ahora el modo operador ofrece **Kiosko**, que
+      pide el PIN de salida al entrar: quien cierra la puerta es quien debe
+      poder abrirla. Un paso más dentro cada vez —la mesa ofrece el modo
+      operador, el operador ofrece el kiosko, el kiosko solo su salida— y al
+      salir se vuelve al modo operador.
+  - En la carcasa, `enter_kiosk` hace lo mismo que `--kiosk` al arrancar:
+    pantalla completa, la ventana con la llave de operador y la máscara del
+    daemon en *kiosk*. La puerta deja de ser la del arranque y pasa a ser un
+    estado que se abre y se cierra; al salir, la máscara vuelve a lo que se
+    arrancó (*operate* con `--operate`, abierta si no).
+  - En un navegador la guarda la propia página: la marca en la dirección,
+    para que una tableta que se reinicia vuelva como kiosko; el PIN en el
+    dispositivo; y la pantalla completa donde la hay. Es una barrera contra
+    una mano curiosa, no un cerrojo, y el manual lo dice. Un kiosko que llegó
+    solo por la dirección no tiene PIN en ese dispositivo y no se abre desde
+    la página.
+  - **Y un fallo que venía de #60**: la carcasa solo daba permiso a la página
+    para cuatro de sus comandos, y Tauri rechaza sin decir nada los demás. En
+    la aplicación de escritorio **Salir del kiosko** no salía nunca —contestaba
+    que el PIN no abría— y Ctrl+F11 no hacía nada. Los tres que llama la
+    página tienen ahora su permiso, y `build.rs` dice que todo comando nuevo
+    de la página lo necesita.
 
 ---
 
@@ -929,6 +952,71 @@ que no debe ni pedir.
     Escenas exactas, chasers paso a paso; EFX, matrices RGB y shows no se
     previsualizan, y la vista lo dice en vez de enseñar algo falso.
   - Marcada **CIEGO** de forma que nadie la confunda con la sala.
+- [ ] **F10.6 — La IA donde ya está el trabajo.** Hecho todo menos la medida
+      con un modelo de verdad (2026-11-16).
+  - [x] **Tres funciones que ya existían ganan un segundo botón**, que solo se
+    pinta si el asistente está configurado: **«Botonera con IA»** en la
+    selección de Funciones, **«Proponer con IA»** en la tabla del piloto y
+    **«Escribir con IA»** en el editor de scripts. El botón de siempre sigue
+    donde estaba y hace lo mismo; una mesa sin asistente no ve nada nuevo.
+  - [x] **El modelo decide y la mesa escribe.** Una tarea le da al modelo los
+    datos —cada función con una línea de lo que escribe: «8 fixtures: Blue
+    255, Dimmer 255»—, le deja mirar con herramientas de solo lectura
+    (`ver_funcion`, `ver_fixture`) y recoge **una** respuesta por una
+    herramienta de entrega. Esa respuesta la comprueba el código, y una que no
+    pasa vuelve al modelo como error para que la corrija; a la tercera, la
+    tarea falla diciendo por qué. Lo que se escribe sale por las mismas rutas
+    REST que el botón manual, en **un lote de undo**. Nada de lo que dice el
+    modelo se ejecuta tal cual: uno flojo da una botonera peor, no una consola
+    rota. El motor de tareas se niega a arrancar si entre lo que se le da para
+    mirar hay una herramienta que escribe o enciende.
+  - [x] **La botonera**: el modelo pone a cada botón texto, color y acción, y
+    reparte las funciones en grupos, que son marcos o marcos solo. Se comprueba
+    que cada función elegida está en exactamente un botón y que los colores lo
+    son; un `override` sobre algo que no es una escena se escribe como el
+    `toggle` que el motor haría de él.
+  - [x] **Las reglas del piloto**: donde el botón de siempre saca la capa de los
+    canales, el modelo da además la energía, la línea de entrada y los
+    compases, con las reglas que el proyecto ya tiene como criterio y lo que
+    diría el detector como pista. Puede dejar una función **sin regla, con el
+    motivo** —la luz de sala no es del show—, y la hoja lo dice. Se comprueba
+    lo que el daemon rechazaría, antes de pedírselo, y que `color` solo cae
+    sobre una escena.
+  - [x] **El script**: el programa se escribe a partir de una frase, con las
+    funciones y las fixtures del proyecto por id. La comprobación del motor
+    (`/script/check`) mira la forma de cada línea y deja pasar
+    `startfunction:999` y una orden que no existe, así que el significado se
+    comprueba aquí: órdenes que el motor tiene, ids que existen, canales que
+    la fixture tiene, saltos a etiquetas que están. **`systemcommand` se
+    rechaza siempre**: ejecuta programas en el equipo de la mesa, y eso no lo
+    decide la respuesta de un modelo.
+  - [x] **Esfuerzo medio y ni una llamada de más**: una tarea es una respuesta
+    con los datos ya en la mesa y alguien esperando el botón que pulsó. El
+    turno termina en cuanto la entrega vale, sin volver al modelo para oírle
+    decir que ha acabado. Va por el mismo proxy, así que el modelo fijado, la
+    clave y el tope por dispositivo son los del asistente.
+  - [x] La hoja es una para las tres: una frase opcional con lo que se quiere
+    —obligatoria en el script—, cada paso del modelo según ocurre, **Parar**, y
+    al final lo que quedó hecho. Mientras trabaja no se cierra con un toque
+    fuera: se para con Parar. Los SDKs siguen en su trozo aparte, y las tareas
+    son otro de 10 KB comprimidos que solo baja al pedir la primera.
+  - [x] Tests: 75 nuevos con dobles, entre el motor de tareas, las tres
+    comprobaciones, lo que se escribe, la hoja y los tres botones. Y
+    **`ai-tasks-smoke.sh`, de punta a punta y en CI**: los tres botones
+    pulsados en Chrome, el SDK de verdad por el proxy y un proveedor falso que
+    entrega mal una vez a propósito —una función sin botón, un
+    `systemcommand`—. Comprueba que lo corregido está en la mesa y lo malo no,
+    que tres deshacer la dejan como estaba, y que al proveedor solo le llegan
+    herramientas de mirar y de entregar.
+  - [ ] **Medirlo con un modelo de verdad**, como F10.2: el mismo show pasado
+    por las tres tareas con Opus y con un modelo local, y las botoneras y
+    reglas resultantes miradas por quien ilumina. Los tres textos de
+    instrucciones salen de pensarlos, no de medirlos. Gasta tokens, así que
+    espera a una clave y a un sí.
+  - Lo que queda fuera, dicho aquí: «Crear faders», «Renombrar numerando» y las
+    palettes siguen sin su versión con IA. El motor es el mismo para todas —una
+    tarea nueva son sus instrucciones, su comprobación y lo que escribe—, así
+    que se añaden cuando se vea cuáles se echan de menos.
 
 #### Lo que no hace, dicho aquí
 
@@ -960,6 +1048,86 @@ que no debe ni pedir.
   cronometradas del plan.
 - [ ] Menú propio para los `<select>`, y medir el cristal en una tablet barata.
 
+### F12 — Piloto automático: la mesa que escucha
+
+> El plan entero, con lo medido, lo que cambió por el camino y lo pendiente, en
+> [`F12-piloto-automatico.md`](F12-piloto-automatico.md).
+
+Un modo que se arma con AUTO y, mientras suena música, cambia looks, colores,
+posiciones y tempo en las líneas de la música, eligiendo entre las funciones a
+las que el diseñador dio una regla: en qué capa van, con qué energía pueden
+sonar y en qué línea entran. Vive en el daemon y pulsa botones, no escribe DMX.
+
+- [x] **P0–P6 en código** (2026-11-13): el reloj musical (beat, compás, frase,
+  energía, *drop* y bajón), las reglas en una sección propia del `.qxw`, el
+  piloto con sus cinco capas, 8 operaciones de API, el documento YAML con
+  `auto:` y `autopilot:`, `orchidctl auto`, la herramienta `orchid_auto`, y en
+  la interfaz AUTO, la regla en el editor de cada función y la tabla del
+  piloto.
+  - Medido con 35 temas: el detector del motor acierta el BPM, pero se salta
+    beats en 34 de ellos y en uno de cada tres calla cinco segundos o más. De
+    ahí el **volante**, que sostiene el pulso al último tempo, y que la capa de
+    tempo solo siga un tempo asentado.
+  - `AudioInput`: el micrófono lo abre y lo cierra un solo sitio. Antes lo
+    cerraban los disparadores de audio por su cuenta, debajo de quien más lo
+    estuviera usando.
+  - El operador gana: una pulsación le quita la capa al piloto unos compases, y
+    STOP ALL lo desarma. Armado no se guarda.
+- [ ] **Una noche con música por la entrada de línea**: la cadena entera con
+  audio entrando no se ha visto todavía, solo sus piezas.
+- [ ] `ui-smoke.sh` del piloto, el panel en el móvil y en el tema de pase, las
+  cadenas en inglés.
+
+### F13 — Guías de estilo: criterio configurable para montar y diseñar
+
+> El plan entero, con la valoración de las fuentes, en
+> [`F13-guias-de-estilo.md`](F13-guias-de-estilo.md); las reglas, con su fuente
+> y su página, en [`F13-reglas/`](F13-reglas/).
+
+Una guía de estilo dice cómo monta y diseña OrchidLights para un tipo de
+trabajo —boda, club, concierto, DJ—: qué grupos, posiciones, colores y consola
+prepara, y con qué medidas hace escenas, EFX, chasers y matrices. La leen el
+asistente y el piloto, la aplican generadores en código y la comprueba un
+revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
+
+- [x] **G0 — Leer y valorar** (2026-11-17): 277 fuentes leídas, sus reglas con
+  fuente y solidez, y el mapa de lo que el motor y el documento pueden expresar.
+- [x] **G1 — El documento dice lo que hace falta** (2026-11-18).
+  - [x] **Los chasers respetan los tiempos de sus pasos** (2026-11-17). Un
+    chaser aplicado desde el documento quedaba en duración común 0 y saltaba
+    de paso sin parar; ahora queda en «por paso» cuando sus pasos llevan
+    tiempos y el documento no dice el modo. Comprobado con la mesa corriendo
+    en `spec-smoke.sh`.
+  - [x] **Cada cabeza de un EFX con su desfase, su sentido y su modo**
+    (2026-11-17). El documento solo escribía los ids de los focos, y cada uno
+    entraba con su cabeza 0, sin desfase y en su modo por defecto: ocho cabezas
+    en bloque en vez de una ola. El PUT acepta ahora `heads` con la forma del
+    GET. Comprobado en el DMX: dos escáneres desfasados 180° van en espejo.
+  - [x] **Las matrices con su mezcla, su modo y sus propiedades, y los grupos
+    con su rejilla** (2026-11-18). Por el camino: crear un grupo de barras
+    solapaba sus cabezas, un tamaño sin celdas no hacía nada, y la mezcla, el
+    modo de control y la propagación rechazaban las minúsculas aunque el
+    mensaje decía que no.
+  - [x] **Los speed dials con sus funciones, su tiempo, sus límites y sus
+    mandos** (2026-11-18). Un dial creado por la API o el documento no movía
+    nada, porque nada podía decirle qué mover. Comprobado moviéndolo por
+    WebSocket: la duración del chaser sigue al dial.
+  - [x] **La consola, en un proyecto nuevo o de QLC+ 4, y sin duplicarse**
+    (2026-11-18). Cada aplicación de una consola escrita a mano —la forma del
+    ejemplo de las instrucciones del asistente— creaba otro marco sin hijos,
+    porque el documento buscaba sus marcos en la raíz y el daemon los ponía en
+    el marco principal. Y un proyecto sin consola no recibía ninguna.
+  - [x] **Los sliders de ajuste, el pulso y el modo relativo del EFX**
+    (2026-11-18), y la acción de un botón y el modo de un slider comparados
+    sin mirar mayúsculas.
+- [x] **G2 — La guía como dato** (2026-11-18). 48 mandos, cada uno con su
+  rango y las reglas de las que sale; doce estilos de serie, de `base` a
+  `boda`; herencia y validación en `mcp/src/styles/`; guardada en el `.qxw`
+  sin que el daemon la interprete, con undo; `style:` en el documento,
+  `/api/v1/style` y `orchidctl style`. Aplazada la librería de guías propias.
+- [ ] G3 generadores · G4 revisor · G5 el asistente con criterio · G6 el piloto
+  con guía · G7 medir.
+
 ## 5. Riesgos
 
 
@@ -984,10 +1152,14 @@ que no debe ni pedir.
 
 ## 7. Siguiente paso
 
-Revisado el 2026-11-03. La paridad está hecha y F9 cerrada. Lo abierto es
-**F10, el asistente**, pendiente de revisión. Antes de empezarla, lo que ya
-decía esta sección: fusionar la rama `agentes` y ver la CI completa —el `.deb`,
-el AppImage y la interfaz en Chrome solo se prueban allí—, para que F10 salga
-de una rama nueva sobre `main` y no sobre trabajo sin comprobar. La prueba de
-streaming del proxy, que decidía la forma de todo lo demás, ya está hecha y
-salió bien.
+Revisado el 2026-12-02. Con F12, F13 hasta G2, el manual y el kiosko desde la
+barra en `main`, lo siguiente en código es **F13 G3, los generadores**: lo que
+convierte una guía de estilo en posiciones, grupos, colores y consola.
+
+Lo que más falta ya no es código, y solo lo puede hacer alguien en una sala:
+
+- **Una noche con música por la entrada de línea** (F12): el piloto entero
+  con audio de verdad, no sus piezas medidas por separado.
+- **La prueba con cinco técnicos** (F11), con las cinco tareas cronometradas.
+- **La medida del asistente con una clave de verdad** (F10.2), con un conjunto
+  fijo de pedidos.

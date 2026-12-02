@@ -132,6 +132,15 @@ expect 403 "operate undoes" "$OP" POST /undo
 expect 401 "operate widens the mask" "$OP" PUT /access '{"preset":"all"}'
 expect 200 "operate works the simple desk" "$OP" PUT /simpledesk/1/channels '{"values":{"1":10}}'
 expect 200 "operate blacks out" "$OP" POST /blackout
+
+# The autopilot splits the same way everything else does: arming it and
+# nudging it are levers of a show already built; its rules and settings are
+# building.
+expect 200 "operate arms the autopilot" "$OP" PUT /auto/state '{"armed":true}'
+expect 202 "operate tells it where one is" "$OP" POST /auto/downbeat
+expect 200 "operate disarms it" "$OP" PUT /auto/state '{"armed":false}'
+expect 403 "operate writes an autopilot rule" "$OP" PUT /auto/rules/0 '{"role":"look"}'
+expect 403 "operate changes the autopilot settings" "$OP" PUT /auto/settings '{"manualHold":4}'
 expect 200 "and back" "$OP" DELETE /blackout
 curl -sf -H "Authorization: Bearer $OP" "$BASE/access" | python3 -c '
 import json, sys
@@ -146,6 +155,8 @@ echo "ok   operate reads the cage it is in"
 
 expect 201 "design creates a function" "$DS" POST /functions '{"type":"Scene","name":"Del diseño"}'
 expect 200 "design edits a widget" "$DS" PATCH /vc/widgets/2 '{"caption":"Rojo"}'
+expect 200 "design writes an autopilot rule" "$DS" PUT /auto/rules/0 '{"role":"look"}'
+expect 200 "design changes the autopilot settings" "$DS" PUT /auto/settings '{"manualHold":4}'
 expect 401 "design changes the mask" "$DS" PUT /access '{"preset":"all"}'
 expect 401 "design saves to a path" "$DS" POST /project/save-as "{\"path\":\"$WORK/x.qxw\"}"
 expect 401 "design shuts the desk down" "$DS" POST /shutdown

@@ -41,6 +41,10 @@ export async function turno(opciones: {
   texto: string
   adjuntos: Adjunto[]
   evento: (evento: Evento) => void
+  /** Asked after each round of tools: true ends the turn there, without
+   *  another call to the model. A task that has its answer has nothing left to
+   *  hear, and the call it saves is the one the person is waiting on. */
+  hasta?: () => boolean
 }): Promise<void> {
   const { dialecto, herramientas, contexto, evento } = opciones
   dialecto.usuario(opciones.texto, opciones.adjuntos)
@@ -105,7 +109,7 @@ export async function turno(opciones: {
     }
     dialecto.resultados(resultados)
 
-    if (contexto.signal.aborted) return
+    if (contexto.signal.aborted || opciones.hasta?.() === true) return
   }
 
   evento({ tipo: 'aviso', texto: `Parado tras ${VUELTAS_MAXIMAS} vueltas sin terminar.` })
