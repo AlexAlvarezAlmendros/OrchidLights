@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 340" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title>Arrancar una escena de color frente a ponerla encima con override</title>
+  <rect width="1100" height="340" rx="18" fill="#12131a"/>
+  <text x="550" y="34" fill="#f2f2f8" font-size="18" font-weight="700" text-anchor="middle">Por qué las paletas van en «override»</text>
+
+  <rect x="30" y="56" width="505" height="258" rx="14" fill="#1c1e29" stroke="#34364a" stroke-width="1.5"/>
+  <text x="54" y="88" fill="#f2f2f8" font-size="16" font-weight="700">Botón normal (toggle): se mezclan</text>
+  <text x="54" y="110" fill="#b9bacd" font-size="13.5">El color es HTP: en cada canal gana el valor más alto.</text>
+  <g font-size="13.5" fill="#b9bacd">
+    <text x="54" y="150">Chaser rojo</text>
+    <text x="54" y="196">Escena azul</text>
+    <text x="54" y="262" fill="#f2f2f8" font-weight="700">Lo que sale</text>
+  </g>
+  <g font-size="12.5" font-weight="700" text-anchor="middle" fill="#12131a">
+    <rect x="170" y="132" width="100" height="28" rx="6" fill="#ef4444"/><text x="220" y="151">R 255</text>
+    <rect x="280" y="132" width="100" height="28" rx="6" fill="#3a3c50"/><text x="330" y="151" fill="#8b8ca3">G 0</text>
+    <rect x="390" y="132" width="100" height="28" rx="6" fill="#3a3c50"/><text x="440" y="151" fill="#8b8ca3">B 0</text>
+    <rect x="170" y="178" width="100" height="28" rx="6" fill="#3a3c50"/><text x="220" y="197" fill="#8b8ca3">R 0</text>
+    <rect x="280" y="178" width="100" height="28" rx="6" fill="#3a3c50"/><text x="330" y="197" fill="#8b8ca3">G 0</text>
+    <rect x="390" y="178" width="100" height="28" rx="6" fill="#3b82f6"/><text x="440" y="197">B 255</text>
+    <rect x="170" y="244" width="320" height="30" rx="6" fill="#d946ef"/><text x="330" y="264">R 255 · G 0 · B 255 → magenta</text>
+  </g>
+  <path d="M170 224H490" stroke="#34364a" stroke-width="1.5"/>
+  <text x="330" y="298" fill="#ff7ab0" font-size="13.5" text-anchor="middle">No era lo que querías.</text>
+
+  <rect x="565" y="56" width="505" height="258" rx="14" fill="#1c1e29" stroke="#7c5cff" stroke-width="1.5"/>
+  <text x="589" y="88" fill="#f2f2f8" font-size="16" font-weight="700">Botón en override: la paleta va encima</text>
+  <text x="589" y="110" fill="#b9bacd" font-size="13.5">Sus canales se escriben los últimos y sustituyen a los del chaser.</text>
+  <g font-size="13.5" fill="#b9bacd">
+    <text x="589" y="150">Chaser rojo</text>
+    <text x="589" y="196">Paleta azul</text>
+    <text x="589" y="262" fill="#f2f2f8" font-weight="700">Lo que sale</text>
+  </g>
+  <g font-size="12.5" font-weight="700" text-anchor="middle" fill="#12131a">
+    <rect x="705" y="132" width="100" height="28" rx="6" fill="#7f2a2a"/><text x="755" y="151" fill="#c9a1a1">R 255</text>
+    <rect x="815" y="132" width="100" height="28" rx="6" fill="#3a3c50"/><text x="865" y="151" fill="#8b8ca3">G 0</text>
+    <rect x="925" y="132" width="100" height="28" rx="6" fill="#3a3c50"/><text x="975" y="151" fill="#8b8ca3">B 0</text>
+    <rect x="705" y="178" width="100" height="28" rx="6" fill="#3a3c50" stroke="#7c5cff" stroke-width="2"/><text x="755" y="197" fill="#d7d7e6">R 0</text>
+    <rect x="815" y="178" width="100" height="28" rx="6" fill="#3a3c50" stroke="#7c5cff" stroke-width="2"/><text x="865" y="197" fill="#d7d7e6">G 0</text>
+    <rect x="925" y="178" width="100" height="28" rx="6" fill="#3b82f6" stroke="#7c5cff" stroke-width="2"/><text x="975" y="197">B 255</text>
+    <rect x="705" y="244" width="320" height="30" rx="6" fill="#3b82f6"/><text x="865" y="264">R 0 · G 0 · B 255 → azul</text>
+  </g>
+  <path d="M705 224H1025" stroke="#34364a" stroke-width="1.5"/>
+  <text x="865" y="298" fill="#a996ff" font-size="13.5" text-anchor="middle">El chaser sigue con su ritmo y su movimiento; solo cambia el color.</text>
+</svg>

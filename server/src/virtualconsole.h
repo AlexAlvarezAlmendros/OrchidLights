@@ -159,6 +159,7 @@ struct VcWidget
     int low = 0;                 //!< bottom of the slider's range
     int high = 255;
     int value = 0;               //!< the value stored in the project
+    bool hasValue = false;       //!< whether the project stored one at all
 
     /** Fixture and channel pairs a level slider writes to. */
     QVector<QPair<quint32, quint32>> levelChannels;

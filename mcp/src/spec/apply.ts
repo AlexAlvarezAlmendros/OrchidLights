@@ -30,7 +30,13 @@ import type {
 import { checkAuto, planAuto } from './auto.js'
 import { ChannelNames } from './channels.js'
 import { Resolver } from './resolver.js'
-import { type FunctionSpec, SPEC_VERSION, type ShowSpec, type WidgetSpec } from './types.js'
+import {
+  type FixtureGroupSpec,
+  type FunctionSpec,
+  SPEC_VERSION,
+  type ShowSpec,
+  type WidgetSpec,
+} from './types.js'
 
 export interface ApplyOptions {
   /** Calcular el plan y no aplicarlo. Un agente que no puede ensayar aprende rompiendo. */
@@ -336,6 +342,21 @@ function checkReferences(spec: ShowSpec, current: Current): string[] {
       if (!fixtures.has(cell.fixture)) {
         problems.push(
           `fixtureGroups: la celda (${cell.x},${cell.y}) de "${group.name}" nombra la fixture "${cell.fixture}", que no existe`,
+        )
+      }
+      if (group.size && (cell.x >= group.size.width || cell.y >= group.size.height)) {
+        problems.push(
+          `fixtureGroups: la celda (${cell.x},${cell.y}) de "${group.name}" cae fuera de su rejilla de ${group.size.width}×${group.size.height}`,
+        )
+      }
+    }
+    // Sin celdas escritas, las fixtures se reparten por la rejilla en orden: si
+    // no caben, se dice aquí y no se pierde ninguna por el camino.
+    if (group.cells === undefined && group.size && group.fixtures) {
+      const room = group.size.width * group.size.height
+      if (group.fixtures.length > room) {
+        problems.push(
+          `fixtureGroups: "${group.name}" tiene ${group.fixtures.length} fixtures y una rejilla de ${group.size.width}×${group.size.height}, donde caben ${room}`,
         )
       }
     }
@@ -756,6 +777,52 @@ function planFixtures(
   }
 }
 
+/**
+ * La rejilla que pide un grupo, con tamaño y celdas, o `undefined` si solo
+ * nombra miembros.
+ *
+ * Con `cells` es la que está escrita, y el tamaño que falte sale de la celda
+ * más lejana. Con `fixtures` y `size` a secas se reparten en orden, fila a
+ * fila, que es lo que espera quien escribe «estos ocho, en cuatro por dos».
+ */
+function wantedGrid(
+  wanted: FixtureGroupSpec,
+): { size: { width: number; height: number }; cells: GridCell[] } | undefined {
+  if (wanted.cells !== undefined) {
+    const cells = wanted.cells.map((c) => ({
+      x: c.x,
+      y: c.y,
+      fixture: c.fixture,
+      head: c.head ?? 0,
+    }))
+    const size = wanted.size ?? {
+      width: Math.max(1, ...cells.map((c) => c.x + 1)),
+      height: Math.max(1, ...cells.map((c) => c.y + 1)),
+    }
+    return { size, cells }
+  }
+
+  if (wanted.size === undefined || wanted.fixtures === undefined) return undefined
+
+  const { width } = wanted.size
+  return {
+    size: wanted.size,
+    cells: wanted.fixtures.map((fixture, index) => ({
+      x: index % width,
+      y: Math.floor(index / width),
+      fixture,
+      head: 0,
+    })),
+  }
+}
+
+interface GridCell {
+  x: number
+  y: number
+  fixture: string
+  head: number
+}
+
 function planGroups(
   client: OrchidClient,
   spec: ShowSpec,
@@ -770,22 +837,38 @@ function planGroups(
   for (const wanted of spec.fixtureGroups ?? []) {
     mentioned.add(wanted.name)
     const existing = byName.get(wanted.name)
+    const grid = wantedGrid(wanted)
+
+    // La rejilla se manda siempre entera, tamaño y celdas juntos, que es la
+    // única forma en que el daemon la acepta: un `size` suelto lo parsea, no
+    // encuentra las celdas y sigue, y el grupo se queda como estaba.
+    const sendGrid = async (id: number, resolver: Resolver) => {
+      if (grid === undefined) return
+      const cells = await Promise.all(
+        grid.cells.map(async (cell) => ({
+          x: cell.x,
+          y: cell.y,
+          fixture: (await resolver.fixture(cell.fixture)).id,
+          head: cell.head,
+        })),
+      )
+      await client.patch(`/fixture-groups/${id}`, { size: grid.size, cells })
+    }
 
     if (existing === undefined) {
+      const members = wanted.fixtures ?? [...new Set((grid?.cells ?? []).map((c) => c.fixture))]
       actions.push({
         section: 'fixtureGroups',
         kind: 'create',
         name: wanted.name,
-        detail: `${wanted.fixtures?.length ?? 0} fixtures`,
+        detail: `${members.length} fixtures${grid ? ` · ${grid.size.width}×${grid.size.height}` : ''}`,
         run: async (resolver) => {
-          const ids = await resolver.fixtureIds(wanted.fixtures ?? [])
+          const ids = await resolver.fixtureIds(members)
           const created = await client.post<{ id: number }>('/fixture-groups', {
             name: wanted.name,
             fixtures: ids,
           })
-          if (wanted.size) {
-            await client.patch(`/fixture-groups/${created.id}`, { size: wanted.size })
-          }
+          await sendGrid(created.id, resolver)
         },
       })
       continue
@@ -797,20 +880,42 @@ function planGroups(
 
     const membersDiffer =
       wanted.fixtures !== undefined && !same([...members].sort(), [...wanted.fixtures].sort())
-    const sizeDiffers = wanted.size !== undefined && !same(existing.size, wanted.size)
+    const sizeDiffers = grid !== undefined && !same(existing.size, grid.size)
 
-    if (!membersDiffer && !sizeDiffers) continue
+    // Las celdas solo se comparan cuando el documento las escribe. Con
+    // `fixtures` y `size` a secas el reparto lo decide esto, fila a fila, y
+    // compararlo contra el que hubiera hecho alguien a mano en la mesa sería
+    // deshacérselo en cada pasada.
+    const cellKey = (c: { x: number; y: number; fixture: string | undefined; head?: number }) =>
+      `${c.x},${c.y},${c.fixture},${c.head ?? 0}`
+    const cellsDiffer =
+      wanted.cells !== undefined &&
+      !same(
+        (existing.cells ?? [])
+          .map((c) => cellKey({ ...c, fixture: fixtureName.get(c.fixture) }))
+          .sort(),
+        wanted.cells.map(cellKey).sort(),
+      )
+
+    if (!membersDiffer && !sizeDiffers && !cellsDiffer) continue
+
+    const regrid = grid !== undefined && (sizeDiffers || cellsDiffer || membersDiffer)
 
     actions.push({
       section: 'fixtureGroups',
       kind: 'update',
       name: wanted.name,
-      detail: [membersDiffer && 'miembros', sizeDiffers && 'rejilla'].filter(Boolean).join(' y '),
+      detail: [membersDiffer && 'miembros', (sizeDiffers || cellsDiffer) && 'rejilla']
+        .filter(Boolean)
+        .join(' y '),
       run: async (resolver) => {
-        const body: Record<string, unknown> = {}
-        if (membersDiffer) body.fixtures = await resolver.fixtureIds(wanted.fixtures ?? [])
-        if (sizeDiffers) body.size = wanted.size
-        await client.patch(`/fixture-groups/${existing.id}`, body)
+        if (regrid) {
+          await sendGrid(existing.id, resolver)
+          return
+        }
+        await client.patch(`/fixture-groups/${existing.id}`, {
+          fixtures: await resolver.fixtureIds(wanted.fixtures ?? []),
+        })
       },
     })
   }
@@ -1149,7 +1254,15 @@ function planFunctionBody(
       const settled =
         (wanted.algorithm === undefined || body.algorithm === wanted.algorithm) &&
         same(nowHeads, targetHeads) &&
-        (wanted.geometry === undefined || same(body.geometry, wanted.geometry))
+        // Solo las claves que el documento nombra: el daemon devuelve la
+        // geometría entera —frecuencias y fases incluidas—, y compararla con
+        // un documento que solo dice ancho y alto daba una diferencia en cada
+        // pasada, sobre un EFX que ya era el pedido.
+        (wanted.geometry === undefined ||
+          Object.entries(wanted.geometry).every(
+            ([key, value]) =>
+              (body.geometry as Record<string, unknown> | undefined)?.[key] === value,
+          ))
       if (settled) return undefined
 
       return {
@@ -1257,12 +1370,18 @@ function planStartup(
  * cosas, y el plan lo dice en el detalle de la acción.
  */
 async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise<Action[]> {
+  if (widgets.length === 0) return []
+
   let root: Record<string, unknown>
   try {
     root = await client.get<Record<string, unknown>>('/vc')
   } catch {
-    // Un proyecto sin Virtual Console contesta 404, y eso no es un fallo.
-    return []
+    // Un proyecto nacido en el daemon no tiene Virtual Console hasta que
+    // alguien le pone un widget, y contesta 404. Eso no es «no hay nada que
+    // hacer»: es una consola vacía, y el daemon la monta al crear el primero.
+    // Devolver un plan sin acciones aquí era perder la consola del documento
+    // sin decir una palabra.
+    root = { type: 'virtualconsole', children: [{ type: 'frame', children: [] }] }
   }
 
   // Los enlaces se resuelven en el plan, no al correr: un plan que dice «voy a
@@ -1314,7 +1433,12 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
   }
 
   const actions: Action[] = []
-  const key = (type: unknown, caption: unknown) => `${String(type)} ${String(caption ?? '')}`
+  // El tipo, sin mayúsculas: el daemon los devuelve en minúscula («button») y
+  // los acepta de cualquier forma, así que un documento escrito a mano con
+  // «Button» no casaba con el botón que él mismo había creado, y cada
+  // aplicación lo creaba otra vez.
+  const key = (type: unknown, caption: unknown) =>
+    `${String(type).toLowerCase()} ${String(caption ?? '')}`
 
   const walk = (
     wanted: WidgetSpec[],
@@ -1348,11 +1472,21 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
         continue
       }
 
+      // La acción y el modo, sin mayúsculas, por lo mismo que el tipo: el daemon
+      // contesta «Flash» a lo que acepta como «flash».
+      const settled = (field: string, value: unknown) => {
+        const now = found[field]
+        if ((field === 'action' || field === 'sliderMode') && typeof value === 'string')
+          return typeof now === 'string' && now.toLowerCase() === value.toLowerCase()
+        return same(now, value)
+      }
       const changes = Object.fromEntries(
-        Object.entries(wantedBody).filter(([field, value]) => !same(found[field], value)),
+        Object.entries(wantedBody).filter(([field, value]) => !settled(field, value)),
       )
 
-      if (Object.keys(changes).length > 0) {
+      // Sin id no hay a quién mandarle el cambio: es el marco principal de una
+      // consola que todavía no existe, o el de una que no reparte ids.
+      if (Object.keys(changes).length > 0 && found.id !== undefined) {
         const id = found.id as number
         actions.push({
           section: 'console',
@@ -1376,12 +1510,28 @@ async function planConsole(client: OrchidClient, widgets: WidgetSpec[]): Promise
     }
   }
 
-  walk(
-    widgets,
-    (root.children as Record<string, unknown>[] | undefined) ?? [],
-    root.id as number,
-    '',
-  )
+  // Dos formas de escribir lo mismo. El exportador saca el árbol entero, con
+  // el marco principal arriba; quien escribe a mano pone sus widgets sin más,
+  // y eso es el contenido de ese marco. Leída contra la raíz, la lista suelta
+  // no casaba nunca con nada —sus widgets viven un nivel más abajo— y cada
+  // aplicación los creaba otra vez.
+  const top = (root.children as Record<string, unknown>[] | undefined) ?? []
+  const main = top.find((child) => String(child.type).toLowerCase() === 'frame')
+  const only = widgets.length === 1 ? widgets[0] : undefined
+  const wholeTree =
+    main === undefined ||
+    (only !== undefined &&
+      only.type.toLowerCase() === 'frame' &&
+      (only.caption ?? '') === String(main.caption ?? ''))
+
+  if (wholeTree) walk(widgets, top, root.id as number, '')
+  else
+    walk(
+      widgets,
+      (main.children as Record<string, unknown>[] | undefined) ?? [],
+      main.id as number,
+      '',
+    )
 
   return actions
 }

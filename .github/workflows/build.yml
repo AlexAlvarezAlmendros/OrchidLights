@@ -215,6 +215,13 @@ jobs:
       - name: Spec smoke test (un show entero, exportado y vuelto a aplicar)
         run: ./server/test/spec-smoke.sh orchidlightsd resources/samples/Sample.qxw
 
+      # El de arriba prueba el documento que saca el exportador. Este, el que
+      # escribe una persona: tipos con mayúscula, la consola como una lista
+      # suelta, un grupo descrito por sus celdas -- sobre una mesa vacía, que
+      # no tiene consola. Cada una de esas formas fallaba sin dar error.
+      - name: Spec smoke test (un documento escrito a mano, sobre una mesa vacía)
+        run: ./server/test/spec-a-mano-smoke.sh orchidlightsd
+
       - name: Shutdown smoke test (signals, token-gated route, last frame on the wire)
         run: ./server/test/shutdown-smoke.sh orchidlightsd
 
@@ -322,6 +329,13 @@ jobs:
       # looking like it worked.
       - name: Smoke test - a submaster scales what it should and nothing else
         run: ./server/test/submaster-smoke.sh orchidlightsd server/test/data/vc-submaster.qxw
+
+      # And where it rests. A fader switched to Submaster kept the zero of the
+      # level fader it had been, and at zero a submaster blacks out its whole
+      # frame with nothing on the console to say why -- again on every load,
+      # because the value was never written to the project.
+      - name: Smoke test - a submaster nobody touched stands at full
+        run: ./server/test/submaster-rest-smoke.sh orchidlightsd
 
       # A matrix preset can look applied in the model and be wrong on the wire,
       # so the colour ones are read back off the universe.

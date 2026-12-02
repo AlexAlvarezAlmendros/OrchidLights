@@ -1,0 +1,48 @@
+# Un show escrito a mano, como lo escribiría una persona y no como lo saca el
+# exportador: los tipos de widget con mayúscula, las acciones en minúscula, la
+# consola como una lista suelta, un grupo descrito solo por sus celdas y otro
+# solo por sus fixtures y su tamaño. Lo usa spec-a-mano-smoke.sh.
+
+orchidlights: 1
+
+fixtures:
+  - {name: Par 1, manufacturer: Generic, model: Generic, mode: 1 Channel, universe: 1, address: 1}
+  - {name: Par 2, manufacturer: Generic, model: Generic, mode: 1 Channel, universe: 1, address: 2}
+  - {name: Par 3, manufacturer: Generic, model: Generic, mode: 1 Channel, universe: 1, address: 3}
+  - {name: Par 4, manufacturer: Generic, model: Generic, mode: 1 Channel, universe: 1, address: 4}
+  - {name: Cabeza, manufacturer: Martin, model: MAC Aura, mode: Standard, universe: 1, address: 10}
+
+fixtureGroups:
+  # Solo celdas: el tamaño sale de la más lejana, y el orden es el escrito.
+  - name: Cruzados
+    cells:
+      - {x: 0, y: 0, fixture: Par 4}
+      - {x: 1, y: 0, fixture: Par 3}
+      - {x: 0, y: 1, fixture: Par 2}
+      - {x: 1, y: 1, fixture: Par 1}
+  # Fixtures y tamaño: se reparten fila a fila.
+  - name: En fila
+    fixtures: [Par 1, Par 2, Par 3, Par 4]
+    size: {width: 4, height: 1}
+
+functions:
+  - name: Todo
+    type: Scene
+    values:
+      - {fixture: Par 1, channel: 0, value: 255}
+  - name: Giro
+    type: EFX
+    algorithm: Circle
+    # Solo dos de las diez claves de la geometría: las demás no se tocan.
+    geometry: {width: 90, height: 60}
+    heads:
+      - {fixture: Cabeza}
+
+console:
+  widgets:
+    - {type: Label, caption: LOOKS}
+    - type: SoloFrame
+      caption: Looks
+      children:
+        - {type: Button, caption: Todo, functionId: Todo, action: flash}
+    - {type: Slider, caption: Sub, sliderMode: submaster}

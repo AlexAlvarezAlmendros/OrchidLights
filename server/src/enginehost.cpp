@@ -802,10 +802,29 @@ void EngineHost::teachSliders()
     QVector<Pending> pending;
     pending.append({&root, LevelSource::Scope()});
 
+    QHash<quint32, QString> roles;
+
     while (pending.isEmpty() == false)
     {
         const Pending item = pending.takeLast();
         const VcWidget *widget = item.widget;
+
+        /* A fader that changed role does not keep the live value of the old
+         * one: it starts from what its new role is stored with.
+         *
+         * The live value outlives every re-read of the console, on purpose --
+         * an edit must not drop a fader the operator is holding. But a level
+         * fader at zero that becomes a submaster would black out its frame,
+         * and a submaster at full that becomes a level fader would drive its
+         * channels to full. Resolved here, where every path that rewrites the
+         * console ends up -- an edit, an undo, a document applied whole. */
+        if (widget->type == QStringLiteral("slider") && widget->hasId)
+        {
+            const QString before = m_sliderRoles.value(widget->id);
+            if (before.isEmpty() == false && before != widget->sliderMode)
+                m_levels->forgetValue(widget->id);
+            roles.insert(widget->id, widget->sliderMode);
+        }
 
         if (widget->sliderMode == QStringLiteral("submaster"))
         {
@@ -902,6 +921,8 @@ void EngineHost::teachSliders()
             pending.append({&child, isSubmaster ? item.scope : below});
         }
     }
+
+    m_sliderRoles = roles;
 }
 
 bool EngineHost::loadProject(const QString &fileName, QString &errorMessage)
@@ -1571,11 +1592,14 @@ VcPatch::Result EngineHost::addWidget(const QString &type, const QString &parent
     /* A project born in this daemon has no <VirtualConsole> section until
        someone gives it a widget -- QLC+ always writes one, so a console is
        scaffolded here rather than telling the operator their brand-new
-       project cannot hold a button. Same undo step as the widget itself. */
+       project cannot hold a button. Same undo step as the widget itself.
+       The frame is born with an id, like everything else made here: without
+       one the editor took the new console for a QLC+ 4 project and asked
+       for identifiers to be assigned before it would edit it. */
     if (VcPatch::sectionIndex(m_preserved.sections) < 0)
     {
         m_preserved.sections.append(QStringLiteral(
-            "<VirtualConsole>\n <Frame Caption=\"\">\n"
+            "<VirtualConsole>\n <Frame Caption=\"\" ID=\"0\">\n"
             "  <Appearance>\n   <FrameStyle>None</FrameStyle>\n"
             "   <ForegroundColor>Default</ForegroundColor>\n"
             "   <BackgroundColor>Default</BackgroundColor>\n"

@@ -186,6 +186,16 @@ namespace
             mode.setAttribute(QStringLiteral("ValueDisplayStyle"), QStringLiteral("Exact"));
             mode.text = QStringLiteral("Level");
             node.children.append(mode);
+
+            /* QLC+ always writes the limits and the value, and reads a missing
+               HighLimit as 0: a fader that can never rise. Born with all
+               three, so a slider made here opens there the same. */
+            XmlNode level;
+            level.name = QStringLiteral("Level");
+            level.setAttribute(QStringLiteral("LowLimit"), QStringLiteral("0"));
+            level.setAttribute(QStringLiteral("HighLimit"), QStringLiteral("255"));
+            level.setAttribute(QStringLiteral("Value"), QStringLiteral("0"));
+            node.children.append(level);
         }
 
         if (tag == QStringLiteral("Button"))
@@ -330,6 +340,7 @@ namespace
             if (candidate.compare(mode, Qt::CaseInsensitive) == 0)
             {
                 XmlNode &node = widget.childOrCreate(QStringLiteral("SliderMode"));
+                const bool changed = node.text.compare(candidate, Qt::CaseInsensitive) != 0;
 
                 /* The reader takes anything it does not recognise as
                    Submaster, so an unknown mode would not be reported, it
@@ -340,6 +351,29 @@ namespace
                 {
                     node.setAttribute(QStringLiteral("ValueDisplayStyle"),
                                       QStringLiteral("Exact"));
+                }
+
+                /* The stored value goes with the role, not with the widget.
+                 *
+                 * A level fader rests at zero; a submaster rests at full,
+                 * because at zero it blacks out every button in its frame --
+                 * and a fader just switched to Submaster that silences the
+                 * console is a fault nobody can find from the desk. The other
+                 * way round matters as much: a submaster's 255 kept by a level
+                 * fader would drive its channels to full on the next load.
+                 * (`node` is not used past this point: childOrCreate may move
+                 * the children it points into.) */
+                const bool submaster = (candidate == QStringLiteral("Submaster"));
+                XmlNode &level = widget.childOrCreate(QStringLiteral("Level"));
+                if (level.hasAttribute(QStringLiteral("LowLimit")) == false)
+                    level.setAttribute(QStringLiteral("LowLimit"), QStringLiteral("0"));
+                if (level.hasAttribute(QStringLiteral("HighLimit")) == false)
+                    level.setAttribute(QStringLiteral("HighLimit"), QStringLiteral("255"));
+                if (changed || level.hasAttribute(QStringLiteral("Value")) == false)
+                {
+                    level.setAttribute(QStringLiteral("Value"),
+                                       submaster ? level.attribute(QStringLiteral("HighLimit"))
+                                                 : level.attribute(QStringLiteral("LowLimit")));
                 }
 
                 return VcPatch::Result::success();

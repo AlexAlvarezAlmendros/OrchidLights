@@ -318,6 +318,12 @@ void LevelSource::forgetSliders()
     m_faderUniverses.clear();
 }
 
+void LevelSource::forgetValue(quint32 sliderId)
+{
+    QMutexLocker locker(&m_mutex);
+    m_values.remove(sliderId);
+}
+
 void LevelSource::setValue(quint32 sliderId, uchar value)
 {
     QMutexLocker locker(&m_mutex);

@@ -475,7 +475,11 @@ export function Functions({
           <button type="button" className="back-button" onClick={() => setSelected(null)}>
             <Icon name="chevronLeft" size={18} /> Funciones
           </button>
+          {/* Keyed on the function: the editor's fields are uncontrolled, and
+              without this the folder and the times of the function just left
+              stayed on screen under the name of the next one. */}
           <FunctionEditor
+            key={current.id}
             fn={current}
             functions={functions}
             fixtures={fixtures}
@@ -589,6 +593,12 @@ function FunctionEditor({
             <input
               type="number"
               min={0}
+              /* Uncontrolled, so it reads its default only when it mounts.
+                 Keyed on the value, it mounts again whenever the desk's
+                 answer changes: an undo, another client's edit, a change made
+                 by a button two rows up. The same holds for every field in
+                 this editor that carries a `key` next to its `defaultValue`. */
+              key={String(fn[key] ?? 0)}
               defaultValue={fn[key] ?? 0}
               onBlur={(e) => {
                 const value = Number(e.target.value)
@@ -604,6 +614,7 @@ function FunctionEditor({
         <label className="field grow-field">
           <span>Carpeta</span>
           <input
+            key={fn.path ?? ''}
             defaultValue={fn.path ?? ''}
             placeholder="(raíz) — o Bolo/Sábado"
             onBlur={(e) => {
@@ -877,6 +888,7 @@ function EfxBody({
               type="number"
               min={0}
               max={key === 'rotation' ? 359 : 255}
+              key={String(body.geometry?.[key] ?? 0)}
               defaultValue={body.geometry?.[key] ?? 0}
               onBlur={(e) => {
                 const value = Number(e.target.value)
@@ -954,6 +966,7 @@ function EfxBody({
                 className="step-time num"
                 title="Offset (grados)"
                 aria-label={`Offset de ${head.name}`}
+                key={String(head.offset ?? 0)}
                 defaultValue={head.offset ?? 0}
                 onBlur={(e) => {
                   const offset = Number(e.target.value)
@@ -1165,6 +1178,7 @@ function MatrixBody({
           <label className="field grow-field">
             <span>Texto</span>
             <input
+              key={body.text.content}
               defaultValue={body.text.content}
               onBlur={(e) =>
                 onApply(() => api.setBody(fn.id, { text: { content: e.target.value } }))
@@ -1251,6 +1265,7 @@ function MatrixBody({
                   aria-label={property.label || property.name}
                   min={property.min}
                   max={property.max}
+                  key={property.value}
                   defaultValue={property.value}
                   onBlur={(e) =>
                     onApply(() =>
@@ -1446,6 +1461,7 @@ function ChaserSteps({
             <span className="grow">{step.name}</span>
             <input
               className="step-note"
+              key={step.note ?? ''}
               defaultValue={step.note ?? ''}
               placeholder="nota"
               aria-label={`Nota del paso ${step.index + 1}`}
@@ -1458,7 +1474,7 @@ function ChaserSteps({
             {perStepSpeeds &&
               (['fadeIn', 'hold', 'fadeOut'] as const).map((key) => (
                 <input
-                  key={key}
+                  key={`${key}-${step[key]}`}
                   type="number"
                   min={0}
                   className="step-time num"
