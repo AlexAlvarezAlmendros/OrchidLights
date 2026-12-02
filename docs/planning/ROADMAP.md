@@ -1152,10 +1152,14 @@ revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
 
 ## 7. Siguiente paso
 
-Revisado el 2026-11-03. La paridad está hecha y F9 cerrada. Lo abierto es
-**F10, el asistente**, pendiente de revisión. Antes de empezarla, lo que ya
-decía esta sección: fusionar la rama `agentes` y ver la CI completa —el `.deb`,
-el AppImage y la interfaz en Chrome solo se prueban allí—, para que F10 salga
-de una rama nueva sobre `main` y no sobre trabajo sin comprobar. La prueba de
-streaming del proxy, que decidía la forma de todo lo demás, ya está hecha y
-salió bien.
+Revisado el 2026-12-02. Con F12, F13 hasta G2, el manual y el kiosko desde la
+barra en `main`, lo siguiente en código es **F13 G3, los generadores**: lo que
+convierte una guía de estilo en posiciones, grupos, colores y consola.
+
+Lo que más falta ya no es código, y solo lo puede hacer alguien en una sala:
+
+- **Una noche con música por la entrada de línea** (F12): el piloto entero
+  con audio de verdad, no sus piezas medidas por separado.
+- **La prueba con cinco técnicos** (F11), con las cinco tareas cronometradas.
+- **La medida del asistente con una clave de verdad** (F10.2), con un conjunto
+  fijo de pedidos.
