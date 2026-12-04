@@ -29,6 +29,10 @@ INSTALL=${1:-/c/orchidlights}
 OUT="$REPO/desktop/src-tauri/resources/sidecar"
 : "${QTDIR:?QTDIR must point at the Qt the daemon was built against}"
 MINGW_BIN=$(cygpath -m "${MINGW_PREFIX:-/mingw64}/bin")
+QT_BIN=$(cygpath -m "$QTDIR/bin")
+# ntldd resolves through PATH: Qt's DLLs must be found in the Qt the daemon
+# was built against, and nowhere else.
+export PATH="$QTDIR/bin:$PATH"
 
 [ -f "$INSTALL/orchidlightsd.exe" ] || {
     echo "no daemon in $INSTALL: build with -Dserver=ON and cmake --install first" >&2
@@ -46,21 +50,24 @@ cp -r "$INSTALL/." "$OUT/"
 # The placeholder that keeps tauri-build satisfied on a fresh checkout.
 touch "$OUT/.gitkeep"
 
-# Qt's own DLLs and plugins for every binary that links Qt. The compiler
-# runtime is left out on purpose: the daemon was built by MSYS2's GCC, newer
-# than the one Qt ships with, and needs MSYS2's libstdc++ (copied below).
-mapfile -t plugin_dlls < <(cd "$OUT" && find Plugins -name '*.dll')
-(
-    cd "$OUT"
-    "$QTDIR/bin/windeployqt.exe" --release --no-translations --no-compiler-runtime \
-        --no-opengl-sw --no-system-d3d-compiler --dir . \
-        orchidlightsd.exe qlcplusengine.dll "${plugin_dlls[@]}"
-)
-
+# Qt's plugins, by hand. windeployqt is not used: the 6.4 one reads its
+# module table from whatever Qt it finds and stops at the windowed platform
+# plugin, which this daemon never loads. The Qt DLLs themselves are followed
+# from the real imports below, like the MSYS2 ones.
+#
 # The shell starts the daemon with QT_QPA_PLATFORM=offscreen: it draws no
-# window. windeployqt only brings the windowed platform plugin.
+# window.
 mkdir -p "$OUT/platforms"
 cp "$QTDIR/plugins/platforms/qoffscreen.dll" "$QTDIR/plugins/platforms/qminimal.dll" "$OUT/platforms/"
+# Image decoding and, where this Qt has them as plugins, the multimedia
+# backends and the network reachability probe.
+for dir in imageformats multimedia networkinformation; do
+    if [ -d "$QTDIR/plugins/$dir" ]; then
+        mkdir -p "$OUT/$dir"
+        find "$QTDIR/plugins/$dir" -maxdepth 1 -name '*.dll' \
+            -exec cp {} "$OUT/$dir/" \;
+    fi
+done
 
 # TLS through Schannel, which every Windows has. The OpenSSL backend would be
 # picked first and then find no OpenSSL: the assistant's HTTPS would fail.
@@ -68,9 +75,9 @@ mkdir -p "$OUT/tls"
 cp "$QTDIR/plugins/tls/qschannelbackend.dll" "$QTDIR/plugins/tls/qcertonlybackend.dll" "$OUT/tls/"
 rm -f "$OUT/tls/qopensslbackend.dll"
 
-# Every DLL any binary here needs from MSYS2 (the GCC runtime, libusb,
-# libsndfile and the codecs behind it, fftw...), followed transitively by
-# ntldd. A DLL missing here is a plugin that silently fails to load.
+# Every DLL any binary here needs from Qt or from MSYS2 (the GCC runtime,
+# libusb, libsndfile and the codecs behind it, fftw...), followed transitively
+# by ntldd. A DLL missing here is a plugin that silently fails to load.
 copy_msys_deps() {
     local added=1
     while [ $added -ne 0 ]; do
@@ -86,15 +93,16 @@ copy_msys_deps() {
                 fi
             done < <(ntldd -R "$binary" 2>/dev/null \
                      | tr '\\' '/' \
-                     | grep -i -F "$MINGW_BIN/" \
+                     | grep -i -F -e "$MINGW_BIN/" -e "$QT_BIN/" \
                      | sed -E 's/^\s*[^ ]+ => (.*) \(0x[0-9a-fA-F]+\)\s*$/\1/' \
                      | sort -u)
         done < <(find "$OUT" -name '*.exe' -o -name '*.dll')
     done
 }
-echo "MSYS2 libraries:"
+echo "Qt and MSYS2 libraries:"
 copy_msys_deps
-# The runtime the daemon was compiled against, whatever ntldd resolved first.
+# The runtime the daemon was compiled against, whatever ntldd resolved first:
+# it is newer than the one Qt ships with, and Qt's DLLs run on it too.
 for runtime in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll; do
     cp "$MINGW_BIN/$runtime" "$OUT/"
 done
@@ -122,6 +130,9 @@ check web/index.html "the web interface"
 check platforms/qoffscreen.dll "the offscreen platform plugin"
 check tls/qschannelbackend.dll "the TLS plugin"
 check libstdc++-6.dll "the C++ runtime"
+check Qt6Core.dll "Qt"
+check Qt6HttpServer.dll "Qt's HTTP server"
+check qlcplusengine.dll "the engine"
 check mcp/orchidlights-mcp.mjs "the MCP server"
 ls "$OUT"/Plugins/Audio/*sndfile*.dll > /dev/null 2>&1 \
     || { echo "missing from the sidecar: the audio decoder" >&2; exit 1; }

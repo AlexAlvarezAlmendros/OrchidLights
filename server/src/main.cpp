@@ -68,7 +68,8 @@ namespace
 
         struct sigaction action = {};
         action.sa_handler = onSignal;
-        ::sigemptyset(&action.sa_mask);
+        // Unqualified: macOS defines sigemptyset as a macro.
+        sigemptyset(&action.sa_mask);
         action.sa_flags = SA_RESTART;
 
         return ::sigaction(SIGTERM, &action, nullptr) == 0
