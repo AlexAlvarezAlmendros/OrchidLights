@@ -225,14 +225,13 @@ vueltas sin parar.
 ## Publicarla
 
 La web la publica **Vercel**, en el proyecto `orchidlights`, conectado a este
-repositorio con `site/` como carpeta raíz. Cómo se construye está en
-`site/vercel.json`:
+repositorio:
 
 - **Cada push a `main`** que toque `site/`, `docs/manual/` o el logo sale
   publicado en `www.orchidlights.org`. Un push que no toca nada de eso no la
-  construye (`ignoreCommand`).
-- **Cada pull request** tiene su vista previa, con una dirección propia que
-  Vercel deja en el PR.
+  construye.
+- **Cada pull request** que toque la web tiene su vista previa, con una
+  dirección propia que Vercel deja en el PR.
 - **Cuando se publica una release**, el workflow `.github/workflows/site.yml`
   llama al *deploy hook* de Vercel para que las descargas apunten a ella. El
   hook va en el secreto `VERCEL_DEPLOY_HOOK` del repositorio; sin él, el
@@ -241,8 +240,26 @@ repositorio con `site/` como carpeta raíz. Cómo se construye está en
 El mismo workflow construye la web y comprueba los enlaces en cada pull
 request y en cada push a `main`: Vercel publica y el workflow vigila.
 
-Para publicar a mano, con la CLI de Vercel y desde la raíz del repositorio (no
-desde `site/`: la carpeta raíz ya la pone el proyecto):
+**Cómo la construye Vercel no está en un fichero, sino en el proyecto**
+(*Settings → Build and Deployment*), porque tiene que valer también en las
+ramas que no tienen `site/`: con `site/` como carpeta raíz, Vercel falla en
+ellas antes de poder saltarse la construcción. El proyecto parte de la raíz
+del repositorio:
+
+| Ajuste | Valor |
+|---|---|
+| Framework | Ninguno (*Other*) |
+| Node | 24.x |
+| Instalar | `pnpm --dir site install --frozen-lockfile` |
+| Construir | `pnpm --dir site build` |
+| Salida | `site/dist` |
+| Saltarse la construcción | `test ! -d site \|\| git diff --quiet HEAD^ HEAD -- site docs/manual resources/icons/svg/orchidlights.svg` |
+| Variables | `SITE_URL=https://www.orchidlights.org` y `BASE_PATH=/`, los mismos valores que trae la web por defecto |
+
+La última línea sale con 0, y Vercel no construye, cuando la rama no tiene
+`site/` o cuando el último commit no toca la web, el manual ni el logo.
+
+Para publicar a mano, con la CLI de Vercel y desde la raíz del repositorio:
 
 ```bash
 vercel link --project orchidlights

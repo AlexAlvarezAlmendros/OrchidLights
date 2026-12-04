@@ -3,7 +3,8 @@ name: site
 # The project's website (site/), served by Vercel at www.orchidlights.org.
 #
 # Vercel builds and publishes it by itself: main goes to the domain, and every
-# pull request gets a preview (site/vercel.json). This workflow is the check
+# pull request gets a preview (the build settings live in the Vercel project;
+# see site/README.md). This workflow is the check
 # beside it: it builds the site and checks its links when the site or the
 # manual changes, so a broken link shows up in the pull request and not on the
 # domain.
