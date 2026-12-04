@@ -2,8 +2,8 @@
 
 Esta carpeta es la web pública del proyecto: la portada, las descargas, los
 nueve tutoriales, el manual de uso y las páginas legales. Es un sitio estático hecho con
-[Astro](https://astro.build), que se publica en GitHub Pages en
-`https://alexalvarezalmendros.github.io/OrchidLights/`.
+[Astro](https://astro.build), que se publica en Vercel en
+[`https://www.orchidlights.org`](https://www.orchidlights.org).
 
 No es parte de la mesa: el daemon y la interfaz de la aplicación están en
 `server/` y `web/`. Lo que se construye aquí no viaja en ningún paquete.
@@ -15,7 +15,7 @@ Hace falta **Node 22.23.4 o posterior**, que es lo que pide Astro 7, y pnpm.
 ```bash
 cd site
 pnpm install
-pnpm dev          # http://localhost:4321/OrchidLights/
+pnpm dev          # http://localhost:4321/
 ```
 
 `pnpm build` deja la web en `dist/`, y `pnpm preview` la sirve tal cual.
@@ -224,31 +224,78 @@ vueltas sin parar.
 
 ## Publicarla
 
-El workflow `.github/workflows/site.yml` construye la web, comprueba los
-enlaces y la publica en GitHub Pages. Se ejecuta:
+La web la publica **Vercel**, en el proyecto `orchidlights`, conectado a este
+repositorio:
 
-- en cada push a `main` que toque `site/` o `docs/manual/`;
-- cuando se publica una release, para que las descargas apunten a ella;
-- a mano, desde la pestaña Actions.
+- **Cada push a `main`** que toque `site/`, `docs/manual/` o el logo sale
+  publicado en `www.orchidlights.org`. Un push que no toca nada de eso no la
+  construye.
+- **Cada pull request** que toque la web tiene su vista previa, con una
+  dirección propia que Vercel deja en el PR.
+- **Cuando se publica una release**, el workflow `.github/workflows/site.yml`
+  llama al *deploy hook* de Vercel para que las descargas apunten a ella. El
+  hook va en el secreto `VERCEL_DEPLOY_HOOK` del repositorio; sin él, el
+  workflow avisa y las descargas esperan al siguiente push.
 
-En un pull request solo la construye y comprueba los enlaces; no publica nada.
+El mismo workflow construye la web y comprueba los enlaces en cada pull
+request y en cada push a `main`: Vercel publica y el workflow vigila.
 
-**Antes del primer despliegue hay que activar Pages**, una sola vez: en
-*Settings → Pages*, en *Source*, elegir **GitHub Actions**. O desde la terminal:
+**Cómo la construye Vercel no está en un fichero, sino en el proyecto**
+(*Settings → Build and Deployment*), porque tiene que valer también en las
+ramas que no tienen `site/`: con `site/` como carpeta raíz, Vercel falla en
+ellas antes de poder saltarse la construcción. El proyecto parte de la raíz
+del repositorio:
+
+| Ajuste | Valor |
+|---|---|
+| Framework | Ninguno (*Other*) |
+| Node | 24.x |
+| Instalar | `npx --yes pnpm@10 --dir site install --frozen-lockfile` |
+| Construir | `npx --yes pnpm@10 --dir site build` |
+| Salida | `site/dist` |
+| Saltarse la construcción | `test ! -d site \|\| git diff --quiet HEAD^ HEAD -- site docs/manual resources/icons/svg/orchidlights.svg` |
+| Variables | `SITE_URL=https://www.orchidlights.org` y `BASE_PATH=/`, los mismos valores que trae la web por defecto |
+
+La orden de saltarse la construcción sale con 0, y Vercel no construye, cuando
+la rama no tiene `site/` o cuando el último commit no toca la web, el manual
+ni el logo. El pnpm va con su versión porque en la raíz no hay
+`pnpm-lock.yaml` del que Vercel la deduzca, y el pnpm que pone por su cuenta
+no lee el de `site/`.
+
+Para publicar a mano, con la CLI de Vercel y desde la raíz del repositorio:
 
 ```bash
-gh api -X POST repos/AlexAlvarezAlmendros/OrchidLights/pages -f build_type=workflow
+vercel link --project orchidlights
+vercel pull --yes --environment=production
+vercel build --prod
+vercel deploy --prebuilt --prod
 ```
 
-Dos variables cambian dónde se sirve:
+**El dominio.** `www.orchidlights.org` es el principal, y `orchidlights.org`
+redirige a él. Está registrado en GoDaddy, pero sus DNS los lleva Cloudflare
+(en GoDaddy, los servidores de nombres son los de Cloudflare), porque
+Cloudflare es quien reenvía el correo:
+
+| Tipo | Nombre | Contenido | Para qué |
+|---|---|---|---|
+| A | `orchidlights.org` | `76.76.21.21` | Vercel |
+| CNAME | `www` | `cname.vercel-dns.com` | Vercel |
+| MX y TXT | `orchidlights.org` | los que pone Email Routing | El correo |
+
+Los dos de Vercel van **sin el proxy de Cloudflare** (la nube gris, *DNS
+only*): el certificado y la caché los pone Vercel, y con el proxy encima los
+dos se pisan.
+
+**El correo.** `contacto@orchidlights.org` no es un buzón: el *Email Routing*
+de Cloudflare reenvía lo que llega al correo del titular. Se cambia en
+Cloudflare, en *Email → Email Routing*.
+
+Dos variables cambian dónde se sirve la web:
 
 | Variable | Para qué | Por defecto |
 |---|---|---|
-| `SITE_URL` | El dominio, para los enlaces absolutos y la imagen al compartir | `https://alexalvarezalmendros.github.io` |
-| `BASE_PATH` | La carpeta bajo el dominio. `/` en un dominio propio | `/OrchidLights` |
-
-El workflow las toma de la configuración de Pages, así que con un dominio
-propio no hay que tocar nada.
+| `SITE_URL` | El dominio, para los enlaces absolutos y la imagen al compartir | `https://www.orchidlights.org` |
+| `BASE_PATH` | La carpeta bajo el dominio | `/` |
 
 ## Las capturas
 

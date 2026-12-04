@@ -7,11 +7,11 @@ import { enlacesDelManual } from './src/lib/enlaces.mjs'
 const aqui = dirname(fileURLToPath(import.meta.url))
 const repo = join(aqui, '..')
 
-// GitHub Pages serves the project under /OrchidLights. A custom domain sets
-// BASE_PATH=/ and SITE_URL to it. An empty BASE_PATH, which is what Pages
-// reports for a custom domain, also means the root.
-const site = process.env.SITE_URL || 'https://alexalvarezalmendros.github.io'
-const base = process.env.BASE_PATH === undefined ? '/OrchidLights' : process.env.BASE_PATH || '/'
+// Vercel serves the site at the root of www.orchidlights.org. SITE_URL and
+// BASE_PATH move it elsewhere, for instance under a folder (BASE_PATH=/web);
+// an empty BASE_PATH also means the root.
+const site = process.env.SITE_URL || 'https://www.orchidlights.org'
+const base = process.env.BASE_PATH || '/'
 // The branch the "on GitHub" links point at. RAMA wins: a release build runs
 // with GITHUB_REF_NAME set to the tag, but its links belong on main.
 const rama = process.env.RAMA || process.env.GITHUB_REF_NAME || 'main'

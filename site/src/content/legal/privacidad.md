@@ -19,12 +19,12 @@ pide permiso para ellas.
 
 ## El alojamiento
 
-El sitio está alojado en **GitHub Pages**, un servicio de GitHub, Inc. Como
-cualquier servidor web, el de GitHub recibe la dirección IP y los datos
-técnicos de cada petición para poder servir la página y protegerla de
-abusos. Ese tratamiento lo hace GitHub según su
-[declaración de privacidad](https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement).
-El titular de este sitio no recibe esos registros.
+El sitio está alojado en **Vercel**, un servicio de Vercel Inc., con sede en
+Estados Unidos. Como cualquier servidor web, el de Vercel recibe la dirección
+IP y los datos técnicos de cada petición para poder servir la página y
+protegerla de abusos. Ese tratamiento lo hace Vercel según su
+[política de privacidad](https://vercel.com/legal/privacy-policy). El titular
+de este sitio no ha activado la analítica de Vercel ni usa esos registros.
 
 ## Las descargas y los enlaces
 
@@ -41,7 +41,7 @@ guardan.
 
 **Responsable.** Alex Alvarez Almendros, NIF 47134702C, Carrer Principal, 16,
 08789 La Torre de Claramunt (Barcelona),
-[contacto@inmocapt.com](mailto:contacto@inmocapt.com).
+[contacto@orchidlights.org](mailto:contacto@orchidlights.org).
 
 **Qué datos.**
 
@@ -65,15 +65,17 @@ consentimiento (artículo 6.1.a).
 leyes fiscal y mercantil: hasta seis años. Los correos, mientras hagan falta
 para atender lo que pides.
 
-**Quién más los trata.** Stripe, que procesa los pagos, y GitHub, que
-gestiona los patrocinios, cada uno según su política de privacidad. Parte de
+**Quién más los trata.** Stripe, que procesa los pagos; GitHub, que
+gestiona los patrocinios; Cloudflare, que reenvía los correos escritos a
+contacto@orchidlights.org, y Google, donde está el buzón al que llegan. Cada
+uno los trata según su política de privacidad. Parte de
 esos datos viaja a Estados Unidos con las garantías que exige el Reglamento.
 Nadie más los recibe, y no se usan para publicidad ni para decisiones
 automáticas.
 
 **Tus derechos.** Puedes pedir ver tus datos, corregirlos, borrarlos,
 limitar su uso, oponerte a él o llevártelos, escribiendo a
-[contacto@inmocapt.com](mailto:contacto@inmocapt.com). Si crees que no se han
+[contacto@orchidlights.org](mailto:contacto@orchidlights.org). Si crees que no se han
 respetado, puedes reclamar ante la
 [Agencia Española de Protección de Datos](https://www.aepd.es).
 
@@ -97,5 +99,5 @@ ella.
 Visitar el sitio no deja datos personales al titular, así que de la visita no
 hay nada que consultar, corregir o borrar. De un pago, sí: el apartado
 anterior dice cómo. Para cualquier otra duda, escribe a
-[contacto@inmocapt.com](mailto:contacto@inmocapt.com) o abre una incidencia en
+[contacto@orchidlights.org](mailto:contacto@orchidlights.org) o abre una incidencia en
 [GitHub](https://github.com/AlexAlvarezAlmendros/OrchidLights/issues).
