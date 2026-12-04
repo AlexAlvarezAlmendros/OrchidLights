@@ -89,13 +89,26 @@ fn run_with_node(tool: &str, args: &[OsString]) -> ! {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         // The shell is a windowed program, so Windows gave it no console.
-        // Borrowing the one it was typed in makes `--ctl` print there; with
-        // none to borrow (an agent talking over pipes), Node must not get a
-        // console window of its own either.
-        if !attach_parent_console() {
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
+        // Started with its input or output redirected -- an MCP client over
+        // pipes, a script capturing `--ctl` -- it already holds the handles
+        // Node must use, and Node inherits them as they are: borrowing the
+        // parent's console there would send the protocol to a screen. Typed
+        // in a console, there is nothing to inherit, so Node is handed that
+        // console explicitly. Either way, never a console window of its own.
+        let console = if stdio_redirected() || !attach_parent_console() {
+            None
+        } else {
+            console_stdio()
+        };
+        match console {
+            Some((input, output, error)) => {
+                command.stdin(input).stdout(output).stderr(error);
+            }
+            None => {
+                command.creation_flags(CREATE_NO_WINDOW);
+            }
         }
     }
 
@@ -149,6 +162,51 @@ fn node() -> Option<PathBuf> {
                 .map(|status| status.success())
                 .unwrap_or(false)
     })
+}
+
+/// Whether whoever started the shell gave it a pipe or a file for its input
+/// or output, as opposed to nothing (a windowed program typed in a console).
+#[cfg(windows)]
+fn stdio_redirected() -> bool {
+    use std::os::windows::io::AsRawHandle;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetFileType(handle: std::os::windows::io::RawHandle) -> u32;
+    }
+    const FILE_TYPE_DISK: u32 = 1;
+    const FILE_TYPE_PIPE: u32 = 3;
+    [
+        std::io::stdin().as_raw_handle(),
+        std::io::stdout().as_raw_handle(),
+    ]
+    .into_iter()
+    .filter(|handle| !handle.is_null())
+    .any(|handle| {
+        matches!(
+            unsafe { GetFileType(handle) },
+            FILE_TYPE_DISK | FILE_TYPE_PIPE
+        )
+    })
+}
+
+/// The console the shell just attached to, as Node's standard handles.
+#[cfg(windows)]
+fn console_stdio() -> Option<(
+    std::process::Stdio,
+    std::process::Stdio,
+    std::process::Stdio,
+)> {
+    let open = |name: &str| {
+        std::fs::File::options()
+            .read(true)
+            .write(true)
+            .open(name)
+            .ok()
+    };
+    let input = open("CONIN$")?;
+    let output = open("CONOUT$")?;
+    let error = output.try_clone().ok()?;
+    Some((input.into(), output.into(), error.into()))
 }
 
 #[cfg(windows)]

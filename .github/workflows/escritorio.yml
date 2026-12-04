@@ -183,8 +183,30 @@ jobs:
           $status | ConvertTo-Json -Depth 3 | Select-Object -First 30
           if (-not $status.manufacturers) { throw 'the installed daemon has no fixture library' }
 
-          $ctl = & $exe.FullName --ctl status 2>&1
-          Write-Host "--ctl: $ctl"
+          # The agent tools inside the package, used the way they are used:
+          # --ctl captured by a script, --mcp spoken to over pipes by an MCP
+          # client. Both are a windowed program handing over to Node.
+          $ctl = (& $exe.FullName --ctl status 2>&1) -join "`n"
+          Write-Host "--ctl status:`n$ctl"
+          if ($ctl -notmatch 'universos') { throw '--ctl printed no status' }
+
+          $request = Join-Path $env:RUNNER_TEMP 'mcp-in.jsonl'
+          $reply = Join-Path $env:RUNNER_TEMP 'mcp-out.jsonl'
+          [IO.File]::WriteAllText($request, '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' + "`n")
+          $mcp = Start-Process -FilePath $exe.FullName -ArgumentList '--mcp' -NoNewWindow -PassThru `
+            -RedirectStandardInput $request -RedirectStandardOutput $reply `
+            -RedirectStandardError (Join-Path $env:RUNNER_TEMP 'mcp-err.txt')
+          $answered = $false
+          for ($i = 0; $i -lt 80 -and -not $answered; $i++) {
+            Start-Sleep -Milliseconds 250
+            $answered = (Test-Path $reply) -and ((Get-Content $reply -Raw) -match '"serverInfo"')
+          }
+          & taskkill /T /F /PID $mcp.Id 2>&1 | Out-Null
+          Write-Host "--mcp: $(Get-Content $reply -Raw)"
+          if (-not $answered) {
+            Get-Content (Join-Path $env:RUNNER_TEMP 'mcp-err.txt') -ErrorAction SilentlyContinue
+            throw '--mcp did not answer initialize over pipes'
+          }
 
           # Closed the way a person closes it: the daemon must die with its
           # window, and the rig with it.
@@ -320,7 +342,18 @@ jobs:
           STATUS=$(curl -sf -H "Authorization: Bearer $TOKEN" "$URL/api/v1/status")
           echo "$STATUS" | head -c 400; echo
           echo "$STATUS" | grep -q '"manufacturers"' || { echo "::error::no fixture library"; exit 1; }
-          "$APP/Contents/MacOS/"* --ctl status || echo "--ctl failed (Node missing?)"
+          # The agent tools inside the package: --ctl must print the status,
+          # --mcp must answer an MCP initialize over pipes.
+          CTL=$("$APP/Contents/MacOS/"* --ctl status 2>&1) || true
+          echo "--ctl status:"; echo "$CTL"
+          echo "$CTL" | grep -q universos || { echo "::error::--ctl printed no status"; exit 1; }
+          INIT='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}'
+          REPLY=$( (printf '%s\n' "$INIT"; sleep 5) \
+            | perl -e 'alarm 20; exec @ARGV' "$APP/Contents/MacOS/"* --mcp 2>/dev/null \
+            | head -1 ) || true
+          echo "--mcp: $REPLY"
+          echo "$REPLY" | grep -q '"serverInfo"' \
+            || { echo "::error::--mcp did not answer initialize over pipes"; exit 1; }
           kill -TERM $SHELL_PID
           for _ in $(seq 1 40); do
             pgrep -x orchidlightsd > /dev/null || exit 0
