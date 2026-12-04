@@ -29,8 +29,9 @@ El titular de este sitio no recibe esos registros.
 ## Las descargas y los enlaces
 
 Los paquetes de descarga están en GitHub, y los enlaces llevan a GitHub, a
-QLC+ o a alexalvarez.dev. Al seguirlos sales de este sitio y se aplica la
-política de privacidad de cada uno.
+QLC+ o a alexalvarez.dev. Los de la página [Apoya](/apoya/) llevan además a
+Stripe, que procesa los pagos con tarjeta. Al seguirlos sales de este sitio y
+se aplica la política de privacidad de cada uno.
 
 ## Lo que hace el programa
 

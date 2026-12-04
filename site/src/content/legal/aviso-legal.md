@@ -18,8 +18,13 @@ contacto de [alexalvarez.dev](https://alexalvarez.dev).
 El sitio presenta OrchidLights, una mesa de luces DMX gratuita y de código
 abierto, y reúne su descarga, sus tutoriales y su manual.
 
-El sitio no vende nada, no muestra publicidad, no tiene cuentas de usuario ni
-formularios, y no recoge datos de quien lo visita. Lo explica
+La página [Apoya](/apoya/) explica cómo pagar por el proyecto: patrocinio,
+donaciones, la imagen para Raspberry Pi y servicios profesionales. Los pagos no
+se hacen en este sitio, sino en las páginas de Stripe y de GitHub, con sus
+propias condiciones.
+
+El sitio no muestra publicidad, no tiene cuentas de usuario ni formularios, y
+no recoge datos de quien lo visita. Lo explica
 [Privacidad y cookies](/legal/privacidad/).
 
 ## Propiedad intelectual
