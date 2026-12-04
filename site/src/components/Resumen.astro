@@ -5,15 +5,18 @@
 // is the summary: the detail is in /como-funciona/, the tutorials and the
 // manual, and every block leads to one of them. The facts are the ones that
 // page states.
-import { Image } from 'astro:assets'
-import consola from '../assets/capturas/consola.png'
+//
+// The screens move: the console is a video and the rest are GIFs, all filmed
+// on a real desk by capturas/animadas.mjs. Each GIF has its first frame as a
+// still, which is what a visitor who asked for reduced motion gets.
 import { ultimaVersion } from '../lib/release'
 import { url } from '../lib/sitio'
 import Icono from './Icono.astro'
 import Titular from './Titular.astro'
 
 const version = await ultimaVersion()
-const img = (nombre: string) => url(`/manual/img/${nombre}`)
+const gif = (nombre: string) => url(`/capturas/${nombre}.gif`)
+const quieta = (nombre: string) => url(`/capturas/${nombre}.webp`)
 
 const cifras = [
   { cifra: '1.700', que: 'fixtures preconfigurados' },
@@ -34,10 +37,10 @@ const destacados = [
     titulo: 'Mira el show antes de *encender nada*',
     texto:
       'El escenario 3D dibuja cada foco con su haz, su color y hacia dónde apunta, a partir de los mismos valores que salen por DMX. Ensayas un show entero con la sala vacía.',
-    imagen: '08-escenario.png',
-    ancho: 1600,
-    alto: 900,
-    alt: 'El escenario 3D con los haces de las cabezas móviles y los PAR cayendo sobre el suelo',
+    imagen: 'escenario',
+    ancho: 1000,
+    alto: 562,
+    alt: 'El escenario 3D: las cabezas móviles dibujan un círculo con sus haces sobre la luz ámbar de los PAR',
     tutorial: 'escenario',
   },
   {
@@ -45,10 +48,10 @@ const destacados = [
     titulo: 'Las luces siguen *la música*',
     texto:
       'Con el piloto automático armado, la mesa cambia sola de look, de color, de posición y de tempo en los compases de la música. No inventa nada: solo usa las funciones a las que tú diste una regla.',
-    imagen: '09-piloto-tabla.png',
-    ancho: 768,
-    alto: 800,
-    alt: 'La tabla del piloto automático: cada función con su capa y los niveles de energía en los que puede sonar',
+    imagen: 'piloto',
+    ancho: 900,
+    alto: 520,
+    alt: 'El piloto automático armado: en cada compás cambia el look, el color o la posición, y su botón se enciende en la consola',
     tutorial: 'piloto',
   },
   {
@@ -56,18 +59,18 @@ const destacados = [
     titulo: 'Pídele el show *con palabras*',
     texto:
       'Incluye un agente de IA multimodal: le escribes lo que quieres, o le enseñas una foto de la sala o un plano, y monta el proyecto, cambia lo que ya hay y prueba cada función en la mesa. Para llevar el show en directo, conecta un agente como Claude Code por MCP.',
-    imagen: '10-asistente.png',
-    ancho: 1600,
-    alto: 560,
-    alt: 'Una conversación con el asistente: pide un dímer y una escena, y el asistente responde que los ha creado',
+    imagen: 'asistente',
+    ancho: 1100,
+    alto: 640,
+    alt: 'Una conversación con el asistente: se le pide un dímer y una escena, mira el proyecto, los crea y dice que está hecho',
     tutorial: 'asistente',
   },
 ]
 
 const moviles = [
-  { imagen: '01-movil-planta.png', alt: 'La planta en un móvil, con los focos de colores' },
-  { imagen: '01-movil-consola.png', alt: 'La consola en un móvil, con los botones en dos columnas' },
-  { imagen: '01-movil-montaje.png', alt: 'La pestaña Montaje en un móvil' },
+  { imagen: 'movil-planta', alt: 'La planta en un móvil, con las lámparas cambiando de color' },
+  { imagen: 'movil-consola', alt: 'La consola en un móvil: un dedo pulsa looks y paletas, y sus botones se encienden' },
+  { imagen: 'movil-montaje', alt: 'La pestaña Montaje en un móvil, que abre el escenario 3D con las cabezas en movimiento' },
 ]
 
 const conexiones = [
@@ -93,12 +96,21 @@ const conexiones = [
         </p>
       </div>
       <figure class="ventana ancha sube" data-revela>
-        <Image
-          src={consola}
-          alt="La consola de OrchidLights: looks, paletas, posiciones y efectos en botones de colores, con los niveles al lado"
-          widths={[800, 1200, 1800]}
-          sizes="(min-width: 72rem) 64rem, 92vw"
-        />
+        <video
+          data-consola
+          muted
+          loop
+          playsinline
+          preload="none"
+          width="1920"
+          height="1080"
+          poster={url('/video/consola.webp')}
+          aria-label="La consola de OrchidLights en uso: se pulsan looks, paletas y posiciones en botones de colores y se sube un fader de nivel"
+        >
+          <source src={url('/video/consola-av1.webm')} type='video/webm; codecs="av01.0.08M.08"' />
+          <source src={url('/video/consola.webm')} type='video/webm; codecs="vp9"' />
+          <source src={url('/video/consola.mp4')} type="video/mp4" />
+        </video>
       </figure>
       <ul class="cifras rejilla">
         {
@@ -163,7 +175,10 @@ const conexiones = [
             </a>
           </div>
           <figure class="ventana sube" data-revela>
-            <img src={img(d.imagen)} alt={d.alt} width={d.ancho} height={d.alto} loading="lazy" decoding="async" />
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" srcset={quieta(d.imagen)} />
+              <img src={gif(d.imagen)} alt={d.alt} width={d.ancho} height={d.alto} loading="lazy" decoding="async" />
+            </picture>
           </figure>
         </div>
       </section>
@@ -185,7 +200,10 @@ const conexiones = [
         {
           moviles.map((m, i) => (
             <figure class="movil sube" data-revela style={`--retraso:${[0.15, 0, 0.15][i]}s`}>
-              <img src={img(m.imagen)} alt={m.alt} width="780" height="1688" loading="lazy" decoding="async" />
+              <picture>
+                <source media="(prefers-reduced-motion: reduce)" srcset={quieta(m.imagen)} />
+                <img src={gif(m.imagen)} alt={m.alt} width="560" height="1212" loading="lazy" decoding="async" />
+              </picture>
             </figure>
           ))
         }
@@ -258,6 +276,30 @@ const conexiones = [
     />
   </section>
 </div>
+
+<script>
+  // The console's video plays while it is on screen and rests when it leaves,
+  // like the hero's flower. A visitor who asked for reduced motion gets its
+  // poster, the first frame, and so does one without JavaScript. With
+  // preload="none" it costs nothing until it is about to be seen.
+  const video = document.querySelector<HTMLVideoElement>('[data-consola]')
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if (video && 'IntersectionObserver' in window) {
+    let enVista = false
+    const decide = () => {
+      if (enVista && !quieto.matches) video.play().catch(() => {})
+      else video.pause()
+    }
+    new IntersectionObserver(
+      (entradas) => {
+        enVista = entradas.some((e) => e.isIntersecting)
+        decide()
+      },
+      { threshold: 0.2 },
+    ).observe(video)
+    quieto.addEventListener('change', decide)
+  }
+</script>
 
 <style>
   .resumen {
@@ -350,7 +392,7 @@ const conexiones = [
   }
 
   .ventana img,
-  .ventana :global(img) {
+  .ventana video {
     display: block;
     width: 100%;
     height: auto;
@@ -478,12 +520,6 @@ const conexiones = [
 
   .texto :global(.ol-headline) {
     margin: 0;
-  }
-
-  /* The autopilot's table is tall and narrow. */
-  #piloto .ventana {
-    justify-self: center;
-    width: min(100%, 30rem);
   }
 
   /* --- Three phones, the middle one forward ------------------------------- */
