@@ -3,7 +3,7 @@ import Descargas from '../components/Descargas.astro'
 import Icono from '../components/Icono.astro'
 import Titular from '../components/Titular.astro'
 import Base from '../layouts/Base.astro'
-import { fecha, ultimaVersion } from '../lib/release'
+import { conPaquete, fecha, sistemas, ultimaVersion } from '../lib/release'
 import { GITHUB, url } from '../lib/sitio'
 
 const version = await ultimaVersion()
@@ -11,18 +11,28 @@ const nombre = (clase: string) => version.archivos.find((a) => a.clase === clase
 const deb = nombre('deb') ?? 'OrchidLights_<versión>_amd64.deb'
 const appimage = nombre('appimage') ?? 'OrchidLights_<versión>_amd64.AppImage'
 const motor = nombre('motor') ?? 'OrchidLights-daemon-x86_64.AppImage'
+const instalador = nombre('instalador') ?? 'OrchidLights_<versión>_x64-setup.exe'
+const dmg = nombre('dmg') ?? 'OrchidLights_<versión>_aarch64.dmg'
+const conInstalador = conPaquete(version)
+const losTres = conInstalador.length === 3
+const hayWindows = conInstalador.includes('windows')
+const hayMac = conInstalador.includes('macos')
 ---
 
 <Base
   titulo="Descargas"
-  descripcion={`Descarga OrchidLights ${version.numero}: paquete .deb para Ubuntu y Debian, AppImage para cualquier Linux y el motor sin ventana. Gratis y de código abierto.`}
+  descripcion={`Descarga OrchidLights ${version.numero} para ${sistemas(version)}: instalador para Windows, imagen de disco para Mac, paquete .deb, AppImage y el motor sin ventana. Gratis y de código abierto.`}
 >
   <section class="envoltura pagina">
     <div class="cabeza-seccion centrada">
-      <Titular nivel="h1" entrada="carga" texto="Descarga OrchidLights *para Linux*" />
+      <Titular
+        nivel="h1"
+        entrada="carga"
+        texto={losTres ? 'Descarga OrchidLights *para tu ordenador*' : 'Descarga OrchidLights *para Linux*'}
+      />
       <p class="lead entradilla">
-        La versión {version.numero}, publicada el {fecha(version.fecha)}. Necesitas un solo archivo:
-        si usas Ubuntu o Debian, el paquete .deb.
+        La versión {version.numero}, publicada el {fecha(version.fecha)}, para {sistemas(version)}.
+        Necesitas un solo archivo: el de tu sistema.
       </p>
     </div>
 
@@ -30,6 +40,54 @@ const motor = nombre('motor') ?? 'OrchidLights-daemon-x86_64.AppImage'
 
     <div class="instrucciones">
       <Titular texto="Cómo instalarlo *en tu equipo*" />
+      <p>Sigue solo el apartado del archivo que hayas descargado.</p>
+
+      {
+        (hayWindows || hayMac) && (
+          <div class="formatos dos">
+            {hayWindows && (
+            <section class="tarjeta" id="instalar-windows">
+              <h3>Windows</h3>
+              <ol>
+                <li>Abre <code>{instalador}</code>.</li>
+                <li>
+                  Si aparece «Windows protegió su PC», pulsa <em>Más información</em> y después
+                  <em>Ejecutar de todas formas</em>. El aviso sale porque el instalador todavía no está
+                  firmado con un certificado de editor.
+                </li>
+                <li>
+                  Ábrelo desde el menú Inicio. La primera vez, el Firewall de Windows pregunta si
+                  OrchidLights puede usar la red: permítelo en redes privadas. Por ahí entran los
+                  móviles y las tabletas.
+                </li>
+              </ol>
+            </section>
+            )}
+
+            {hayMac && (
+            <section class="tarjeta" id="instalar-macos">
+              <h3>macOS</h3>
+              <ol>
+                <li>Abre <code>{dmg}</code> y arrastra OrchidLights a <em>Aplicaciones</em>.</li>
+                <li>
+                  La primera vez macOS no la abre, porque la aplicación todavía no está firmada por
+                  Apple. Ve a <em>Ajustes del Sistema › Privacidad y seguridad</em> y pulsa
+                  <em>Abrir igualmente</em>.
+                </li>
+                <li>
+                  Acepta el permiso de red local. Sin él, la señal no sale a los focos ni entran los
+                  móviles.
+                </li>
+              </ol>
+              <p>Si macOS dice que la aplicación está dañada, escribe esto en la Terminal y ábrela otra vez:</p>
+              <pre><code>xattr -dr com.apple.quarantine /Applications/OrchidLights.app</code></pre>
+            </section>
+            )}
+          </div>
+        )
+      }
+
+      <h3 class="titulo-linux">Linux</h3>
       <p>
         Abre una terminal en la carpeta donde se ha descargado el archivo, normalmente
         <em>Descargas</em>, y sigue el apartado del que hayas elegido.
@@ -80,34 +138,49 @@ const motor = nombre('motor') ?? 'OrchidLights-daemon-x86_64.AppImage'
       <section>
         <h2>Comprobar la descarga</h2>
         <p>
-          Descarga también <code>SHA256SUMS.txt</code> en la misma carpeta y escribe:
+          <code>SHA256SUMS.txt</code> tiene la suma de cada archivo, y esta página la enseña debajo de
+          cada uno. Descárgalo en la misma carpeta y, en Linux, escribe:
         </p>
         <pre><code>sha256sum -c --ignore-missing SHA256SUMS.txt</code></pre>
-        <p>Cada archivo descargado tiene que salir como «La suma coincide» u «OK».</p>
+        <p>En macOS, en la Terminal:</p>
+        <pre><code>shasum -a 256 -c --ignore-missing SHA256SUMS.txt</code></pre>
+        <p>
+          Cada archivo tiene que salir como «OK». En Windows, en PowerShell,
+          <code>Get-FileHash .\{instalador}</code> da la suma, que tiene que ser igual a la de la
+          página.
+        </p>
       </section>
 
       <section>
         <h2>Qué necesita</h2>
         <ul>
-          <li>Un ordenador con Linux de 64 bits para procesadores Intel o AMD (x86_64).</li>
           <li>
-            Los paquetes se construyen y se prueban en cada versión sobre Ubuntu 24.04.
+            Un ordenador con Windows 10 u 11 de 64 bits, un Mac con Apple silicon (M1 o posterior) y
+            macOS 15 o posterior, o un Linux de 64 bits para procesadores Intel o AMD (x86_64).
+          </li>
+          <li>
+            Los paquetes se construyen y se prueban en cada versión, instalados de verdad, sobre
+            Windows Server 2022, macOS 15 y Ubuntu 24.04.
           </li>
           <li>
             Para <code>orchidctl</code> y el servidor MCP, Node.js 18 o posterior. El resto del
             programa no lo necesita.
           </li>
-          <li>Para controlar focos: un adaptador USB a DMX o un nodo Art-Net o sACN en la red.</li>
+          <li>
+            Para controlar focos: un adaptador USB a DMX o un nodo Art-Net o sACN en la red. En Windows,
+            los adaptadores con chip FTDI, como los de Enttec, usan el controlador de FTDI, que Windows
+            instala al conectarlos.
+          </li>
         </ul>
       </section>
 
       <section>
         <h2>Otros sistemas</h2>
         <p>
-          Todavía no hay instaladores para Windows, macOS ni para placas ARM como la Raspberry Pi.
-          Puedes compilar OrchidLights desde el código fuente siguiendo
+          Todavía no hay versión para Mac con procesador Intel ni para placas ARM como la Raspberry
+          Pi. Puedes compilar OrchidLights desde el código fuente siguiendo
           <a href={`${GITHUB}#compilar`}>las instrucciones del README</a>, y cualquier dispositivo
-          con navegador puede manejar una mesa instalada en un equipo con Linux.
+          con navegador puede manejar una mesa instalada en otro equipo de la red.
         </p>
         <p>
           Una imagen lista para grabar en la Raspberry Pi está en preparación:
@@ -140,8 +213,42 @@ const motor = nombre('motor') ?? 'OrchidLights-daemon-x86_64.AppImage'
     margin-top: var(--space-7);
   }
 
+  .formatos.dos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .formatos section {
     padding: var(--space-6);
+  }
+
+  .formatos ol {
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-5);
+    display: grid;
+    gap: var(--space-2);
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+  }
+
+  .formatos li::marker {
+    color: var(--orchid);
+  }
+
+  .formatos section > p + pre {
+    margin-top: var(--space-2);
+  }
+
+  .titulo-linux {
+    margin-top: var(--space-9);
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.75rem;
+    letter-spacing: -0.03em;
+  }
+
+  .titulo-linux + p {
+    color: var(--ink-muted);
+    max-width: 44rem;
   }
 
   .formatos pre,
@@ -192,6 +299,7 @@ const motor = nombre('motor') ?? 'OrchidLights-daemon-x86_64.AppImage'
 
   @media (max-width: 64rem) {
     .formatos,
+    .formatos.dos,
     .notas {
       grid-template-columns: 1fr;
     }
