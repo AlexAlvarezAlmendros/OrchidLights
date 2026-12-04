@@ -1,0 +1,288 @@
+---
+// A page to read: the manual's chapters and the tutorials, in the system's
+// day theme, which is for long reading. Navigation on the left, the text in
+// the middle, and the page's sections on the right.
+import type { MarkdownHeading } from 'astro'
+import Base from './Base.astro'
+
+interface Props {
+  titulo: string
+  descripcion: string
+  imagen?: string
+  encabezados?: MarkdownHeading[]
+  /** What the navigation on the left is called on a phone, where it folds. */
+  nombreLateral: string
+}
+
+const { titulo, descripcion, imagen, encabezados = [], nombreLateral } = Astro.props
+const secciones = encabezados.filter((e) => e.depth === 2)
+---
+
+<Base titulo={titulo} descripcion={descripcion} imagen={imagen} tema="dia">
+  <div class="envoltura documento">
+    <aside class="lateral">
+      <details class="plegable" open>
+        <summary>{nombreLateral}</summary>
+        <slot name="lateral" />
+      </details>
+    </aside>
+
+    <article class="cuerpo">
+      <header class="encabezado">
+        <slot name="antes" />
+        <h1>{titulo}</h1>
+        <p class="resumen lead">{descripcion}</p>
+        <slot name="meta" />
+      </header>
+      <div class="prosa">
+        <slot />
+      </div>
+      <slot name="despues" />
+    </article>
+
+    {
+      secciones.length > 2 && (
+        <nav class="indice" aria-label="En esta página">
+          <p class="eyebrow">En esta página</p>
+          <ul>
+            {secciones.map((s) => (
+              <li>
+                <a href={`#${s.slug}`}>{s.text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  // On a phone the side navigation starts folded, so the text comes first.
+  if (window.matchMedia('(max-width: 64rem)').matches) {
+    document.querySelector<HTMLDetailsElement>('.plegable')?.removeAttribute('open')
+  }
+</script>
+
+<style>
+  .documento {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr) 13rem;
+    gap: var(--space-9);
+    padding-top: var(--space-9);
+    width: min(100% - 2 * var(--space-5), 84rem);
+  }
+
+  .lateral,
+  .indice {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
+    max-height: calc(100vh - 7rem);
+    overflow-y: auto;
+  }
+
+  .plegable > summary {
+    display: none;
+  }
+
+  .indice p {
+    color: var(--ink-muted);
+    margin-bottom: var(--space-4);
+  }
+
+  .indice ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .indice a {
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    display: block;
+  }
+
+  .indice a:hover {
+    color: var(--ink);
+  }
+
+  .cuerpo {
+    min-width: 0;
+    max-width: 46rem;
+  }
+
+  .encabezado {
+    margin-bottom: var(--space-9);
+  }
+
+  .encabezado h1 {
+    font-size: clamp(2.1rem, 1.5rem + 2.4vw, 2.8rem);
+    margin-bottom: var(--space-4);
+  }
+
+  .resumen {
+    color: var(--ink-muted);
+    margin: 0;
+  }
+
+  /* --- Reading text ------------------------------------------------------ */
+  .prosa {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  .prosa :global(h2) {
+    font-size: 1.9rem;
+    margin: var(--space-9) 0 var(--space-4);
+    scroll-margin-top: 5.5rem;
+  }
+
+  .prosa :global(h3) {
+    margin: var(--space-7) 0 var(--space-3);
+    scroll-margin-top: 5.5rem;
+  }
+
+  .prosa :global(h4) {
+    margin: var(--space-6) 0 var(--space-2);
+  }
+
+  .prosa :global(ul),
+  .prosa :global(ol) {
+    padding-left: var(--space-6);
+    margin: 0 0 var(--space-5);
+  }
+
+  .prosa :global(li) {
+    margin-bottom: var(--space-2);
+  }
+
+  .prosa :global(li > p) {
+    margin-bottom: var(--space-2);
+  }
+
+  .prosa :global(ul > li::marker) {
+    color: var(--orchid);
+  }
+
+  .prosa :global(ol > li::marker) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: var(--orchid-text);
+  }
+
+  .prosa :global(strong) {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* Screenshots of the app: dark theme, on surface, lifted. */
+  .prosa :global(img) {
+    display: block;
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    box-shadow: var(--lift);
+    margin: var(--space-7) 0;
+  }
+
+  .prosa :global(table img) {
+    margin: 0 auto;
+    box-shadow: none;
+  }
+
+  .prosa :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: var(--space-6) 0;
+    font-size: 0.96rem;
+    display: block;
+    overflow-x: auto;
+  }
+
+  .prosa :global(th),
+  .prosa :global(td) {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--glass-edge);
+  }
+
+  .prosa :global(th) {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  /* A note: a card, not a coloured bar. */
+  .prosa :global(blockquote) {
+    margin: var(--space-6) 0;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-m);
+    background: var(--surface);
+    border: 1px solid var(--glass-edge);
+  }
+
+  .prosa :global(blockquote p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .prosa :global(pre) {
+    margin: var(--space-5) 0 var(--space-6);
+    font-size: 0.9rem;
+  }
+
+  .prosa :global(hr) {
+    border: 0;
+    height: 1px;
+    background: var(--hairline);
+    margin: var(--space-9) 0;
+  }
+
+  @media (max-width: 80rem) {
+    .documento {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .indice {
+      display: none;
+    }
+  }
+
+  @media (max-width: 64rem) {
+    .documento {
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+      padding-top: var(--space-6);
+    }
+
+    .lateral {
+      position: static;
+      max-height: none;
+    }
+
+    .plegable {
+      border: 1px solid var(--glass-edge);
+      border-radius: var(--radius-m);
+      background: var(--surface);
+      padding: 0 var(--space-2);
+    }
+
+    .plegable > summary {
+      display: flex;
+      align-items: center;
+      min-height: 48px;
+      padding: 0 var(--space-2);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .plegable[open] > summary {
+      margin-bottom: var(--space-2);
+    }
+  }
+</style>

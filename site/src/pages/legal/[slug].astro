@@ -1,0 +1,106 @@
+---
+// The legal pages: notice, privacy and licences, read like a manual chapter.
+// The text lives in src/content/legal as Markdown.
+import { getCollection, render } from 'astro:content'
+import Documento from '../../layouts/Documento.astro'
+import { enRepo, url } from '../../lib/sitio'
+
+export async function getStaticPaths() {
+  const paginas = (await getCollection('legal')).sort((a, b) => a.data.order - b.data.order)
+  return paginas.map((pagina) => ({ params: { slug: pagina.id }, props: { pagina, paginas } }))
+}
+
+const { pagina, paginas } = Astro.props
+const { Content, headings } = await render(pagina)
+
+const fecha = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' }).format(
+  new Date(`${pagina.data.updated}T00:00:00Z`),
+)
+---
+
+<Documento
+  titulo={pagina.data.title}
+  descripcion={pagina.data.description}
+  encabezados={headings}
+  nombreLateral="Información legal"
+>
+  <nav slot="lateral" class="paginas tarjeta" aria-label="Información legal">
+    <p class="inicio">Información legal</p>
+    <ul>
+      {
+        paginas.map((p) => (
+          <li>
+            <a href={url(`/legal/${p.id}/`)} aria-current={p.id === pagina.id ? 'page' : undefined}>
+              {p.data.title}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <p slot="meta" class="fecha caption">Actualizado el {fecha}</p>
+
+  <Content />
+
+  <p slot="despues" class="editar caption">
+    Esta página está en
+    <a href={enRepo(`site/src/content/legal/${pagina.id}.md`)}>GitHub</a>, con su historial de
+    cambios.
+  </p>
+</Documento>
+
+<style>
+  .paginas {
+    padding: var(--space-2);
+  }
+
+  .paginas .inicio {
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0;
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
+
+  .paginas ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .paginas a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-s);
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    transition: background-color 0.3s var(--toca);
+  }
+
+  .paginas a:hover {
+    background: color-mix(in srgb, var(--orchid) 10%, transparent);
+    color: var(--ink);
+  }
+
+  .paginas a[aria-current='page'] {
+    background: color-mix(in srgb, var(--orchid) 14%, transparent);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .fecha {
+    margin-top: var(--space-4);
+    color: var(--ink-faint);
+  }
+
+  .editar {
+    margin-top: var(--space-9);
+    color: var(--ink-faint);
+  }
+</style>

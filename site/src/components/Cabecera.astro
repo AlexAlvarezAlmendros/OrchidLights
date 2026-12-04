@@ -1,0 +1,319 @@
+---
+// The header: the lockup, the navigation in the link style, and one small
+// pill. On light (theme día) the flower goes in its tile, because its white
+// lip disappears on white.
+//
+// flotante: the landing's. Its hero has the links already, so the header
+// waits, hidden and inert, until those links scroll up under where it would
+// be (the element marked data-cabecera-tras), and then slides down; back up
+// the page, it goes away again. Without JavaScript it never shows.
+import type { Tema } from '../layouts/Base.astro'
+import { GITHUB, url } from '../lib/sitio'
+import Flor from './Flor.astro'
+import Icono from './Icono.astro'
+
+interface Props {
+  tema: Tema
+  flotante?: boolean
+}
+
+const { tema, flotante = false } = Astro.props
+const ruta = Astro.url.pathname
+const enlaces = [
+  { href: url('/como-funciona/'), texto: 'Cómo funciona', activo: ruta.includes('/como-funciona') },
+  { href: url('/descargas/'), texto: 'Descargas', activo: ruta.includes('/descargas') },
+  { href: url('/tutoriales/'), texto: 'Tutoriales', activo: ruta.includes('/tutoriales') },
+  { href: url('/manual/'), texto: 'Manual', activo: ruta.includes('/manual') },
+]
+---
+
+<header
+  class:list={['cabecera', { flotante }]}
+  data-cabecera
+  data-arriba
+  data-flotante={flotante ? '' : undefined}
+  data-oculta={flotante ? '' : undefined}
+  inert={flotante ? true : undefined}
+>
+  <div class="barra">
+    <a class="ol-lockup lockup marca" href={url('/')} aria-label="OrchidLights, inicio">
+      {
+        tema === 'dia' ? (
+          <span class="ol-tile">
+            <Flor />
+          </span>
+        ) : (
+          <Flor />
+        )
+      }
+      <span>OrchidLights</span>
+    </a>
+
+    <nav aria-label="Principal" class="nav-ancha link">
+      <ul>
+        {
+          enlaces.map((e) => (
+            <li>
+              <a href={e.href} aria-current={e.activo ? 'page' : undefined}>
+                {e.texto}
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a href={GITHUB} class="github" aria-label="Código en GitHub">
+            <Icono nombre="github" tamano={18} />
+            <span>GitHub</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <a class="ol-btn ol-btn--s link descargar" href={url('/descargas/')}>Descargar</a>
+
+    <details class="menu-movil">
+      <summary aria-label="Menú">
+        <span></span><span></span>
+      </summary>
+      <nav aria-label="Principal" class="link">
+        <ul>
+          {
+            enlaces.map((e) => (
+              <li>
+                <a href={e.href} aria-current={e.activo ? 'page' : undefined}>
+                  {e.texto}
+                </a>
+              </li>
+            ))
+          }
+          <li><a href={GITHUB}>Código en GitHub</a></li>
+        </ul>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<script>
+  // The landing's header shows once the hero's links have gone up under it.
+  const cabecera = document.querySelector<HTMLElement>('[data-cabecera][data-flotante]')
+  const tras = document.querySelector('[data-cabecera-tras]')
+  if (cabecera) {
+    const pon = (visible: boolean) => {
+      cabecera.toggleAttribute('data-oculta', !visible)
+      cabecera.inert = !visible
+      if (!visible) cabecera.querySelector('details')?.removeAttribute('open')
+    }
+    if (tras && 'IntersectionObserver' in window) {
+      new IntersectionObserver(
+        ([e]) => pon(!e.isIntersecting && e.boundingClientRect.top < 0),
+        { rootMargin: `-${cabecera.offsetHeight || 72}px 0px 0px 0px` },
+      ).observe(tras)
+    } else {
+      pon(true)
+    }
+  }
+</script>
+
+<style>
+  /* Frosted glass over whatever scrolls under it, with a hairline of light
+     along its lower edge, brightest in the middle, like the glow the flower
+     casts. Over the top of a page it is clear. */
+  .cabecera {
+    --vidrio: var(--ground);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--vidrio) 66%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    transition: background-color 0.3s var(--toca);
+  }
+
+  .cabecera::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--orchid) 75%, transparent) 50%,
+      transparent
+    );
+    transition: opacity 0.3s var(--toca);
+  }
+
+  .cabecera[data-arriba] {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .cabecera[data-arriba]::after {
+    opacity: 0;
+  }
+
+  /* The landing's: fixed, on the landing's black, sliding down from above. */
+  .flotante {
+    --vidrio: var(--ground-deep);
+    position: fixed;
+    inset: 0 0 auto;
+    transition:
+      translate 0.55s var(--toca),
+      opacity 0.35s var(--toca),
+      background-color 0.3s var(--toca);
+  }
+
+  .flotante[data-oculta] {
+    translate: 0 -100%;
+    opacity: 0;
+  }
+
+  :global(html:not(.js)) .flotante {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flotante {
+      transition: opacity 0.2s;
+    }
+
+    .flotante[data-oculta] {
+      translate: none;
+    }
+  }
+
+  .barra {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    min-height: 4.5rem;
+    padding-inline: var(--space-5);
+  }
+
+  .marca {
+    font-size: 1.2rem;
+    margin-right: auto;
+  }
+
+  .nav-ancha ul,
+  .menu-movil ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .nav-ancha ul {
+    display: flex;
+    align-items: center;
+    gap: clamp(var(--space-4), 2.4vw, var(--space-8));
+  }
+
+  .nav-ancha a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    color: var(--ink);
+    text-decoration: none;
+    transition: opacity 0.3s;
+  }
+
+  .nav-ancha a:hover {
+    opacity: 0.75;
+  }
+
+  .nav-ancha a[aria-current='page'] {
+    color: var(--orchid-text);
+  }
+
+  .menu-movil {
+    display: none;
+    position: relative;
+  }
+
+  .menu-movil summary {
+    list-style: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-content: center;
+    gap: 6px;
+    cursor: pointer;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--glass-edge);
+  }
+
+  .menu-movil summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .menu-movil summary span {
+    display: block;
+    width: 16px;
+    height: 2px;
+    background: var(--ink);
+    border-radius: 2px;
+    transition: translate 0.3s var(--toca), rotate 0.3s var(--toca);
+  }
+
+  .menu-movil[open] summary span:first-child {
+    translate: 0 4px;
+    rotate: 45deg;
+  }
+
+  .menu-movil[open] summary span:last-child {
+    translate: 0 -4px;
+    rotate: -45deg;
+  }
+
+  .menu-movil nav {
+    position: absolute;
+    right: 0;
+    top: calc(100% + var(--space-3));
+    width: min(80vw, 18rem);
+    background: var(--surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-m);
+    padding: var(--space-2);
+    box-shadow: var(--lift);
+  }
+
+  .menu-movil a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 var(--space-4);
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: var(--radius-s);
+  }
+
+  .menu-movil a:hover {
+    background: color-mix(in srgb, var(--orchid) 14%, transparent);
+  }
+
+  .menu-movil a[aria-current='page'] {
+    color: var(--orchid-text);
+  }
+
+  @media (max-width: 56rem) {
+    .nav-ancha {
+      display: none;
+    }
+
+    .menu-movil {
+      display: block;
+    }
+
+    .barra {
+      gap: var(--space-3);
+    }
+  }
+
+  @media (max-width: 24rem) {
+    .descargar {
+      display: none;
+    }
+  }
+</style>

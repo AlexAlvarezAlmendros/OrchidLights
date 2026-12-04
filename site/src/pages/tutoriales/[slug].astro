@@ -1,0 +1,194 @@
+---
+import { type CollectionEntry, getCollection, render } from 'astro:content'
+import ListaTutoriales from '../../components/ListaTutoriales.astro'
+import Documento from '../../layouts/Documento.astro'
+import { capitulos } from '../../lib/manual'
+import { url } from '../../lib/sitio'
+
+export async function getStaticPaths() {
+  const todos = (await getCollection('tutoriales')).sort((a, b) => a.data.order - b.data.order)
+  return todos.map((tutorial, i) => ({
+    params: { slug: tutorial.id },
+    props: { tutorial, todos, anterior: todos[i - 1], siguiente: todos[i + 1] },
+  }))
+}
+
+interface Props {
+  tutorial: CollectionEntry<'tutoriales'>
+  todos: CollectionEntry<'tutoriales'>[]
+  anterior?: CollectionEntry<'tutoriales'>
+  siguiente?: CollectionEntry<'tutoriales'>
+}
+
+const { tutorial, todos, anterior, siguiente } = Astro.props
+const { Content, headings } = await render(tutorial)
+const indice = await capitulos()
+const relacionados = tutorial.data.manual
+  .map((id) => indice.find((c) => c.id === id))
+  .filter((c) => c !== undefined)
+const posicion = todos.indexOf(tutorial) + 1
+---
+
+<Documento
+  titulo={tutorial.data.title}
+  descripcion={tutorial.data.description}
+  imagen={tutorial.data.cover ? `/manual/${tutorial.data.cover}` : undefined}
+  encabezados={headings}
+  nombreLateral="Todos los tutoriales"
+>
+  <ListaTutoriales slot="lateral" tutoriales={todos} actual={tutorial.id} titulo="Tutoriales" compacta />
+
+  <p slot="antes" class="miga link">
+    <a href={url('/tutoriales/')}>Tutoriales</a> · {posicion} de {todos.length}
+  </p>
+
+  <p slot="meta" class="ficha data">
+    <span>{tutorial.data.level}</span>
+    <span>{tutorial.data.duration}</span>
+  </p>
+
+  <Content />
+
+  <footer slot="despues" class="cierre">
+    {
+      relacionados.length > 0 && (
+        <section class="relacionados" aria-labelledby="titulo-relacionados">
+          <h2 id="titulo-relacionados">En el manual</h2>
+          <ul>
+            {relacionados.map((c) => (
+              <li>
+                <a href={url(`/manual/${c.id}/`)}>
+                  <span class="n data">{c.numero}</span> {c.nombre}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    <nav class="pasar" aria-label="Otros tutoriales">
+      {
+        anterior ? (
+          <a href={url(`/tutoriales/${anterior.id}/`)} class="anterior tarjeta">
+            <span class="caption">Anterior</span>
+            {anterior.data.title}
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        siguiente && (
+          <a href={url(`/tutoriales/${siguiente.id}/`)} class="siguiente tarjeta">
+            <span class="caption">Siguiente</span>
+            {siguiente.data.title}
+          </a>
+        )
+      }
+    </nav>
+  </footer>
+</Documento>
+
+<style>
+  .ficha {
+    display: flex;
+    gap: var(--space-2);
+    margin: var(--space-5) 0 0;
+  }
+
+  .ficha span {
+    color: var(--ink-muted);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    padding: 0.25rem 0.8rem;
+  }
+
+  .relacionados h2 {
+    font-size: 1.6rem;
+  }
+
+  .relacionados ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--space-9);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .relacionados a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--glass-edge);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    transition: border-color 0.3s var(--toca);
+  }
+
+  .relacionados a:hover {
+    border-color: var(--orchid);
+  }
+
+  .relacionados .n {
+    color: var(--orchid-text);
+  }
+
+  .miga {
+    color: var(--ink-muted);
+    margin-bottom: var(--space-4);
+  }
+
+  .miga a {
+    color: var(--orchid-text);
+  }
+
+  .cierre {
+    margin-top: var(--space-9);
+  }
+
+  .pasar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .pasar a {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-5) var(--space-6);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    line-height: 1.35;
+    transition: border-color 0.3s var(--toca);
+  }
+
+  .pasar a:hover {
+    border-color: var(--orchid);
+  }
+
+  .pasar span {
+    color: var(--ink-muted);
+  }
+
+  .siguiente {
+    text-align: right;
+    grid-column: 2;
+  }
+
+  @media (max-width: 40rem) {
+    .pasar {
+      grid-template-columns: 1fr;
+    }
+
+    .siguiente {
+      grid-column: 1;
+    }
+  }
+</style>

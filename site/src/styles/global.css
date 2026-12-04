@@ -1,0 +1,960 @@
+/* OrchidLights's public face, from its design system: a dark room and one
+   light, the flower. Every value below comes from the system's tokens.json
+   (night is the brand; day is for long reading), and the .ol-* classes are its
+   components/bundle.css. Nothing here is invented for the occasion. */
+
+:root {
+  /* Colour, theme Noche. */
+  --ground: #0b0a12;
+  --ground-deep: #000000;
+  --surface: #1b1530;
+  --tile-top: #1b1530;
+  --tile-bottom: #0b0a12;
+  --ink: #ffffff;
+  --ink-muted: #a1a8b4;
+  --ink-faint: #7b8290;
+  --hairline: rgb(255 255 255 / 20%);
+  --glass: rgb(11 10 18 / 60%);
+  --glass-edge: rgb(255 255 255 / 18%);
+  --orchid: #7c5cff;
+  --orchid-text: #a592ff;
+  --orchid-fill: #6b4bf2;
+  --on-orchid: #ffffff;
+  --orchid-deep: #4a2fd0;
+  --orchid-soft: #9c84ff;
+  --petal: #e9ddff;
+  --petal-violet: #a07bff;
+  --magenta: #d24bff;
+  --orchid-glow: rgb(124 92 255 / 45%);
+  --live: #38d9a9;
+  --live-glow: rgb(56 217 169 / 90%);
+  --armed: #f5a524;
+  --danger: #ff5c5c;
+
+  /* Depth is light, not shadow. */
+  --lift: 0 18px 44px rgb(0 0 0 / 50%);
+  --glass-inset: inset 0 1px 0 0 rgb(255 255 255 / 15%);
+  --tile-edge: inset 0 0 0 1px rgb(255 255 255 / 8%);
+
+  /* Type. */
+  --font-display: 'Inter Variable', Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Only for the orchid words of a headline. */
+  --font-script: 'Meie Script', cursive;
+  --font-sans: 'Inter Variable', Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', 'DejaVu Sans Mono', monospace;
+
+  /* A 4px grid. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 2.75rem;
+  --space-9: 4rem;
+  --space-10: 6rem;
+  --space-11: 10rem;
+
+  --radius-xs: 6px;
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 20px;
+  --radius-tile: 22.5%;
+  --radius-pill: 999px;
+
+  /* The two curves of the system: entrances, and everything you touch. */
+  --entra: cubic-bezier(0.05, 0.9, 0.1, 1);
+  --toca: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --ancho: 72rem;
+
+  color-scheme: dark;
+}
+
+/* Theme Día: documentation and long reading. */
+[data-tema='dia'] {
+  --ground: #f2f2f7;
+  --ground-deep: #ffffff;
+  --surface: #ffffff;
+  --ink: #1c1d21;
+  --ink-muted: #5d616b;
+  --ink-faint: #6b6f78;
+  --hairline: rgb(60 60 67 / 18%);
+  --glass: rgb(255 255 255 / 72%);
+  --glass-edge: rgb(60 60 67 / 30%);
+  --orchid: #6b4bf2;
+  --orchid-text: #5a3be0;
+  --magenta: #b02fe0;
+  --orchid-glow: rgb(107 75 242 / 28%);
+  --live: #067a57;
+  --live-glow: rgb(6 122 87 / 45%);
+  --armed: #b86e00;
+  --danger: #d21f2b;
+  --lift: 0 12px 32px rgb(0 0 0 / 14%), 0 0 0 1px rgb(0 0 0 / 5%);
+  --glass-inset: inset 0 1px 0 0 rgb(255 255 255 / 90%);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 100%;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-size: 1.0625rem;
+  overflow-x: clip;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 0.6em;
+  text-wrap: balance;
+}
+
+/* Headings without a style class. All the type is sans: at these sizes Inter
+   switches by itself to its display cut (the opsz axis), tighter and finer,
+   and the headlines are set medium and close. */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+h1 {
+  font-size: clamp(2.1rem, 1.5rem + 2.4vw, 2.9rem);
+}
+
+h2 {
+  font-size: clamp(1.8rem, 1.4rem + 1.5vw, 2.3rem);
+}
+
+h3,
+h4 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+h4 {
+  font-size: 1.0625rem;
+}
+
+p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--orchid-text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color 0.3s var(--toca);
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--orchid-text);
+  outline-offset: 3px;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+:not(pre) > code {
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-xs);
+  padding: 0.08em 0.38em;
+  white-space: break-spaces;
+}
+
+kbd {
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  padding: 0.05em 0.4em;
+}
+
+/* Code is always on the dark of the tile, in both themes: it is the
+   terminal, and the highlighting is drawn for dark. */
+pre {
+  overflow-x: auto;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-s);
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: var(--tile-top);
+  color: #f2f1f7;
+  line-height: 1.55;
+}
+
+pre.astro-code {
+  background-color: var(--tile-top) !important;
+}
+
+pre :not(pre) > code,
+pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+::selection {
+  background: var(--orchid-fill);
+  color: var(--on-orchid);
+}
+
+.envoltura {
+  width: min(100% - 2 * var(--space-5), var(--ancho));
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.saltar {
+  position: absolute;
+  left: var(--space-4);
+  top: -4rem;
+  z-index: 100;
+  background: var(--orchid-fill);
+  color: var(--on-orchid);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  font-weight: 500;
+}
+
+.saltar:focus {
+  top: var(--space-4);
+}
+
+/* -------------------------------------------------------------------------
+   Type styles (tokens.json, type.groups).
+   ------------------------------------------------------------------------- */
+.display-xl {
+  font: 500 6rem/0.95 var(--font-display);
+  letter-spacing: -0.04em;
+}
+
+.headline {
+  font: 500 clamp(2.1rem, 1.5rem + 2.4vw, 2.9rem) / 1.08 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.wordmark {
+  font: 400 18.5vw/0.8 var(--font-sans);
+  letter-spacing: -0.03em;
+}
+
+.lockup {
+  font: 650 1.5rem/1 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.title {
+  font: 400 1.4rem/1.2 var(--font-sans);
+  letter-spacing: -0.015em;
+}
+
+.lead {
+  font: 400 clamp(1.125rem, 1rem + 0.4vw, 1.25rem) / 1.5 var(--font-sans);
+}
+
+.body {
+  font: 400 1.0625rem/1.5 var(--font-sans);
+}
+
+.button {
+  font: 500 1.1rem/1 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+.link {
+  font: 400 0.95rem/1.2 var(--font-sans);
+  letter-spacing: 0.03em;
+}
+
+.caption {
+  font: 400 0.8125rem/1.4 var(--font-sans);
+}
+
+.eyebrow {
+  font: 500 0.85rem/1 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.data {
+  font: 400 0.8125rem/1.4 var(--font-mono);
+}
+
+/* -------------------------------------------------------------------------
+   Components (components/bundle.css).
+   ------------------------------------------------------------------------- */
+.ol-stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.ol-stage--deep {
+  background: var(--ground-deep);
+}
+
+/* The flower and its tile. */
+.ol-mark {
+  display: block;
+  width: var(--ol-size, 64px);
+  height: var(--ol-size, 64px);
+  flex: none;
+}
+
+.ol-mark--glow {
+  filter: drop-shadow(0 0 calc(var(--ol-size, 64px) * 0.3) var(--orchid-glow));
+}
+
+.ol-tile {
+  display: grid;
+  place-items: center;
+  width: var(--ol-size, 64px);
+  height: var(--ol-size, 64px);
+  flex: none;
+  border-radius: var(--radius-tile);
+  background: linear-gradient(var(--tile-top), var(--tile-bottom));
+  box-shadow: var(--tile-edge);
+}
+
+.ol-tile > .ol-mark {
+  --ol-size: 68%;
+  width: 68%;
+  height: 68%;
+}
+
+/* Lockup: the flower and the name. */
+.ol-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ol-lockup:hover {
+  color: var(--ink);
+}
+
+.ol-lockup > .ol-mark,
+.ol-lockup > .ol-tile {
+  --ol-size: 1.6em;
+}
+
+/* The name across the whole width. */
+.ol-wordmark {
+  margin: 0;
+  color: var(--ink);
+  white-space: nowrap;
+  text-align: center;
+  opacity: 0.95;
+  pointer-events: none;
+}
+
+.ol-wordmark .ol-l {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  line-height: 0.8;
+  padding: 0.12em 0 0.26em;
+  margin: -0.12em 0 -0.26em;
+}
+
+.ol-wordmark .ol-l > span {
+  display: inline-block;
+}
+
+/* Headline. */
+.ol-headline {
+  margin: 0;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* The orchid words are handwritten: Meie Script, larger because its
+   lowercase is small, and with no tightening, so the letters join. */
+.ol-headline em {
+  margin-inline-start: 0.1em;
+  font-family: var(--font-script);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 1.3em;
+  line-height: 0.9;
+  letter-spacing: 0;
+  color: var(--orchid-text);
+}
+
+.ol-headline .ol-w {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.15em;
+  margin-bottom: -0.15em;
+}
+
+/* A script's loops reach out past its letters: the box that hides a word
+   before it enters grows on every side, and gives the room back. */
+.ol-headline em .ol-w {
+  padding: 0.15em 0.3em 0.3em;
+  margin: -0.15em -0.3em -0.3em;
+}
+
+/* An acronym among them, back in the headline's own sans and size, and
+   without the air a script word needs before it. */
+.ol-headline em:has(> .ol-sigla:first-child) {
+  margin-inline-start: 0;
+}
+/* An acronym among them, back in the headline's own sans and size. */
+.ol-headline em .ol-sigla {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: calc(1em / 1.3);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.ol-headline .ol-w > span {
+  display: inline-block;
+}
+
+/* Entrances: word by word upwards, letter by letter from the left, the
+   flower opening. A headline further down the page waits, hidden, until it
+   comes into view ([data-revela], see Base.astro); without JavaScript it is
+   simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .ol-reveal .ol-w > span {
+    opacity: 0;
+    transform: translateY(105%);
+    filter: blur(20px);
+    animation: ol-word 1.3s var(--entra) forwards;
+    animation-delay: calc(var(--i, 0) * 0.1s);
+  }
+
+  .ol-reveal .ol-l > span {
+    opacity: 0;
+    transform: translateX(-105%);
+    filter: blur(20px);
+    animation: ol-letter 1.2s var(--entra) forwards;
+    animation-delay: calc(var(--i, 0) * 0.07s);
+  }
+
+  .ol-reveal.ol-mark,
+  .ol-reveal .ol-bloom__flower {
+    animation: ol-bloom 1.6s var(--entra) both;
+  }
+
+  .js [data-revela]:not(.ol-reveal) .ol-w > span,
+  .js [data-revela]:not(.ol-reveal) .ol-l > span {
+    opacity: 0;
+  }
+
+  .ol-dot {
+    animation: ol-pulse 2s infinite ease-in-out;
+  }
+
+  .ol-dot::after {
+    animation: ol-wave 2s infinite ease-in-out;
+  }
+}
+
+@keyframes ol-word {
+  0% { opacity: 0; transform: translateY(105%); filter: blur(20px); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes ol-letter {
+  0% { opacity: 0; transform: translateX(-105%); filter: blur(20px); }
+  25% { opacity: 1; }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes ol-bloom {
+  0% { opacity: 0; transform: scale(0.6) rotate(-12deg); filter: blur(24px); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes ol-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(0.85); box-shadow: 0 0 4px var(--live-glow); }
+  50% { opacity: 1; transform: scale(1.1); box-shadow: 0 0 12px var(--live-glow); }
+}
+
+@keyframes ol-wave {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.3); opacity: 0; }
+}
+
+/* The live dot: something is happening now. */
+.ol-dot {
+  position: relative;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--live);
+  box-shadow: 0 0 8px var(--live-glow);
+}
+
+.ol-dot::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: var(--live-glow);
+  opacity: 0;
+}
+
+/* Pill button. */
+.ol-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: 1.3rem 2.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-edge);
+  background: var(--ground-deep);
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: var(--lift);
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s,
+    transform 0.3s var(--toca);
+}
+
+.ol-btn:hover {
+  background: var(--ink);
+  color: var(--ground-deep);
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.ol-btn:active {
+  transform: none;
+}
+
+.ol-btn:focus-visible {
+  outline: 2px solid var(--orchid-text);
+  outline-offset: 3px;
+}
+
+.ol-btn--primary {
+  background: var(--orchid-fill);
+  border-color: var(--orchid-fill);
+  color: var(--on-orchid);
+}
+
+.ol-btn--primary:hover {
+  background: var(--orchid-deep);
+  border-color: var(--orchid-deep);
+  color: var(--on-orchid);
+}
+
+.ol-btn--primary .ol-dot {
+  background: var(--on-orchid);
+  box-shadow: none;
+}
+
+.ol-btn--primary .ol-dot::after {
+  background: var(--on-orchid);
+}
+
+.ol-btn--quiet {
+  background: transparent;
+  box-shadow: none;
+}
+
+.ol-btn--s {
+  padding: 0.8rem 1.5rem;
+}
+
+.ol-btn > .ol-mark {
+  --ol-size: 1.3em;
+  margin: -0.2em 0;
+}
+
+.ol-btn > svg:not(.ol-mark) {
+  width: 1.2em;
+  height: 1.2em;
+  margin: -0.2em 0;
+  flex: none;
+}
+
+/* Glass pill. */
+.ol-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-inset);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--ink);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ol-glass b {
+  font-weight: inherit;
+  color: var(--live);
+}
+
+.ol-glass > .ol-mark {
+  --ol-size: 1.4em;
+  margin: -0.3em 0 -0.3em -0.4em;
+}
+
+.ol-ring {
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-muted);
+}
+
+/* Bloom: the flower as the light of the room. */
+.ol-bloom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(60% 55% at 50% 62%, var(--orchid-glow), transparent 70%);
+}
+
+.ol-bloom__flower {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: var(--ol-bloom, 46%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  filter: drop-shadow(0 0 80px var(--orchid-glow));
+}
+
+.ol-bloom__flower > .ol-mark {
+  width: 100%;
+  height: 100%;
+}
+
+.ol-bloom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--ground-deep), transparent 38%);
+}
+
+.ol-stage:not(.ol-stage--deep) > .ol-bloom::after {
+  background: linear-gradient(var(--ground), transparent 38%);
+}
+
+/* Footer. */
+.ol-footer {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+}
+
+.ol-footer__top,
+.ol-footer__bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-5);
+  padding: 0 5px;
+}
+
+.ol-footer__top {
+  align-items: flex-end;
+}
+
+.ol-footer__top > * {
+  margin: 0;
+}
+
+.ol-footer__rule {
+  border: 0;
+  height: 1px;
+  width: 100%;
+  background: var(--hairline);
+  margin: var(--space-6) 0;
+}
+
+.ol-footer__social {
+  display: flex;
+  gap: var(--space-5);
+  align-items: center;
+  flex: 1;
+}
+
+.ol-footer__social a {
+  display: inline-flex;
+  color: var(--ink-muted);
+  transition:
+    color 0.3s,
+    transform 0.3s;
+}
+
+.ol-footer__social a:hover {
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.ol-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  justify-content: center;
+  flex: 2;
+}
+
+.ol-footer__nav a {
+  color: var(--ink);
+  text-decoration: none;
+  transition: opacity 0.3s;
+}
+
+.ol-footer__nav a:hover {
+  opacity: 0.75;
+}
+
+.ol-footer__copy {
+  flex: 1;
+  text-align: right;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 45rem) {
+  .ol-footer__top,
+  .ol-footer__bottom {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .ol-footer__social,
+  .ol-footer__nav,
+  .ol-footer__copy {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Hero block: headline, lead, action. */
+.ol-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-7);
+}
+
+.ol-hero > .ol-lead {
+  margin: calc(var(--space-4) * -1) 0 0;
+  max-width: 34em;
+  color: var(--ink-muted);
+}
+
+/* -------------------------------------------------------------------------
+   The site's own pieces, built from the same tokens.
+   ------------------------------------------------------------------------- */
+
+/* A section of a long page: space-10 between sections, on ground. */
+.seccion {
+  position: relative;
+  margin-block: var(--space-10);
+}
+
+/* The head of a section: a headline, its lead, and room before what follows. */
+.cabeza-seccion {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-9);
+  max-width: 44rem;
+}
+
+.cabeza-seccion.centrada {
+  margin-inline: auto;
+  text-align: center;
+  justify-items: center;
+}
+
+.cabeza-seccion > p {
+  margin: 0;
+}
+
+.entradilla {
+  color: var(--ink-muted);
+  max-width: 36em;
+}
+
+/* An eyebrow above a headline. */
+.antetitulo {
+  color: var(--orchid-text);
+  margin: 0;
+}
+
+/* A card on ground. */
+.tarjeta {
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-m);
+}
+
+/* A screenshot of the app: dark theme, never cropped at the show bar, on
+   surface, lifted. */
+.captura {
+  margin: 0;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+
+.captura img {
+  display: block;
+  width: 100%;
+}
+
+.captura figcaption {
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink-muted);
+}
+
+/* A link that goes somewhere: verb and object, and an arrow drawn in 2px. */
+.enlace-flecha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.enlace-flecha svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  transition: translate 0.3s var(--toca);
+}
+
+.enlace-flecha:hover svg {
+  translate: 3px 0;
+}
+
+/* Bullet lists: a small orchid point, not an icon. */
+.lista-puntos {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-6) 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lista-puntos li {
+  position: relative;
+  padding-left: var(--space-6);
+  color: var(--ink-muted);
+}
+
+.lista-puntos li::before {
+  content: '';
+  position: absolute;
+  left: var(--space-1);
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orchid);
+}
+
+@media (max-width: 45rem) {
+  .seccion {
+    margin-block: var(--space-9);
+  }
+
+  .cabeza-seccion {
+    margin-bottom: var(--space-7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,635 @@
+---
+import { Image } from 'astro:assets'
+import { getCollection } from 'astro:content'
+import pasoDirecto from '../assets/capturas/paso-directo.png'
+import pasoPatch from '../assets/capturas/paso-patch.png'
+import Descargas from '../components/Descargas.astro'
+import Icono from '../components/Icono.astro'
+import ListaTutoriales from '../components/ListaTutoriales.astro'
+import Sala from '../components/Sala.astro'
+import Titular from '../components/Titular.astro'
+import Base from '../layouts/Base.astro'
+import { ultimaVersion } from '../lib/release'
+import { enRepo, url } from '../lib/sitio'
+
+const version = await ultimaVersion()
+const tutoriales = (await getCollection('tutoriales')).sort((a, b) => a.data.order - b.data.order)
+const img = (nombre: string) => url(`/manual/img/${nombre}`)
+
+const pasos = [
+  {
+    nombre: 'Patch',
+    que: 'Le dices al programa qué focos tienes, en qué dirección DMX está cada uno y por dónde le llega la señal.',
+    asset: pasoPatch,
+    encuadre: '0% 0%',
+    alt: 'La tarjeta de un universo: su nombre, la salida ArtNet por la que sale la señal y la entrada',
+  },
+  {
+    nombre: 'Funciones',
+    que: 'Creas lo que hacen los focos: escenas de color, secuencias, movimientos y efectos.',
+    imagen: '04-escena.png',
+    ancho: 892,
+    alto: 470,
+    encuadre: '0% 40%',
+    alt: 'Una escena: cada fila es un canal de un foco con su fader',
+  },
+  {
+    nombre: 'Consola',
+    que: 'Pones esas funciones en botones y faders, con el color y el sitio que tú quieras.',
+    imagen: '05-w-cuelist.png',
+    ancho: 354,
+    alto: 277,
+    encuadre: '50% 50%',
+    alt: 'Una lista de cues de la consola con cuatro pasos',
+  },
+  {
+    nombre: 'Directo',
+    que: 'Manejas el show desde el ordenador, la tableta o el móvil, y ves en el plano qué hace cada foco.',
+    asset: pasoDirecto,
+    encuadre: '50% 50%',
+    alt: 'La planta: cada foco es un círculo del color que está dando en ese momento',
+  },
+]
+
+const destacados = [
+  {
+    id: 'escenario',
+    titulo: 'Mira el show antes de *encender nada*',
+    texto:
+      'El escenario 3D dibuja cada foco con su haz, su color y hacia dónde apunta, a partir de los mismos valores que salen por DMX. Colocas, cuelgas y giras los aparatos con el ratón o con el dedo, y ensayas un show entero con la sala vacía.',
+    puntos: ['Vistas libre, cenital, frontal y lateral', 'Cabezas móviles, PAR, barras y estrobos con su forma', 'Un plano 2D para tocar cada lámpara'],
+    imagen: '08-escenario.png',
+    ancho: 1600,
+    alto: 900,
+    alt: 'El escenario 3D con los haces de las cabezas móviles y los PAR cayendo sobre el suelo',
+    tutorial: 'escenario',
+  },
+  {
+    id: 'piloto',
+    titulo: 'Las luces siguen *la música*',
+    texto:
+      'Con el piloto automático armado, la mesa cambia sola de look, de color, de posición y de tempo en los compases de la música. No inventa nada: solo usa las funciones a las que tú diste una regla.',
+    puntos: ['Si pulsas algo a mano, el piloto te deja esa capa unos compases', 'Escucha la entrada de audio o sigue el metrónomo', 'STOP lo desarma, y ningún proyecto se abre armado'],
+    imagen: '09-piloto-tabla.png',
+    ancho: 768,
+    alto: 800,
+    alt: 'La tabla del piloto automático: cada función con su capa y los niveles de energía en los que puede sonar',
+    tutorial: 'piloto',
+  },
+  {
+    id: 'asistente',
+    titulo: 'Pídele el show *con palabras*',
+    texto:
+      '«Añade un dímer para la luz de sala y una escena que lo encienda.» El asistente mira el proyecto, lo monta y te dice qué ha hecho. Todo lo que aplica se deshace de una vez.',
+    puntos: ['Funciona con tu propia clave de Anthropic, OpenAI u otros proveedores', 'La clave se queda guardada en la mesa, no en el navegador', 'Le puedes adjuntar fotos y planos del montaje'],
+    imagen: '10-asistente.png',
+    ancho: 1600,
+    alto: 560,
+    alt: 'Una conversación con el asistente: pide un dímer y una escena, y el asistente responde que los ha creado',
+    tutorial: 'asistente',
+  },
+  {
+    id: 'dispositivos',
+    titulo: 'Cada móvil, *con su llave*',
+    texto:
+      'Das de alta cada móvil o tableta con un código QR y eliges qué puede hacer: un operador maneja la consola y la mesa sin poder cambiar el show; un diseñador lo monta. Si un móvil se pierde, le quitas la llave y se desconecta.',
+    puntos: ['Roles de operador y de diseño', 'Modo kiosko para el equipo que se presta', 'Sin internet: todo pasa en tu red'],
+    imagen: '11-emparejar.png',
+    ancho: 1600,
+    alto: 980,
+    alt: 'El diálogo de emparejar un dispositivo, con el código QR y el rol',
+    tutorial: 'movil',
+  },
+]
+
+const conexiones = [
+  { nombre: 'Art-Net', que: 'DMX por la red' },
+  { nombre: 'sACN / E1.31', que: 'DMX por la red' },
+  { nombre: 'DMX USB', que: 'Adaptadores USB a DMX' },
+  { nombre: 'MIDI', que: 'Controladores con faders y botones' },
+  { nombre: 'OSC', que: 'Otras aplicaciones y tabletas' },
+  { nombre: 'HID', que: 'Mandos y paneles USB' },
+]
+
+const preguntas = [
+  {
+    p: '¿Cuánto cuesta?',
+    r: 'Nada. OrchidLights es software libre con licencia Apache 2.0: puedes usarlo en tus bolos, en tu sala o en tu empresa, leer el código y cambiarlo.',
+  },
+  {
+    p: '¿En qué sistemas funciona?',
+    r: 'Hoy hay paquetes para Linux de 64 bits: un .deb para Ubuntu y Debian, y un AppImage para cualquier distribución. Todavía no hay instaladores para Windows ni para macOS. La interfaz se abre en el navegador de cualquier dispositivo de la red, así que un Windows, un Mac, un iPad o un móvil Android pueden manejar una mesa instalada en un equipo con Linux.',
+  },
+  {
+    p: '¿Qué necesito para conectar los focos?',
+    r: 'Un adaptador USB a DMX, o un aparato que convierte la red en DMX (un nodo Art-Net o sACN). Sin ninguno de los dos puedes montar y ensayar el show en pantalla, con el escenario 3D y la planta.',
+  },
+  {
+    p: '¿Estarán mis focos?',
+    r: 'Probablemente. La librería trae más de 1.700 modelos de fabricantes, la misma que QLC+. Si el tuyo no está, puedes usar un perfil hecho para QLC+, o darlo de alta como un regulador genérico con sus canales.',
+  },
+  {
+    p: '¿Puedo abrir mis shows de QLC+?',
+    r: 'Sí. Los archivos .qxw se abren tal cual, y lo que guardas en OrchidLights se sigue abriendo en QLC+. Lo único que QLC+ no conserva si guarda él son los añadidos de OrchidLights, como el orden de la consola o las reglas del piloto.',
+  },
+  {
+    p: '¿Necesito internet?',
+    r: 'No. El motor y la interfaz están en tu equipo y los móviles se conectan por tu red local. Solo el asistente necesita conexión, porque habla con el proveedor de inteligencia artificial que elijas.',
+  },
+  {
+    p: '¿Qué pasa si se cierra el navegador?',
+    r: 'Nada: el show lo hace el motor, no la pestaña. Las funciones siguen en marcha, el piloto automático sigue decidiendo y el reloj de la consola sigue sonando. Al volver a abrir, la pantalla enseña lo que está pasando.',
+  },
+]
+---
+
+<Base
+  titulo="Cómo funciona"
+  descripcion="Cómo funciona OrchidLights, la mesa de luces DMX desde el navegador: pruébala sin instalar nada, monta un show en cuatro pasos y manéjalo desde el ordenador, la tableta o el móvil."
+>
+
+  <Sala nivel="h1" />
+
+  <!-- Cómo funciona -->
+  <section class="seccion pasos" id="como-funciona" aria-labelledby="titulo-pasos">
+    <div class="envoltura">
+      <div class="cabeza-seccion centrada">
+        <Titular id="titulo-pasos" texto="Un show se monta en *cuatro pasos*" />
+        <p class="lead entradilla">
+          Siempre en el mismo orden, del foco al botón: lo que creas en un paso es lo que usa el
+          siguiente.
+        </p>
+      </div>
+      <ol class="recorrido">
+        {
+          pasos.map((p, i) => (
+            <li class="tarjeta">
+              <figure>
+                {p.asset ? (
+                  <Image src={p.asset} alt={p.alt} widths={[400, 800]} sizes="(min-width: 64rem) 17rem, 90vw" style={`object-position:${p.encuadre}`} />
+                ) : (
+                  <img
+                    src={img(p.imagen)}
+                    alt={p.alt}
+                    width={p.ancho}
+                    height={p.alto}
+                    loading="lazy"
+                    decoding="async"
+                    style={`object-position:${p.encuadre}`}
+                  />
+                )}
+              </figure>
+              <span class="numero data" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="title">{p.nombre}</h3>
+              <p>{p.que}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="mas">
+        <a class="enlace-flecha" href={url('/tutoriales/primer-show/')}>
+          Tu primer show, paso a paso <Icono nombre="flecha" />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Cualquier pantalla -->
+  <section class="seccion pantallas" aria-labelledby="titulo-pantallas">
+    <div class="envoltura dos">
+      <div>
+        <div class="cabeza-seccion">
+          <Titular id="titulo-pantallas" texto="No es un mando a distancia: / es *la aplicación*" />
+          <p class="lead entradilla">
+            El portátil de la cabina, la tableta del escenario y el móvil del bolsillo enseñan la
+            misma mesa, colocada para su pantalla.
+          </p>
+        </div>
+        <ul class="lista-puntos">
+          <li>Todo control mide al menos 44 píxeles, porque se usa sin mirar.</li>
+          <li>En una pantalla táctil los faders son relativos: un toque sin querer no manda la sala al máximo.</li>
+          <li>BLACKOUT está siempre en el mismo sitio, en todas las pantallas.</li>
+          <li>
+            Cuatro temas: claro, gris, oscuro y <strong>pase</strong>, solo en rojo, para no perder
+            la vista a oscuras entre cajas.
+          </li>
+        </ul>
+      </div>
+      <div class="moviles" aria-label="OrchidLights en un móvil">
+        <img
+          src={img('01-movil-montaje.png')}
+          alt="La pestaña Montaje en un móvil"
+          width="780"
+          height="1688"
+          loading="lazy"
+        />
+        <img
+          src={img('01-movil-consola.png')}
+          alt="La consola en un móvil, con los botones en dos columnas"
+          width="780"
+          height="1688"
+          loading="lazy"
+        />
+        <img
+          src={img('01-movil-planta.png')}
+          alt="La planta en un móvil, con los focos de colores"
+          width="780"
+          height="1688"
+          loading="lazy"
+        />
+      </div>
+    </div>
+    <div class="envoltura">
+      <figure class="captura temas">
+        <img
+          src={img('12-temas.png')}
+          alt="La misma consola en los cuatro temas: claro, gris, oscuro y pase"
+          width="1612"
+          height="732"
+          loading="lazy"
+        />
+        <figcaption class="caption">
+          Los cuatro temas. El último, «pase», anula los colores del show y deja solo el rojo.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Destacados -->
+  {
+    destacados.map((d, i) => (
+      <section class:list={['seccion', 'destacado', { invertido: i % 2 === 1 }]} id={d.id} aria-labelledby={`titulo-${d.id}`}>
+        <div class="envoltura dos">
+          <div class="texto-destacado">
+            <div class="cabeza-seccion">
+              <Titular id={`titulo-${d.id}`} texto={d.titulo} />
+              <p class="entradilla">{d.texto}</p>
+            </div>
+            <ul class="lista-puntos">
+              {d.puntos.map((p) => (
+                <li>{p}</li>
+              ))}
+            </ul>
+            <a class="enlace-flecha" href={url(`/tutoriales/${d.tutorial}/`)}>
+              Ver el tutorial <Icono nombre="flecha" />
+            </a>
+          </div>
+          <figure class="captura">
+            <img src={img(d.imagen)} alt={d.alt} width={d.ancho} height={d.alto} loading="lazy" decoding="async" />
+          </figure>
+        </div>
+      </section>
+    ))
+  }
+
+  <!-- Compatibilidad -->
+  <section class="seccion conexiones" aria-labelledby="titulo-conexiones">
+    <div class="envoltura dos">
+      <div>
+        <div class="cabeza-seccion">
+          <Titular id="titulo-conexiones" texto="Por dentro, el motor de *QLC+*" />
+          <p class="entradilla">
+            OrchidLights nace de QLC+, una mesa de luces libre con años de bolos encima. Hereda su
+            motor de tiempo real, sus salidas y su librería de más de 1.700 focos, y le pone delante
+            una interfaz nueva.
+          </p>
+        </div>
+        <p>
+          Tus archivos <code>.qxw</code> se abren tal cual y se siguen abriendo en QLC+. Si un día
+          vuelves, no pierdes el show.
+        </p>
+        <a class="enlace-flecha" href={url('/tutoriales/qlcplus/')}>
+          Traer tus shows de QLC+ <Icono nombre="flecha" />
+        </a>
+      </div>
+      <ul class="placas" aria-label="Conexiones que entiende">
+        {
+          conexiones.map((c) => (
+            <li class="tarjeta">
+              <strong>{c.nombre}</strong>
+              <span>{c.que}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Agentes -->
+  <section class="seccion agentes" aria-labelledby="titulo-agentes">
+    <div class="envoltura dos">
+      <div>
+        <div class="cabeza-seccion">
+          <Titular id="titulo-agentes" texto="Un agente también puede llevar *la mesa*" />
+          <p class="entradilla">
+            Claude Code, OpenCode o un guion tuyo pueden montar el proyecto entero —focos, escenas,
+            secuencias, el escenario y la consola— y manejarlo en directo. El servidor MCP y
+            <code>orchidctl</code> vienen dentro del paquete.
+          </p>
+        </div>
+        <p>
+          El proyecto se escribe como un archivo de texto que se revisa antes de aplicarlo, y el
+          API está entero en OpenAPI: 160 operaciones, comprobadas contra el código en cada cambio.
+        </p>
+        <p class="enlaces-agentes">
+          <a class="enlace-flecha" href={url('/tutoriales/agentes/')}>El tutorial <Icono nombre="flecha" /></a>
+          <a class="enlace-flecha" href={enRepo('AGENTS.md')}>La guía para agentes <Icono nombre="flecha" /></a>
+          <a class="enlace-flecha" href={enRepo('docs/api/openapi.yaml')}>El contrato OpenAPI <Icono nombre="flecha" /></a>
+        </p>
+      </div>
+      <pre class="terminal" aria-label="Órdenes de ejemplo en una terminal"><code><span class="pr">$</span> claude mcp add orchidlights -- orchidlights-mcp
+<span class="pr">$</span> orchidctl export -o show.yaml
+<span class="pr">$</span> orchidctl diff show.yaml
+<span class="co"># qué haría, sin hacerlo</span>
+<span class="pr">$</span> orchidctl apply show.yaml --save
+<span class="pr">$</span> orchidctl dmx 1
+<span class="co"># ¿ha llegado la luz?</span></code></pre>
+    </div>
+  </section>
+
+  <!-- Descargas -->
+  <section class="seccion bajar" id="descargas" aria-labelledby="titulo-descargas">
+    <div class="envoltura">
+      <div class="cabeza-seccion centrada">
+        <Titular id="titulo-descargas" texto="Descárgalo gratis *para Linux*" />
+        <p class="lead entradilla">
+          La versión {version.numero}. Si no sabes cuál elegir, el paquete .deb.
+        </p>
+      </div>
+      <Descargas version={version} />
+      <p class="mas">
+        <a class="enlace-flecha" href={url('/descargas/')}>
+          Cómo instalar cada uno, y las sumas para comprobarlos <Icono nombre="flecha" />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Tutoriales -->
+  <section class="seccion aprender" aria-labelledby="titulo-aprender">
+    <div class="envoltura dos">
+      <div>
+        <div class="cabeza-seccion">
+          <Titular id="titulo-aprender" texto="Del primer foco al *piloto automático*" />
+          <p class="entradilla">
+            Nueve tutoriales. Cada uno dice qué vas a conseguir, qué necesitas y qué hacer si algo no
+            funciona.
+          </p>
+        </div>
+        <p>
+          Y si quieres el detalle de cada pantalla, el <a href={url('/manual/')}>manual de uso</a> la
+          recorre capítulo a capítulo, con una captura de cada una y un show de demostración para
+          seguirlo.
+        </p>
+      </div>
+      <ListaTutoriales tutoriales={tutoriales} compacta />
+    </div>
+  </section>
+
+  <!-- Preguntas -->
+  <section class="seccion preguntas" aria-labelledby="titulo-preguntas">
+    <div class="envoltura estrecha">
+      <div class="cabeza-seccion centrada">
+        <Titular id="titulo-preguntas" texto="Preguntas antes del *primer bolo*" />
+      </div>
+      {
+        preguntas.map((q) => (
+          <details class="tarjeta">
+            <summary>{q.p}</summary>
+            <p>{q.r}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+</Base>
+
+<style>
+  .mas {
+    margin-top: var(--space-7);
+    text-align: center;
+  }
+
+  .dos {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: clamp(var(--space-7), 1rem + 4vw, var(--space-9));
+    align-items: center;
+  }
+
+  .dos .cabeza-seccion {
+    margin-bottom: var(--space-6);
+  }
+
+  .estrecha {
+    max-width: 48rem;
+  }
+
+  /* --- Four steps ------------------------------------------------------------- */
+  .recorrido {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
+  }
+
+  .recorrido li {
+    padding: var(--space-3) var(--space-3) var(--space-5);
+  }
+
+  .recorrido figure {
+    margin: 0 0 var(--space-5);
+    height: 11rem;
+    border-radius: var(--radius-s);
+    overflow: hidden;
+    background: #0b0c0f;
+  }
+
+  .recorrido :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .numero {
+    display: block;
+    color: var(--orchid-text);
+    margin: 0 var(--space-2) var(--space-2);
+  }
+
+  .recorrido h3 {
+    margin: 0 var(--space-2) var(--space-2);
+  }
+
+  .recorrido p {
+    margin: 0 var(--space-2);
+    color: var(--ink-muted);
+  }
+
+  /* --- Any screen ------------------------------------------------------------ */
+  .moviles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+    align-items: end;
+  }
+
+  .moviles img {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    box-shadow: var(--lift);
+  }
+
+  .temas {
+    margin-top: var(--space-9);
+  }
+
+  /* --- Highlights -------------------------------------------------------------- */
+  .invertido .texto-destacado {
+    order: 2;
+  }
+
+  .destacado .dos {
+    grid-template-columns: 1fr 1.3fr;
+  }
+
+  .invertido .dos {
+    grid-template-columns: 1.3fr 1fr;
+  }
+
+  #piloto .captura {
+    max-width: 30rem;
+    justify-self: center;
+  }
+
+  /* --- QLC+ and connections ------------------------------------------------------ */
+  .placas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+
+  .placas li {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-5);
+  }
+
+  .placas strong {
+    font-weight: 600;
+    font-size: 1.0625rem;
+  }
+
+  .placas span {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  /* --- Agents ------------------------------------------------------------------ */
+  .enlaces-agentes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-6);
+  }
+
+  .terminal {
+    margin: 0;
+    border-radius: var(--radius-l);
+    padding: var(--space-6) var(--space-7);
+    font-size: 0.92rem;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    box-shadow: var(--lift);
+  }
+
+  .terminal .pr {
+    color: var(--orchid-text);
+    user-select: none;
+  }
+
+  .terminal .co {
+    color: #7b8290;
+  }
+
+  /* --- Questions --------------------------------------------------------------- */
+  .preguntas details + details {
+    margin-top: var(--space-2);
+  }
+
+  .preguntas summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: 3.6rem;
+    padding: var(--space-3) var(--space-5);
+    font-weight: 500;
+    font-size: 1.0625rem;
+  }
+
+  .preguntas summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The plus: two 2px strokes, turning into a cross when open. */
+  .preguntas summary::after {
+    content: '';
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background:
+      linear-gradient(var(--orchid-text), var(--orchid-text)) center / 100% 2px no-repeat,
+      linear-gradient(var(--orchid-text), var(--orchid-text)) center / 2px 100% no-repeat;
+    transition: rotate 0.3s var(--toca);
+  }
+
+  .preguntas details[open] summary::after {
+    rotate: 45deg;
+  }
+
+  .preguntas details p {
+    color: var(--ink-muted);
+    padding: 0 var(--space-5) var(--space-4);
+    margin: 0;
+    max-width: 65ch;
+  }
+
+  @media (max-width: 64rem) {
+    .recorrido {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 52rem) {
+    .dos,
+    .destacado .dos,
+    .invertido .dos {
+      grid-template-columns: 1fr;
+    }
+
+    .invertido .texto-destacado {
+      order: 0;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .recorrido {
+      grid-template-columns: 1fr;
+    }
+
+    .placas {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

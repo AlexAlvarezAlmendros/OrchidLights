@@ -1,0 +1,264 @@
+---
+// One card per system. Linux lists what the latest release carries; Windows
+// and macOS list theirs the day a release has them, and until then say what
+// works for those visitors today instead of pretending.
+import { type Archivo, type Version, para, tamano } from '../lib/release'
+import { RELEASES, url } from '../lib/sitio'
+import Icono from './Icono.astro'
+
+interface Props {
+  version: Version
+  /** On the downloads page each file also shows its checksum. */
+  detalle?: boolean
+}
+
+const { version, detalle = false } = Astro.props
+
+const textos: Record<Archivo['clase'], { titulo: string; para: string }> = {
+  deb: {
+    titulo: 'Paquete .deb',
+    para: 'Para Ubuntu, Debian y derivadas. Queda en el menú de aplicaciones, abre los .qxw con doble clic y trae orchidctl y el servidor MCP.',
+  },
+  appimage: {
+    titulo: 'AppImage de escritorio',
+    para: 'Para cualquier distribución. No se instala: le das permiso de ejecución y lo abres.',
+  },
+  motor: {
+    titulo: 'Solo el motor',
+    para: 'Sin ventana: la interfaz se abre en el navegador de ese equipo o de otro. Para un ordenador fijo de la sala.',
+  },
+  rpm: { titulo: 'Paquete .rpm', para: 'Para Fedora, openSUSE y derivadas.' },
+  instalador: { titulo: 'Instalador', para: 'La aplicación de escritorio para Windows.' },
+  dmg: { titulo: 'Imagen de disco', para: 'La aplicación de escritorio para macOS.' },
+  sumas: { titulo: 'Sumas SHA-256', para: 'Para comprobar que la descarga ha llegado entera.' },
+  otro: { titulo: 'Archivo', para: '' },
+}
+
+const sistemas = [
+  { id: 'linux', nombre: 'Linux', archivos: para(version, 'linux') },
+  { id: 'windows', nombre: 'Windows', archivos: para(version, 'windows') },
+  { id: 'macos', nombre: 'macOS', archivos: para(version, 'macos') },
+] as const
+
+const sumas = version.archivos.find((a) => a.clase === 'sumas')
+---
+
+<div class="descargas">
+  {
+    sistemas.map((s) => (
+      <article class="sistema tarjeta" id={s.id} data-sistema={s.id}>
+        <header>
+          <h3>{s.nombre}</h3>
+          {s.archivos.length > 0 ? (
+            <span class="estado data listo">Versión {version.numero}</span>
+          ) : (
+            <span class="estado data">Todavía no</span>
+          )}
+        </header>
+
+        {s.archivos.length > 0 ? (
+          <ul class="archivos">
+            {s.archivos.map((a, i) => (
+              <li>
+                <div class="que">
+                  <strong>
+                    {textos[a.clase].titulo}
+                    {a.arquitectura === 'arm64' && ' · ARM'}
+                  </strong>
+                  <span>{textos[a.clase].para}</span>
+                  {detalle && a.sha256 && (
+                    <details class="suma">
+                      <summary>SHA-256</summary>
+                      <code>{a.sha256}</code>
+                    </details>
+                  )}
+                </div>
+                <a
+                  class:list={['ol-btn', 'ol-btn--s', 'link', { 'ol-btn--primary': i === 0 }]}
+                  href={a.url}
+                  download
+                >
+                  <Icono nombre="descarga" />
+                  <span class="data">
+                    {tamano(a.bytes)}
+                    <span class="visually-hidden"> · {a.nombre}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div class="sin-paquete">
+            <p>
+              Aún no hay instalador para {s.nombre}. Mientras tanto, instala OrchidLights en un
+              ordenador con Linux de la sala y maneja la mesa desde el navegador de tu{' '}
+              {s.id === 'windows' ? 'PC' : 'Mac'}: es la misma aplicación.
+            </p>
+            <a href={RELEASES}>Seguir las versiones en GitHub</a>
+          </div>
+        )}
+      </article>
+    ))
+  }
+
+  <article class="sistema tarjeta" id="movil">
+    <header>
+      <h3>Móvil y tableta</h3>
+      <span class="estado data listo">Sin instalar nada</span>
+    </header>
+    <div class="sin-paquete">
+      <p>
+        El móvil y la tableta no instalan nada: abren la mesa en su navegador. Das de alta cada
+        dispositivo con un código QR y decides qué puede tocar.
+      </p>
+      <a href={url('/tutoriales/movil/')}>Cómo conectar un móvil</a>
+    </div>
+  </article>
+</div>
+
+{
+  detalle && sumas && (
+    <p class="pie-descargas caption">
+      <a href={sumas.url}>SHA256SUMS.txt</a> tiene la suma de cada archivo. ·{' '}
+      <a href={version.url}>Qué trae la versión {version.numero}</a> ·{' '}
+      <a href={RELEASES}>Versiones anteriores</a>
+    </p>
+  )
+}
+{
+  version.deRespaldo && (
+    <p class="pie-descargas caption">
+      Esta lista es la copia guardada al construir la web y puede no ser la última.{' '}
+      <a href={RELEASES}>Las versiones, en GitHub</a>.
+    </p>
+  )
+}
+
+<style>
+  .descargas {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: var(--space-4);
+    text-align: left;
+  }
+
+  .sistema {
+    padding: var(--space-6);
+  }
+
+  #linux {
+    grid-row: span 3;
+    align-self: start;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.75rem;
+    letter-spacing: -0.03em;
+  }
+
+  .estado {
+    color: var(--ink-faint);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    padding: 0.2rem 0.7rem;
+    white-space: nowrap;
+  }
+
+  .estado.listo {
+    color: var(--orchid-text);
+  }
+
+  .archivos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .archivos li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
+  }
+
+  .que {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .que strong {
+    font-weight: 600;
+    font-size: 1.0625rem;
+  }
+
+  .que span {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+  }
+
+  .archivos .ol-btn {
+    flex: none;
+    min-width: 8.5rem;
+  }
+
+  .archivos .ol-btn .data {
+    font-size: 0.9rem;
+  }
+
+  .suma summary {
+    cursor: pointer;
+    color: var(--ink-faint);
+    font-size: 0.85rem;
+    width: fit-content;
+  }
+
+  .suma code {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: 0.75rem;
+    word-break: break-all;
+    white-space: normal;
+  }
+
+  .sin-paquete p {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+  }
+
+  .pie-descargas {
+    margin-top: var(--space-5);
+    color: var(--ink-faint);
+    text-align: center;
+  }
+
+  @media (max-width: 52rem) {
+    .descargas {
+      grid-template-columns: 1fr;
+    }
+
+    #linux {
+      grid-row: auto;
+    }
+
+    .archivos li {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>

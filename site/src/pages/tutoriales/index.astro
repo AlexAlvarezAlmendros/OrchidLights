@@ -1,0 +1,44 @@
+---
+import { getCollection } from 'astro:content'
+import ListaTutoriales from '../../components/ListaTutoriales.astro'
+import Titular from '../../components/Titular.astro'
+import Base from '../../layouts/Base.astro'
+import { url } from '../../lib/sitio'
+
+const tutoriales = (await getCollection('tutoriales')).sort((a, b) => a.data.order - b.data.order)
+---
+
+<Base
+  titulo="Tutoriales"
+  descripcion="Nueve tutoriales para aprender OrchidLights: instalarlo, montar el primer show, manejarlo desde el móvil, conectar un controlador MIDI, el escenario 3D, el piloto automático y más."
+>
+  <section class="envoltura pagina">
+    <div class="cabeza-seccion centrada">
+      <Titular nivel="h1" entrada="carga" texto="Aprende OrchidLights *paso a paso*" />
+      <p class="lead entradilla">
+        Cada tutorial es una tarea de principio a fin: qué vas a conseguir, qué necesitas, los pasos
+        y qué hacer si algo no funciona.
+      </p>
+    </div>
+    <ListaTutoriales tutoriales={tutoriales} titulo="De cero al show" />
+    <p class="nota">
+      Todos funcionan sin focos conectados: con el <a href={url('/manual/sala-orquidea.qxw')}
+        >show de demostración</a
+      > ves en pantalla lo mismo que en las capturas. ¿Buscas qué hace un botón concreto? El
+      <a href={url('/manual/')}>manual de uso</a> recorre cada pantalla.
+    </p>
+  </section>
+</Base>
+
+<style>
+  .pagina {
+    padding-top: var(--space-9);
+    max-width: 52rem;
+  }
+
+  .nota {
+    margin-top: var(--space-7);
+    color: var(--ink-muted);
+    text-align: center;
+  }
+</style>
