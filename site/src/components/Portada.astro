@@ -82,11 +82,18 @@ const enlaces = [
   const portada = document.querySelector<HTMLElement>('[data-portada]')
 
   if (portada) {
-    // The main button says what this visitor can download. Only Linux has
+    // Every download button on the page (this one and the one that closes
+    // the page) says what this visitor can download. Only Linux has
     // packages today; everyone else is told what works for them instead of
     // being sent to a list of files they cannot run.
-    const cta = portada.querySelector<HTMLElement>('[data-cta-texto]')!
-    const aviso = portada.querySelector<HTMLElement>('[data-aviso]')!
+    const rotula = (texto: string, nota?: string) => {
+      for (const b of document.querySelectorAll<HTMLElement>('[data-cta-texto]')) b.textContent = texto
+      if (!nota) return
+      for (const a of document.querySelectorAll<HTMLElement>('[data-aviso]')) {
+        a.textContent = nota
+        a.hidden = false
+      }
+    }
     const ua = navigator.userAgent
     const plataforma =
       (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
@@ -94,17 +101,18 @@ const enlaces = [
       ''
     const movil = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(plataforma) && navigator.maxTouchPoints > 1)
     if (movil) {
-      cta.textContent = 'Ver cómo instalarlo'
-      aviso.textContent =
-        'Se instala en un ordenador; tu móvil se conecta a él por la red, desde el navegador.'
-      aviso.hidden = false
+      rotula(
+        'Ver cómo instalarlo',
+        'Se instala en un ordenador; tu móvil se conecta a él por la red, desde el navegador.',
+      )
     } else if (/Linux/i.test(plataforma) || /Linux/i.test(ua)) {
-      cta.textContent = 'Descargar para Linux'
+      rotula('Descargar para Linux')
     } else if (/Win/i.test(plataforma) || /Mac/i.test(plataforma)) {
       const sistema = /Win/i.test(plataforma) ? 'Windows' : 'macOS'
-      cta.textContent = 'Ver las descargas'
-      aviso.textContent = `Aún no hay instalador para ${sistema}: se instala en un equipo con Linux y se maneja desde tu navegador.`
-      aviso.hidden = false
+      rotula(
+        'Ver las descargas',
+        `Aún no hay instalador para ${sistema}: se instala en un equipo con Linux y se maneja desde tu navegador.`,
+      )
     }
 
     // Where the lead ends, so the flower's tip can stop just under it,
@@ -129,6 +137,17 @@ const enlaces = [
     const conPuntero = window.matchMedia('(hover: hover) and (pointer: fine)')
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)')
     const reproduce = () => video.play().catch(() => {})
+
+    // Scrolled down to the rest of the page, the flower rests: a video
+    // nobody sees should not keep the processor busy.
+    let enVista = true
+    if (!quieto.matches && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => {
+        enVista = e.isIntersecting
+        if (!enVista) video.pause()
+        else if (!conPuntero.matches) reproduce()
+      }).observe(portada)
+    }
 
     if (quieto.matches) {
       // Reduced motion: the poster, still.
@@ -162,7 +181,7 @@ const enlaces = [
         if (ahora - movido > 60) velocidad *= Math.exp(-dt / 0.06)
         const objetivo = velocidad < 40 ? 0 : Math.min(0.6 + velocidad / 2000, 1.6)
         ritmo += (objetivo - ritmo) * (1 - Math.exp(-dt / (objetivo > ritmo ? 0.18 : 0.35)))
-        if (objetivo === 0 && ritmo < RITMO_MIN) {
+        if (!enVista || (objetivo === 0 && ritmo < RITMO_MIN)) {
           ritmo = 0
           pedido = 0
           video.pause()
@@ -175,7 +194,7 @@ const enlaces = [
       }
 
       window.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse') return
+        if (e.pointerType !== 'mouse' || !enVista) return
         const t = performance.now()
         if (ultimo) {
           const dt = (t - ultimo.t) / 1000
@@ -199,12 +218,10 @@ const enlaces = [
 </script>
 
 <style>
-  /* One screen: the page itself does not scroll. Only a phone too short for
-     its four bands gets its scroll back (see the end). */
+  /* The hero is the first screen, exactly; the summary of the app follows
+     it below, on the same black. */
   :global(html[data-pantalla]),
   :global(html[data-pantalla] body) {
-    height: 100%;
-    overflow: hidden;
     background: var(--ground-deep);
   }
 
@@ -374,15 +391,10 @@ const enlaces = [
      whole: the video is sized for the flower to fill the gap the script
      measured between the download and the links, never wider than the
      screen, and centred in it. A phone too short to leave the flower 9rem
-     scrolls a little instead of cutting anything off. A phone on its side
+     gets a first screen a little taller than itself instead of cutting
+     anything off. A phone on its side
      is far too short for the desktop bands, so it stacks the same way. */
   @media (max-width: 45rem), (max-height: 32rem) {
-    :global(html[data-pantalla]),
-    :global(html[data-pantalla] body) {
-      height: auto;
-      overflow-y: auto;
-    }
-
     .pantalla {
       height: auto;
       min-height: 100svh;

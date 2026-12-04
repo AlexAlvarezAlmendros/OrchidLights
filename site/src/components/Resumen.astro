@@ -1,0 +1,619 @@
+---
+// What OrchidLights is, below the landing's first screen and in its manner:
+// the black ground, serif headlines with one word in orchid italics,
+// hairlines, and the app's own screens lit from below, like the flower. It
+// is the summary: the detail is in /como-funciona/, the tutorials and the
+// manual, and every block leads to one of them. The facts are the ones that
+// page states.
+import { Image } from 'astro:assets'
+import consola from '../assets/capturas/consola.png'
+import { ultimaVersion } from '../lib/release'
+import { url } from '../lib/sitio'
+import Icono from './Icono.astro'
+import Titular from './Titular.astro'
+
+const version = await ultimaVersion()
+const img = (nombre: string) => url(`/manual/img/${nombre}`)
+
+const cifras = [
+  { cifra: '1.700', que: 'modelos de focos en la librería, la misma de QLC+' },
+  { cifra: 'Gratis', que: 'y libre, con licencia Apache 2.0' },
+  { cifra: '.qxw', que: 'tus shows de QLC+ se abren tal cual' },
+]
+
+const pasos = [
+  { nombre: 'Patch', que: 'Dices qué focos tienes, en qué dirección DMX está cada uno y por dónde les llega la señal.' },
+  { nombre: 'Funciones', que: 'Creas lo que hacen los focos: escenas de color, secuencias, movimientos y efectos.' },
+  { nombre: 'Consola', que: 'Pones esas funciones en botones y faders, con el color y el sitio que tú quieras.' },
+  { nombre: 'Directo', que: 'Manejas el show desde el ordenador, la tableta o el móvil, y ves en el plano qué hace cada foco.' },
+]
+
+const destacados = [
+  {
+    id: 'escenario',
+    titulo: 'Mira el show antes de *encender nada*',
+    texto:
+      'El escenario 3D dibuja cada foco con su haz, su color y hacia dónde apunta, a partir de los mismos valores que salen por DMX. Ensayas un show entero con la sala vacía.',
+    imagen: '08-escenario.png',
+    ancho: 1600,
+    alto: 900,
+    alt: 'El escenario 3D con los haces de las cabezas móviles y los PAR cayendo sobre el suelo',
+    tutorial: 'escenario',
+  },
+  {
+    id: 'piloto',
+    titulo: 'Las luces siguen *la música*',
+    texto:
+      'Con el piloto automático armado, la mesa cambia sola de look, de color, de posición y de tempo en los compases de la música. No inventa nada: solo usa las funciones a las que tú diste una regla.',
+    imagen: '09-piloto-tabla.png',
+    ancho: 768,
+    alto: 800,
+    alt: 'La tabla del piloto automático: cada función con su capa y los niveles de energía en los que puede sonar',
+    tutorial: 'piloto',
+  },
+  {
+    id: 'asistente',
+    titulo: 'Pídele el show *con palabras*',
+    texto:
+      '«Añade un dímer para la luz de sala y una escena que lo encienda.» El asistente mira el proyecto, lo monta y te dice qué ha hecho. Todo lo que aplica se deshace de una vez.',
+    imagen: '10-asistente.png',
+    ancho: 1600,
+    alto: 560,
+    alt: 'Una conversación con el asistente: pide un dímer y una escena, y el asistente responde que los ha creado',
+    tutorial: 'asistente',
+  },
+]
+
+const moviles = [
+  { imagen: '01-movil-planta.png', alt: 'La planta en un móvil, con los focos de colores' },
+  { imagen: '01-movil-consola.png', alt: 'La consola en un móvil, con los botones en dos columnas' },
+  { imagen: '01-movil-montaje.png', alt: 'La pestaña Montaje en un móvil' },
+]
+
+const conexiones = [
+  { nombre: 'Art-Net', que: 'DMX por la red' },
+  { nombre: 'sACN / E1.31', que: 'DMX por la red' },
+  { nombre: 'DMX USB', que: 'Adaptadores USB a DMX' },
+  { nombre: 'MIDI', que: 'Controladores con faders y botones' },
+  { nombre: 'OSC', que: 'Otras aplicaciones y tabletas' },
+  { nombre: 'HID', que: 'Mandos y paneles USB' },
+]
+---
+
+<div class="resumen">
+  <!-- What it is -->
+  <section class="bloque" aria-labelledby="titulo-que">
+    <div class="envoltura">
+      <div class="cabeza centrada">
+        <Titular id="titulo-que" class="grande" texto="Una mesa de luces entera, / *en el navegador*" />
+        <p class="lead entradilla sube" data-revela>
+          OrchidLights controla focos DMX. Se instala en un ordenador con Linux y se maneja desde
+          cualquier pantalla de tu red: el portátil de la cabina, la tableta del escenario o el móvil
+          del bolsillo.
+        </p>
+      </div>
+      <figure class="ventana ancha sube" data-revela>
+        <Image
+          src={consola}
+          alt="La consola de OrchidLights: looks, paletas, posiciones y efectos en botones de colores, con los niveles al lado"
+          widths={[800, 1200, 1800]}
+          sizes="(min-width: 72rem) 64rem, 92vw"
+        />
+      </figure>
+      <ul class="cifras rejilla">
+        {
+          cifras.map((c, i) => (
+            <li>
+              <div class="sube" data-revela style={`--retraso:${i * 0.12}s`}>
+                <strong>{c.cifra}</strong>
+                <span>{c.que}</span>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Four steps -->
+  <section class="bloque" aria-labelledby="titulo-pasos">
+    <div class="envoltura">
+      <div class="cabeza centrada">
+        <Titular id="titulo-pasos" texto="Un show se monta en *cuatro pasos*" />
+        <p class="lead entradilla sube" data-revela>
+          Siempre en el mismo orden, del foco al botón: lo que creas en un paso es lo que usa el
+          siguiente.
+        </p>
+      </div>
+      <ol class="pasos rejilla">
+        {
+          pasos.map((p, i) => (
+            <li>
+              <div class="sube" data-revela style={`--retraso:${i * 0.1}s`}>
+                <span class="numero" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <h3 class="title">{p.nombre}</h3>
+                <p>{p.que}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="mas sube" data-revela>
+        <a class="enlace-flecha" href={url('/tutoriales/primer-show/')}>
+          Tu primer show, paso a paso <Icono nombre="flecha" />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Highlights -->
+  {
+    destacados.map((d, i) => (
+      <section class:list={['bloque', 'destacado', { invertido: i % 2 === 1 }]} id={d.id} aria-labelledby={`titulo-${d.id}`}>
+        <div class="envoltura dos">
+          <div class="texto">
+            <Titular id={`titulo-${d.id}`} texto={d.titulo} />
+            <p class="entradilla sube" data-revela>
+              {d.texto}
+            </p>
+            <a class="enlace-flecha sube" data-revela href={url(`/tutoriales/${d.tutorial}/`)}>
+              Ver el tutorial <Icono nombre="flecha" />
+            </a>
+          </div>
+          <figure class="ventana sube" data-revela>
+            <img src={img(d.imagen)} alt={d.alt} width={d.ancho} height={d.alto} loading="lazy" decoding="async" />
+          </figure>
+        </div>
+      </section>
+    ))
+  }
+
+  <!-- Any screen -->
+  <section class="bloque" aria-labelledby="titulo-pantallas">
+    <div class="envoltura">
+      <div class="cabeza centrada">
+        <Titular id="titulo-pantallas" texto="La misma mesa en / *cada pantalla*" />
+        <p class="lead entradilla sube" data-revela>
+          El móvil no es un mando a distancia: es la aplicación entera, colocada para su pantalla.
+          Cada uno entra con un código QR y su propio permiso: un operador maneja el show sin poder
+          cambiarlo, y un diseñador lo monta.
+        </p>
+      </div>
+      <div class="moviles">
+        {
+          moviles.map((m, i) => (
+            <figure class="movil sube" data-revela style={`--retraso:${[0.15, 0, 0.15][i]}s`}>
+              <img src={img(m.imagen)} alt={m.alt} width="780" height="1688" loading="lazy" decoding="async" />
+            </figure>
+          ))
+        }
+      </div>
+      <p class="mas sube" data-revela>
+        <a class="enlace-flecha" href={url('/tutoriales/movil/')}>
+          Manejar las luces desde el móvil <Icono nombre="flecha" />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Connections -->
+  <section class="bloque" aria-labelledby="titulo-conexiones">
+    <div class="envoltura">
+      <div class="cabeza centrada">
+        <Titular id="titulo-conexiones" texto="Habla con *tus focos*" />
+        <p class="lead entradilla sube" data-revela>
+          Por dentro lleva el motor de QLC+, una mesa de luces libre con años de bolos encima: su
+          tiempo real, sus salidas y su librería de focos, con una interfaz nueva delante.
+        </p>
+      </div>
+      <ul class="conexiones rejilla" aria-label="Conexiones que entiende">
+        {
+          conexiones.map((c, i) => (
+            <li>
+              <div class="sube" data-revela style={`--retraso:${(i % 3) * 0.08}s`}>
+                <span class="title">{c.nombre}</span>
+                <span class="que">{c.que}</span>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mas sube" data-revela>
+        <a class="enlace-flecha" href={url('/tutoriales/qlcplus/')}>
+          Traer tus shows de QLC+ <Icono nombre="flecha" />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- The close: the flower again, still, under the download -->
+  <section class="bloque cierre" aria-labelledby="titulo-cierre">
+    <div class="envoltura cabeza centrada">
+      <Titular id="titulo-cierre" class="grande" texto="Enciende *la sala*" />
+      <p class="lead entradilla sube" data-revela>
+        Gratis y libre. La versión {version.numero}, para Linux.
+      </p>
+      <div class="acciones sube" data-revela>
+        <a class="ol-btn button" href={url('/descargas/')} data-cta>
+          <span data-cta-texto>Descargar OrchidLights</span>
+          <span class="ol-dot"></span>
+        </a>
+        <a class="enlace-flecha" href={url('/como-funciona/')}>
+          Pruébala sin instalar nada <Icono nombre="flecha" />
+        </a>
+      </div>
+      <p class="aviso caption" data-aviso hidden></p>
+    </div>
+    <img
+      class="flor-fondo"
+      src={url('/video/orquidea.webp')}
+      alt=""
+      aria-hidden="true"
+      width="1920"
+      height="1080"
+      loading="lazy"
+      decoding="async"
+    />
+  </section>
+</div>
+
+<style>
+  .resumen {
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    background: var(--ground-deep);
+  }
+
+  .bloque {
+    position: relative;
+    padding-block: clamp(4rem, 2rem + 6vw, 7.5rem);
+  }
+
+  .cabeza {
+    display: grid;
+    gap: var(--space-5);
+    margin-bottom: clamp(var(--space-8), 2rem + 3vw, var(--space-9));
+  }
+
+  .centrada {
+    justify-items: center;
+    max-width: 50rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .cabeza :global(.ol-headline) {
+    margin: 0;
+  }
+
+  .entradilla {
+    margin: 0;
+  }
+
+  .centrada .entradilla {
+    margin-inline: auto;
+  }
+
+  /* The first and last headlines speak louder than the rest. */
+  .resumen :global(.grande) {
+    font-size: clamp(2.8rem, 1.6rem + 4.4vw, 5.2rem);
+    line-height: 1.02;
+  }
+
+  .mas {
+    margin: var(--space-8) 0 0;
+    text-align: center;
+  }
+
+  /* --- Rising into view ---------------------------------------------------
+     Like the headlines, once, when they come into view; the delay staggers
+     the items of a row. */
+  .sube {
+    transition:
+      opacity 0.9s var(--entra) var(--retraso, 0s),
+      translate 0.9s var(--entra) var(--retraso, 0s);
+  }
+
+  :global(.js) .sube:not(:global(.ol-reveal)) {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sube {
+      transition: none;
+    }
+
+    :global(.js) .sube:not(:global(.ol-reveal)) {
+      opacity: 1;
+      translate: none;
+    }
+  }
+
+  /* --- The app's screens, lit from below -------------------------------- */
+  .ventana {
+    position: relative;
+    margin: 0;
+  }
+
+  .ventana::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 30% 0 -16%;
+    background: radial-gradient(closest-side, rgb(124 92 255 / 55%), transparent);
+    filter: blur(44px);
+  }
+
+  .ventana img,
+  .ventana :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-m);
+    border: 1px solid rgb(255 255 255 / 12%);
+    box-shadow: 0 40px 90px -40px rgb(0 0 0 / 90%);
+  }
+
+  .ancha {
+    max-width: 64rem;
+    margin-inline: auto;
+  }
+
+  /* --- Rows divided by hairlines ------------------------------------------
+     The lines are the grid's own background showing through a 1px gap, so
+     they stay right however many columns fit. That is why the cells stay
+     black and only what is inside them fades in. */
+  .rejilla {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+    background: var(--hairline);
+    border-block: 1px solid var(--hairline);
+  }
+
+  .rejilla > li {
+    background: var(--ground-deep);
+  }
+
+  .cifras {
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: clamp(var(--space-9), 2rem + 5vw, 7rem);
+  }
+
+  .cifras li > div {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    justify-items: center;
+    padding: var(--space-8) var(--space-6);
+    text-align: center;
+  }
+
+  .cifras strong {
+    font: 400 clamp(3rem, 2rem + 3vw, 4.5rem) / 1 var(--font-display);
+    color: var(--ink);
+  }
+
+  .cifras li:nth-child(2) strong {
+    font-style: italic;
+    color: var(--orchid-text);
+  }
+
+  .cifras span {
+    max-width: 17rem;
+    color: var(--ink-muted);
+  }
+
+  .pasos {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .pasos li {
+    padding: var(--space-7) var(--space-6) var(--space-8);
+  }
+
+  .numero {
+    display: block;
+    margin-bottom: var(--space-7);
+    font: italic 400 3.25rem / 1 var(--font-display);
+    color: var(--orchid-text);
+  }
+
+  .pasos h3 {
+    margin: 0 0 var(--space-2);
+  }
+
+  .pasos p {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  .conexiones {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .conexiones li > div {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-6) var(--space-5);
+    text-align: center;
+  }
+
+  .conexiones .que {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+  }
+
+  /* --- Highlights: text beside the screen, alternating sides -------------- */
+  .dos {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: clamp(var(--space-7), 1rem + 4vw, var(--space-10));
+    align-items: center;
+  }
+
+  .invertido .dos {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  .invertido .texto {
+    order: 2;
+  }
+
+  .texto {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+  }
+
+  .texto :global(.ol-headline) {
+    margin: 0;
+  }
+
+  /* The autopilot's table is tall and narrow. */
+  #piloto .ventana {
+    justify-self: center;
+    width: min(100%, 30rem);
+  }
+
+  /* --- Three phones, the middle one forward ------------------------------- */
+  .moviles {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: clamp(var(--space-3), 2vw, var(--space-7));
+  }
+
+  .moviles::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 20% 10% 0;
+    background: radial-gradient(closest-side, var(--orchid-glow), transparent);
+    filter: blur(50px);
+  }
+
+  .movil {
+    margin: 0;
+    width: clamp(6.5rem, 21vw, 15rem);
+  }
+
+  .movil:nth-child(1) {
+    rotate: -4deg;
+    transform-origin: bottom right;
+  }
+
+  .movil:nth-child(2) {
+    width: clamp(7.5rem, 25vw, 17.5rem);
+    margin-bottom: var(--space-7);
+  }
+
+  .movil:nth-child(3) {
+    rotate: 4deg;
+    transform-origin: bottom left;
+  }
+
+  .movil img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: clamp(0.9rem, 2.2vw, 1.75rem);
+    border: 1px solid rgb(255 255 255 / 14%);
+    box-shadow: 0 40px 90px -30px rgb(0 0 0 / 90%);
+  }
+
+  /* --- The close ------------------------------------------------------------
+     The flower rises again, still this time, from under the download: its
+     tip, 16% of the way down the picture, just below the buttons. The
+     picture is cut at 78% of its height, and the rocks under the stem (at
+     58%) fade out before the cut, so the footer comes soon after. */
+  .cierre {
+    --flor: min(1400px, 170vw);
+    padding-bottom: 0;
+  }
+
+  .cierre .cabeza {
+    position: relative;
+    z-index: 1;
+    margin-bottom: 0;
+    text-shadow: 0 2px 24px rgb(0 0 0 / 70%);
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-4) var(--space-7);
+    margin-top: var(--space-4);
+  }
+
+  .aviso {
+    max-width: 30rem;
+    margin: 0 auto;
+    color: var(--ink-muted);
+  }
+
+  .flor-fondo {
+    display: block;
+    width: var(--flor);
+    max-width: none;
+    height: calc(var(--flor) * 9 / 16 * 0.78);
+    object-fit: cover;
+    object-position: 50% 0;
+    margin: calc(var(--flor) * -0.07) calc(50% - var(--flor) / 2) 0;
+    mask-image:
+      linear-gradient(to right, transparent, #000 28%, #000 72%, transparent),
+      linear-gradient(transparent, #000 18%, #000 76%, transparent);
+    mask-composite: intersect;
+    pointer-events: none;
+  }
+
+  @media (max-width: 64rem) {
+    .pasos {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 52rem) {
+    .dos,
+    .invertido .dos {
+      grid-template-columns: 1fr;
+    }
+
+    .invertido .texto {
+      order: 0;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .cifras,
+    .pasos {
+      grid-template-columns: 1fr;
+    }
+
+    .conexiones {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .cifras li > div {
+      padding-block: var(--space-7);
+    }
+
+    .pasos li {
+      padding-block: var(--space-6);
+    }
+
+    .numero {
+      margin-bottom: var(--space-4);
+      font-size: 2.6rem;
+    }
+  }
+</style>

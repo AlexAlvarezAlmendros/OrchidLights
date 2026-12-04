@@ -17,8 +17,8 @@ interface Props {
   imagen?: string
   /** Noche is the brand; día is for documentation and long reading. */
   tema?: Tema
-  /** A page that is one screen with its own way out (the landing): no
-      header, no footer, no scroll. */
+  /** A page that opens with a full screen of its own, with its own way
+      out (the landing): no header, and the black of that screen all down. */
   pantalla?: boolean
 }
 
@@ -64,7 +64,7 @@ const tituloCompleto = titulo === 'OrchidLights' ? titulo : `${titulo} · Orchid
     <main id="contenido">
       <slot />
     </main>
-    {!pantalla && <Pie tema={tema} />}
+    <Pie tema={tema} />
   </body>
 </html>
 

@@ -96,7 +96,7 @@ escenario, la flor, los botones, el vidrio, el pie y el nombre a sangre.
 
 ## La portada
 
-La portada es **una sola pantalla y no tiene scroll**. Detrás está el vídeo de
+La portada empieza con **una pantalla entera**, el hero. Detrás está el vídeo de
 la orquídea, que solo avanza mientras el ratón se mueve por encima: cuanto más
 rápido el gesto, más rápido el vídeo (de 0,6× a 1,6×), y al parar el ratón
 frena en medio segundo hasta quedarse quieto. La velocidad del ratón se mide
@@ -113,7 +113,8 @@ enlaces y ajusta el vídeo para que la flor lo llene entera, sin pasar del ancho
 de la pantalla. El logo y el lema del pie se apartan, porque el nombre está justo
 debajo. Si un móvil es tan bajo que la flor no tendría sitio, la página deja
 bajar un poco en lugar de cortar nada.
-No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
+No lleva la cabecera de las demás páginas (`<Base pantalla>`); el pie, sí, al
+final de todo.
 
 - El vídeo se coloca por la flor, no por sus bordes: el tallo un poco por
   debajo del centro de la pantalla, y la punta de la flor nunca por encima de
@@ -124,11 +125,24 @@ No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
   A 1, el vídeo ocupa todo el ancho y las rocas llegan al borde de abajo.
 - En una pantalla táctil, que no tiene cursor, el vídeo se reproduce solo.
 - Con movimiento reducido se queda en su primer fotograma.
-- Solo una pantalla demasiado baja para las tres franjas (un móvil tumbado)
-  recupera el scroll.
+- Cuando el hero sale de la pantalla, el vídeo se para: ni el ratón ni la
+  reproducción automática del móvil lo mueven hasta que se vuelve arriba.
 
-Lo que antes estaba debajo —la demo de la sala, los cuatro pasos, las
-capturas, las preguntas— está en `/como-funciona/`.
+**Debajo del hero** (`Resumen.astro`) está lo principal de la aplicación, con la
+misma estética: fondo negro, titulares con una palabra en cursiva morada,
+líneas finas y las capturas de la propia aplicación iluminadas desde abajo,
+como la flor. Son seis bloques: qué es (con la consola y tres cifras), los
+cuatro pasos de un show, tres funciones destacadas (el escenario 3D, el
+piloto automático y el asistente), el móvil, las conexiones y un cierre con
+la flor quieta debajo del botón de descarga. Cada bloque aparece al entrar en
+pantalla y lleva a su tutorial; el detalle de todo está en `/como-funciona/`,
+que conserva la demo de la sala y las preguntas. Los datos (la librería, la
+licencia, las conexiones) son los mismos que dice esa página: si cambian, se
+cambian en las dos.
+
+El botón de descarga del cierre dice lo mismo que el del hero: el código de la
+portada rotula todos los `[data-cta]` de la página según el sistema de quien
+la visita.
 
 **El vídeo** está en `public/video/` en tres formatos —AV1, VP9 y H.264; el
 navegador toma el primero que sabe reproducir— y con un póster, que es su
