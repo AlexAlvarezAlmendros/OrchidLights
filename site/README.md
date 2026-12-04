@@ -109,6 +109,9 @@ No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
   debajo del centro de la pantalla, y la punta de la flor nunca por encima de
   la frase del producto (la página mide dónde acaba). En una pantalla baja,
   la flor baja lo que haga falta.
+- La cámara está alejada: `--zoom` (0,72) encoge la escena alrededor del
+  tallo, y los cuatro bordes del vídeo se funden con el negro de la página.
+  A 1, el vídeo ocupa todo el ancho y las rocas llegan al borde de abajo.
 - En una pantalla táctil, que no tiene cursor, el vídeo se reproduce solo.
 - Con movimiento reducido se queda en su primer fotograma.
 - Solo una pantalla demasiado baja para las tres franjas (un móvil tumbado)

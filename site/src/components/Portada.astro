@@ -227,10 +227,13 @@ const enlaces = [
      links towards the headline. Its tip, which sways between 16% and 20%
      of the way down, never goes above --cima, just under the lead (the
      script measures it; without the script, an estimate): on a short
-     screen the flower comes down as far as that takes. 170svh wide is what
-     it takes for the rocks to still reach the bottom edge. */
+     screen the flower comes down as far as that takes.
+     --zoom pulls the camera back: at 1 the frame is 170svh wide, what it
+     takes for the rocks to reach the bottom edge; below 1 the whole scene
+     shrinks around the stem and its four edges melt into the black room. */
   .encuadre {
-    --ancho: max(100vw, 170svh);
+    --zoom: 0.72;
+    --ancho: calc(max(100vw, 170svh) * var(--zoom));
     --alto: calc(var(--ancho) * 9 / 16);
     --base: 62svh;
     position: absolute;
@@ -242,6 +245,11 @@ const enlaces = [
     );
     width: var(--ancho);
     aspect-ratio: 16 / 9;
+    /* The frame's edges melt into the black room around it. */
+    mask-image:
+      linear-gradient(to right, transparent, #000 20%, #000 80%, transparent),
+      linear-gradient(transparent, #000 14%, #000 72%, transparent);
+    mask-composite: intersect;
   }
 
   .encuadre video {
@@ -250,26 +258,6 @@ const enlaces = [
     height: 100%;
     max-width: none;
     object-fit: cover;
-  }
-
-  /* The frame's edges melt into the black room around it. */
-  .encuadre::before,
-  .encuadre::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset-inline: 0;
-    height: 12%;
-  }
-
-  .encuadre::before {
-    top: 0;
-    background: linear-gradient(var(--ground-deep), transparent);
-  }
-
-  .encuadre::after {
-    bottom: 0;
-    background: linear-gradient(transparent, var(--ground-deep));
   }
 
   /* --- Top: headline and download ---------------------------------------- */
@@ -336,7 +324,7 @@ const enlaces = [
     /* On a phone a frame tall enough to reach the bottom would be too wide
        for the flower, so the rocks end above the name and melt into black. */
     .encuadre {
-      --ancho: max(100vw, 125svh);
+      --ancho: calc(max(100vw, 125svh) * var(--zoom));
     }
 
     .arriba .ol-lead {
