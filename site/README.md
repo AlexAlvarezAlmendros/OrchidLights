@@ -261,8 +261,29 @@ para que cada cambio tenga una mano detrás. Después ffmpeg monta cada películ
 
 - **Los GIF**, con una paleta calculada sobre lo que cambia y redibujando solo
   el rectángulo que cambia en cada fotograma, que es lo que deja una grabación
-  de pantalla en unos cientos de KB. A 15 fotogramas por segundo.
+  de pantalla en unos cientos de KB. A 15 fotogramas por segundo. Los dos del
+  escenario 3D (el destacado y el móvil de Montaje) cambian casi toda la imagen
+  en cada fotograma y pesan unos 2,5 MB aun con 12 fotogramas por segundo y
+  192 colores.
 - **El vídeo**, en AV1, VP9 y H.264, a 1920×1080 y 30 fotogramas por segundo.
+
+**El show del 3D se monta para la película.** Los looks del show de
+demostración están hechos para leerse de uno en uno y, grabados, dejan medio
+rig quieto. Para los dos GIF del escenario, el guion crea en la mesa un show
+con el rig de la demostración: los washes trazando un círculo y cambiando de
+color, los spots dibujando un ocho, los PAR de delante pasándose los colores a
+lo largo de la fila y los de detrás en sentido contrario, al doble de
+velocidad. Cada periodo divide ocho segundos, así que la película de ocho
+segundos da vueltas sin saltos. Lo crea todo dentro de un lote de deshacer, y
+un solo *deshacer* lo quita al terminar. Dos cosas que se ven en el 3D y no
+son del guion:
+
+- **Los spots van en blanco.** Su color es una rueda, y el 3D (`colourOf`, en
+  `web/src/plan.tsx`) solo lee la mezcla RGB o CMY.
+- **Los washes tiran el haz hacia arriba.** Están colgados (`rotationX: 180`)
+  y el 3D los dibuja apuntando al techo con cualquier tilt. Además, un EFX que
+  mezcla los MAC Aura con los MH-X25 solo mueve los MH-X25, así que el guion
+  hace un EFX para cada tipo.
 
 Usa la misma mesa de pruebas, y para el asistente, la llave maestra y el
 proveedor falso de las pruebas (`server/test/ai-fake-provider.py`), igual que

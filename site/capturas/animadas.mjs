@@ -61,6 +61,112 @@ async function desdeCero() {
   await api('PUT', '/grandmaster', { value: 255 })
 }
 
+/* --- A show for the 3D --------------------------------------------------
+   The demo show's looks are made to be read one at a time; filmed, they leave
+   half the rig still. For the 3D pictures this builds a busier one on the
+   desk, out of the demo rig: the washes turning in a circle and changing
+   colour, the spots drawing an eight, the front PARs passing their colours
+   along the row and the back ones running the other way, twice as fast. The
+   spots stay white: their colour is a wheel, and the 3D (colourOf, in
+   web/src/plan.tsx) only reads colour mixing. Every period divides eight
+   seconds, so an eight-second film loops without a seam. It is built inside
+   one undo batch, and one undo takes it all away again. */
+
+const RIG = { pares: [0, 1, 2, 3], contras: [4, 5, 6, 7], washes: [8, 9], spots: [10, 11] }
+const COLOR = {
+  magenta: [255, 0, 170],
+  violeta: [140, 40, 255],
+  cian: [0, 190, 255],
+  ambar: [255, 120, 0],
+  azul: [30, 50, 255],
+  rojo: [255, 10, 40],
+}
+
+async function escena(nombre, valores) {
+  const f = await api('POST', '/functions', { type: 'Scene', name: nombre })
+  for (const [fixture, channel, value] of valores) await api('POST', `/functions/${f.id}/values`, { fixture, channel, value })
+  return f.id
+}
+
+async function chaser(nombre, pasos, { fadeIn, hold, fadeOut }) {
+  const c = await api('POST', '/functions', { type: 'Chaser', name: nombre })
+  for (const id of pasos) await api('POST', `/functions/${c.id}/steps`, { function: id, fadeIn, hold, fadeOut })
+  // Without perstep the steps' times do not count and the chaser races.
+  await api('PATCH', `/functions/${c.id}`, { runOrder: 'loop', fadeInMode: 'perstep', fadeOutMode: 'perstep', durationMode: 'perstep' })
+  return c.id
+}
+
+/** Four colours passed along a row of RGB lamps, one step each. */
+const rgb = (fixtures, colores, k, sentido = 1) =>
+  fixtures.flatMap((f, i) => {
+    const [r, g, b] = COLOR[colores[(((i + sentido * k) % 4) + 4) % 4]]
+    return [[f, 1, r], [f, 2, g], [f, 3, b]]
+  })
+
+async function montaShow3D() {
+  await api('POST', '/undo/batch')
+  const ids = []
+  // The heads open: the Aura's shutter at 22 and the MH-X25's at 5, as the
+  // demo show's own looks have them.
+  ids.push(
+    await escena('Película · cabezas abiertas', [
+      ...RIG.washes.flatMap((f) => [[f, 0, 22], [f, 1, 255]]),
+      ...RIG.spots.flatMap((f) => [[f, 6, 5], [f, 7, 255]]),
+    ]),
+  )
+  const pasos = async (nombre, n, valores) => {
+    const lista = []
+    for (let k = 0; k < n; k++) lista.push(await escena(`Película · ${nombre} ${k + 1}`, valores(k)))
+    return lista
+  }
+  ids.push(
+    await chaser('Película · frente', await pasos('frente', 4, (k) => rgb(RIG.pares, ['magenta', 'violeta', 'cian', 'ambar'], k)), {
+      fadeIn: 1500, hold: 500, fadeOut: 1500,
+    }),
+    await chaser('Película · contra', await pasos('contra', 4, (k) => rgb(RIG.contras, ['cian', 'azul', 'magenta', 'rojo'], k, -1)), {
+      fadeIn: 600, hold: 400, fadeOut: 600,
+    }),
+    await chaser(
+      'Película · washes',
+      await pasos('washes', 4, (k) => {
+        const orden = ['magenta', 'cian', 'violeta', 'ambar']
+        return RIG.washes.flatMap((f, i) => {
+          const [r, g, b] = COLOR[orden[(k + i * 2) % 4]]
+          return [[f, 9, r], [f, 10, g], [f, 11, b], [f, 12, 0]]
+        })
+      }),
+      { fadeIn: 1200, hold: 800, fadeOut: 1200 },
+    ),
+  )
+  // Two figures, one per kind of head. In one EFX with the spots, the washes
+  // stay still: on this desk an EFX that mixes the MAC Aura with the MH-X25
+  // only moves the MH-X25 (the demo show's «Círculo cabezas» does the same).
+  const figura = async (nombre, algorithm, heads, geometry) => {
+    const efx = await api('POST', '/functions', { type: 'EFX', name: nombre })
+    await api('PUT', `/functions/${efx.id}/body`, { algorithm, propagation: 'Parallel', heads, geometry })
+    await api('PATCH', `/functions/${efx.id}`, { duration: 4000 })
+    return efx.id
+  }
+  ids.push(
+    // The Aura pans 539°: a small circle swings the two beams instead of
+    // spinning them round the room.
+    await figura('Película · círculo', 'Circle', RIG.washes.map((fixture, i) => ({ fixture, offset: i * 180, mode: 'Position' })), {
+      width: 50, height: 36, xOffset: 127, yOffset: 105,
+    }),
+    await figura('Película · ocho', 'Eight', RIG.spots.map((fixture, i) => ({ fixture, offset: i * 180, mode: 'Position' })), {
+      width: 64, height: 44, xOffset: 127, yOffset: 80,
+    }),
+  )
+  await api('DELETE', '/undo/batch')
+  for (const id of ids) await api('POST', `/functions/${id}/start`)
+}
+
+/** Takes the film's show away: everything it built was one undo entry. */
+async function desmontaShow3D() {
+  await api('POST', '/stop')
+  await api('POST', '/undo')
+}
+
 // The machine's own GPU, through Vulkan: with SwiftShader, the software
 // renderer the still pictures use, the 3D stage draws nine frames a second and
 // films choppy. Where there is no Vulkan, Chrome falls back to SwiftShader.
@@ -223,19 +329,22 @@ function ffmpeg(...args) {
 /**
  * A GIF and its still. The palette is computed from what changes (stats_mode
  * diff) and only the changed rectangle is redrawn in each frame, which is what
- * keeps a screen recording small. The still, the first frame, is what a
- * visitor who asked for reduced motion sees.
+ * keeps a screen recording small. A picture where most of the frame changes
+ * at once (the 3D) pays for it anyway, and is the one to give fewer colours
+ * and frames. The still, the first frame, is what a visitor who asked for
+ * reduced motion sees. CONSERVA=1 keeps the film's frames, to try encodings.
  */
-function gif(pelicula, nombre, { ancho, fps = 15, recorte = '' }) {
+function gif(pelicula, nombre, { ancho, fps = 15, recorte = '', colores = 256, bayer = 4 }) {
   mkdirSync(CAPTURAS, { recursive: true })
   const base = `${recorte ? `${recorte},` : ''}scale=${ancho}:-2:flags=lanczos`
   ffmpeg(
     '-f', 'concat', '-safe', '0', '-i', pelicula.lista,
-    '-vf', `fps=${fps},${base},split[a][b];[a]palettegen=stats_mode=diff:max_colors=256[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
+    '-vf', `fps=${fps},${base},split[a][b];[a]palettegen=stats_mode=diff:max_colors=${colores}[p];[b][p]paletteuse=dither=bayer:bayer_scale=${bayer}:diff_mode=rectangle`,
     '-loop', '0', join(CAPTURAS, `${nombre}.gif`),
   )
   ffmpeg('-f', 'concat', '-safe', '0', '-i', pelicula.lista, '-vf', base, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '90', join(CAPTURAS, `${nombre}.webp`))
-  rmSync(pelicula.dir, { recursive: true, force: true })
+  if (process.env.CONSERVA) console.log(`  película en ${pelicula.dir}`)
+  else rmSync(pelicula.dir, { recursive: true, force: true })
   console.log('gif', nombre)
 }
 
@@ -294,16 +403,23 @@ const tomas = {
     await p.context().close()
   },
 
-  /* The 3D stage: warm wash, the heads drawing their circle. The circle lasts
-     six seconds, so six seconds loop without a seam. */
+  /* The 3D stage with the film's show: every lamp moving or changing colour,
+     eight seconds that loop without a seam. */
   async escenario() {
     await desdeCero()
-    await enMarcha('Ámbar cálido', 'Paso 3 · frente', 'Círculo cabezas')
+    await montaShow3D()
     const p = await abre({ ancho: 1600, alto: 900, ruta: '#/escenario' })
-    await p.waitForTimeout(2500)
-    const pelicula = await filma(p, 6, async () => {})
-    gif(pelicula, 'escenario', { ancho: 1000, fps: 15 })
+    await p.waitForTimeout(2000)
+    // The camera closer to the rig, with the wheel as a hand would; the
+    // drawn pointer is hidden again, it is not part of this picture.
+    await p.mouse.move(900, 520)
+    await p.mouse.wheel(0, -360)
+    await p.evaluate(() => document.getElementById('__mano')?.style.setProperty('opacity', '0'))
+    await p.waitForTimeout(1500)
+    const pelicula = await filma(p, 8, async () => {})
+    gif(pelicula, 'escenario', { ancho: 860, fps: 12, colores: 192, bayer: 5, recorte: 'crop=1384:900:216:0' })
     await p.context().close()
+    await desmontaShow3D()
   },
 
   /* The autopilot, armed, with its panel open over the console: the beat, the
@@ -403,7 +519,7 @@ const tomas = {
 
   async 'movil-montaje'() {
     await desdeCero()
-    await enMarcha('Ámbar cálido', 'Paso 3 · frente', 'Círculo cabezas')
+    await montaShow3D()
     const p = await abre({ ancho: 390, alto: 844, escala: 2, tactil: true })
     await p.locator('nav.rail').getByRole('button', { name: 'Montaje', exact: true }).tap()
     await p.waitForTimeout(900)
@@ -412,8 +528,9 @@ const tomas = {
       const caja = await p.getByText('Escenario', { exact: true }).last().boundingBox()
       await p.touchscreen.tap(caja.x + caja.width / 2, caja.y + caja.height / 2)
     })
-    gif(pelicula, 'movil-montaje', { ancho: 560, fps: 15 })
+    gif(pelicula, 'movil-montaje', { ancho: 560, fps: 12, colores: 192, bayer: 5 })
     await p.context().close()
+    await desmontaShow3D()
   },
 }
 
