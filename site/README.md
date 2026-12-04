@@ -1,7 +1,7 @@
 # La web de OrchidLights
 
 Esta carpeta es la web pública del proyecto: la portada, las descargas, los
-nueve tutoriales y el manual de uso. Es un sitio estático hecho con
+nueve tutoriales, el manual de uso y las páginas legales. Es un sitio estático hecho con
 [Astro](https://astro.build), que se publica en GitHub Pages en
 `https://alexalvarezalmendros.github.io/OrchidLights/`.
 
@@ -31,6 +31,7 @@ cualquier enlace, imagen o ancla que no exista. El workflow lo ejecuta siempre.
 | Tutoriales | `src/content/tutoriales/*.md` |
 | Manual | `docs/manual/*.md`, en la raíz del repositorio |
 | Descargas | La última release de GitHub, leída al construir |
+| Páginas legales | `src/content/legal/*.md`: aviso legal, privacidad y cookies, licencias y créditos |
 | Estilos | `src/styles/global.css` (los tokens y las clases del sistema de diseño) y el `<style>` de cada componente |
 
 **El manual no se copia: se lee de `docs/manual`.** Cada capítulo
@@ -53,6 +54,16 @@ manual: [03-patch, 05-consola]   # capítulos relacionados, por su nombre de arc
 cover: img/03-perfiles-entrada.png   # opcional: la imagen al compartirlo, del manual
 ---
 ```
+
+**Las páginas legales son Markdown, como los tutoriales**, con `title`,
+`description`, `order` y `updated` (la fecha en que cambió lo que dicen, como
+`AAAA-MM-DD`). Se publican en `/legal/<nombre>/` y el pie las enlaza. Lo que
+afirman se comprueba contra el sitio y el programa: si un día la web añade
+analítica, cookies o algo incrustado de otro servicio, o el programa empieza a
+conectarse a algo, la página de privacidad tiene que cambiar con ello.
+`/legal/avisos.txt` lo genera `src/pages/legal/avisos.txt.ts` al construir: las
+licencias completas de las fuentes, leídas de sus paquetes, y la del icono de
+Feather.
 
 **Las descargas no se escriben a mano.** Al construir, `src/lib/release.ts` pide
 a la API de GitHub la última release y clasifica sus archivos por el nombre

@@ -1,7 +1,7 @@
 ---
 // The footer of a long page: the lockup and the motto, a hairline, networks,
-// navigation and copyright, the credits QLC+ is owed, and the name across the
-// whole width to close the page.
+// navigation and copyright, the credits QLC+ is owed, the legal pages, and
+// the name across the whole width to close the page.
 import type { Tema } from '../layouts/Base.astro'
 import { ultimaVersion } from '../lib/release'
 import { GITHUB, RELEASES, enRepo, url } from '../lib/sitio'
@@ -55,9 +55,14 @@ const letras = [...'OrchidLights']
         >licencia Apache 2.0</a
       >. El motor de iluminación, los plugins de salida y la librería de focos vienen de
       <a href="https://www.qlcplus.org/">QLC+</a>, de Massimo Callegari y su comunidad, que continúa Q
-      Light Controller, de Heikki Junnila (<a href={enRepo('NOTICE')}>créditos</a>). ¿Algo falla?
-      <a href={`${GITHUB}/issues`}>Avísalo en GitHub</a>.
+      Light Controller, de Heikki Junnila (<a href={url('/legal/licencias/')}>créditos</a>). ¿Algo
+      falla? <a href={`${GITHUB}/issues`}>Avísalo en GitHub</a>.
     </p>
+    <nav class="legal caption" aria-label="Información legal">
+      <a href={url('/legal/aviso-legal/')}>Aviso legal</a>
+      <a href={url('/legal/privacidad/')}>Privacidad y cookies</a>
+      <a href={url('/legal/licencias/')}>Licencias y créditos</a>
+    </nav>
   </div>
 
   <p class="ol-wordmark wordmark" data-revela aria-hidden="true">
@@ -84,6 +89,24 @@ const letras = [...'OrchidLights']
   }
 
   .creditos a:hover {
+    color: var(--ink);
+  }
+
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 var(--space-6);
+    margin-top: var(--space-2);
+  }
+
+  /* Small text, a finger-sized target: the padding makes each link 44px tall. */
+  .legal a {
+    color: var(--ink-faint);
+    padding-block: calc((44px - 1lh) / 2);
+  }
+
+  .legal a:hover {
     color: var(--ink);
   }
 

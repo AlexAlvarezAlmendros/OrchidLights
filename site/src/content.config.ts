@@ -23,4 +23,17 @@ const manual = defineCollection({
   loader: glob({ pattern: '[0-9][0-9]-*.md', base: '../docs/manual' }),
 })
 
-export const collections = { tutoriales, manual }
+/** The legal pages: who runs the site, what it does with data, and the
+ *  licences and credits of the software and of the site itself. */
+const legal = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/legal' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    order: z.number(),
+    /** The day the page last changed in substance, as YYYY-MM-DD. */
+    updated: z.string(),
+  }),
+})
+
+export const collections = { tutoriales, manual, legal }
