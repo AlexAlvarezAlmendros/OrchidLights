@@ -25,6 +25,11 @@ for them too. Qt's frameworks travel as their bare binaries: the bundler
 copies resources by following symbolic links, and a framework's links would
 put every Qt library in the package three times.
 
+Bare binaries leave QtCore with no bundle, and Qt 6.4 asks CoreFoundation
+for that bundle to find its own prefix -- and crashes on the null answer,
+inside QGuiApplication's constructor. A qt.conf answers first, so Qt never
+asks.
+
 Rewriting a binary breaks its signature, and Apple silicon runs nothing
 unsigned, so everything is signed again ad hoc at the end.
 """
@@ -209,6 +214,15 @@ def main():
     for path in machos:
         run("codesign", "--force", "--sign", "-", str(path))
 
+    # Qt's paths, so that QtCore never looks for the framework bundle it no
+    # longer has. Qt reads qt.conf from the main bundle's resources, then
+    # from beside the executable; which directory CoreFoundation takes for
+    # the daemon's bundle depends on where the shell's package puts it, so
+    # both get one. Relative paths are taken from the daemon's MacOS/.
+    qt_conf = "[Paths]\nPrefix = ..\nPlugins = PlugIns\n"
+    for where in ("MacOS", "Resources"):
+        (OUT / where / "qt.conf").write_text(qt_conf)
+
     # The agent package, with the guide the MCP server serves as orchid://guide.
     agents = OUT / "Resources/mcp"
     agents.mkdir(parents=True, exist_ok=True)
@@ -222,6 +236,7 @@ def main():
         ("Resources/web/index.html", "the web interface"),
         ("PlugIns/platforms/libqoffscreen.dylib", "the offscreen platform plugin"),
         ("PlugIns/tls/libqsecuretransportbackend.dylib", "the TLS plugin"),
+        ("MacOS/qt.conf", "Qt's paths"),
         ("Resources/mcp/orchidlights-mcp.mjs", "the MCP server"),
     ]:
         if not (OUT / need).exists():
