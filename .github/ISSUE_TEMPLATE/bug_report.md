@@ -1,32 +1,29 @@
 ---
-name: Bug report
-about: Create a report to help us improve
+name: Fallo
+about: Algo de OrchidLights no hace lo que debería
 title: ''
 labels: ''
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**Qué pasa**
+Qué falla, en una o dos frases.
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**Cómo reproducirlo**
+1. 
+2. 
+3. 
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**Qué esperabas**
+Qué tendría que haber pasado.
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+**Capturas o proyecto**
+Una captura o el `.qxw` del show ayudan mucho. Si el proyecto es privado,
+basta con uno pequeño que reproduzca el fallo.
 
-**Desktop (please complete the following information):**
- - OS: [e.g. Windows]
- - QLC+ Version [e.g. 4.12.4]
-- hardware setup (mandatory for audio/video issues)
-
-**Additional context**
-Add any other context about the problem here.
+**Entorno**
+- Versión de OrchidLights (en Ajustes, al pie):
+- Sistema operativo:
+- Cómo lo usas: aplicación de escritorio, AppImage, daemon o navegador de un móvil
+- Salida DMX o entrada MIDI, si el fallo tiene que ver con ellas:

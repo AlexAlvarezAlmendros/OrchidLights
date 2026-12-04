@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Encargar una función
+    url: https://github.com/AlexAlvarezAlmendros/OrchidLights/blob/main/SPONSORS.md#encargos-de-funciones
+    about: Pagar por algo que OrchidLights no hace todavía. Presupuesto cerrado, y lo encargado llega a todos.
+  - name: Consultoría y formación
+    url: https://github.com/AlexAlvarezAlmendros/OrchidLights/blob/main/SPONSORS.md#consultoría-y-formación
+    about: Sesiones de una hora, formación para equipos y puesta en marcha de salas.
+  - name: Apoyar OrchidLights
+    url: https://github.com/AlexAlvarezAlmendros/OrchidLights/blob/main/SPONSORS.md
+    about: Patrocinio, donaciones, imagen para Raspberry Pi, partners en hardware y patrocinio de empresas.

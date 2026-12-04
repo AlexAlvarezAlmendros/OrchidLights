@@ -1128,6 +1128,29 @@ revisor. No es afinar el modelo: el gusto que se puede medir lo pone el código.
 - [ ] G3 generadores · G4 revisor · G5 el asistente con criterio · G6 el piloto
   con guía · G7 medir.
 
+### F14 — Financiación: las vías para que OrchidLights se pague
+
+> El plan entero, con lo que solo puede hacer el autor y la imagen para la
+> Raspberry Pi, en [`F14-financiacion.md`](F14-financiacion.md).
+
+Siete vías de ingreso sin cerrar nada de la mesa: patrocinio en GitHub,
+donación con tarjeta, imagen para Raspberry Pi a 30 €, consultoría y
+formación, encargos de funciones, partners en hardware y patrocinio de
+empresas. Lo que se cobra es la comodidad y el tiempo, no el software.
+
+- [x] **Los documentos** (2026-12-04). `SPONSORS.md` con cada vía, su precio y
+  lo que se recibe; `SUPPORT.md` y las plantillas de incidencias reescritos
+  para OrchidLights —seguían mandando al foro de QLC+—; y el botón de
+  patrocinio, que enviaba el dinero a Massimo Callegari y ahora lista a los
+  dos.
+- [x] **La página `/apoya/` de la web** (2026-12-04), en la rama `apoya-web`.
+- [ ] **Las altas**: GitHub Sponsors, Stripe y el gestor, y el NIF en el aviso
+  legal. Sin ellas F14 no se fusiona en `main`.
+- [ ] **La imagen para Raspberry Pi**: arm64 en CI, la imagen, emparejar sin
+  pantalla, entrega automática tras el pago y un bolo de prueba.
+- [ ] Reservas y cobro de la consultoría · equipos probados y primeros
+  partners · dossier para empresas.
+
 ## 5. Riesgos
 
 

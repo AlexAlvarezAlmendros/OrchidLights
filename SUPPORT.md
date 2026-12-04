@@ -1,51 +1,49 @@
-# Support
+# Ayuda y soporte
 
-Thank you for using QLC+! This document will guide you on how to get help, report issues, and contribute effectively to the project.
+Esta página dice dónde pedir ayuda con OrchidLights, cómo avisar de un fallo y
+cómo contratar ayuda profesional.
 
-## Where to Get Help
+OrchidLights no está afiliado a QLC+. Los fallos y las dudas de OrchidLights se
+llevan aquí, no al foro ni al repositorio de QLC+.
 
-- **Community Forum:** [QLC+ Forum](https://www.qlcplus.org/forum/)
-- **Documentation:** [Official Documentation](https://www.qlcplus.org/docs/)
-- **GitHub Issues:** [Submit an issue here](https://github.com/qlcplus/qlcplus/issues)
-  
-  *Note: GitHub Issues are intended for experienced developers reporting reproducible bugs or contributing code. For general support, please use the forum.*
-- **Professional Support and Training** [Book a session](https://qlcplus-merch.myshopify.com/products/1h-expert-qlc-consulting-session) 
+## Dónde buscar primero
 
-## Before You Ask for Help
+- **El manual**, en [`docs/manual/`](docs/manual/): qué hace cada pantalla y
+  cómo se monta un show, con capturas.
+- **El README**, para instalar, compilar, el API y los agentes.
+- **Las incidencias abiertas y cerradas**, en
+  [Issues](https://github.com/AlexAlvarezAlmendros/OrchidLights/issues): puede
+  que alguien ya haya visto lo mismo.
 
-Please:
+## Avisar de un fallo
 
-- Search the [QLC+ Forum](https://www.qlcplus.org/forum/) and [existing GitHub issues](https://github.com/qlcplus/qlcplus/issues) to see if your problem has already been reported.
-- Review the [documentation](https://www.qlcplus.org/docs/) for answers.
-- Make sure you are using the latest version of QLC+ as your issue may have already been fixed.
+Abre una incidencia en
+[Issues](https://github.com/AlexAlvarezAlmendros/OrchidLights/issues/new/choose)
+con la plantilla «Fallo». Lo que más ayuda:
 
-## How to Report Issues Effectively
+- La versión de OrchidLights, que está en Ajustes, al pie.
+- El sistema operativo y cómo lo usas: escritorio, AppImage, daemon o el
+  navegador de un móvil.
+- Los pasos para reproducirlo, qué esperabas y qué pasó.
+- El `.qxw` del show o una captura, si puedes compartirlos.
 
-When reporting a bug, include the following:
+## Ayuda profesional
 
-- **QLC+ Version:** e.g., 4.14.0
-- **Operating System:** e.g., Windows 11, Ubuntu 22.04, macOS Ventura
-- **Steps to Reproduce:** Clear instructions to trigger the issue
-- **Expected Behavior:** What you expected to happen
-- **Actual Behavior:** What actually happened
-- **Additional Info:** Logs, screenshots, or sample files if relevant
+OrchidLights es libre y se ofrece sin garantía. Las incidencias se atienden
+cuando se puede, sin plazo. Si necesitas una respuesta con plazo, ayuda con tu
+instalación o una función nueva, hay tres vías de pago, con sus precios en
+[SPONSORS.md](SPONSORS.md):
 
-Providing detailed information helps us diagnose and fix issues faster.
+- [Consultoría y formación](SPONSORS.md#consultoría-y-formación): sesiones de
+  una hora, formación para equipos y puesta en marcha de salas.
+- [Encargos de funciones](SPONSORS.md#encargos-de-funciones): pagar por algo
+  que OrchidLights no hace todavía.
+- [Patrocinio de empresas](SPONSORS.md#patrocinio-de-empresas): desde el nivel
+  Productora incluye soporte prioritario por correo.
 
-## Contributing to Support
+El contacto para todo ello es el de [alexalvarez.dev](https://alexalvarez.dev).
 
-We welcome community contributions! Feel free to:
+## Colaborar
 
-- Help others in the [forums](https://www.qlcplus.org/forum/).
-- Participate in [GitHub Discussions](https://github.com/qlcplus/qlcplus/discussions).
-- Share tips and tricks on social media using #QLCPlus.
-
-Your support helps the project grow!
-
-## Need Professional Support?
-
-For advanced consulting, custom development, or priority support, [book a session here](https://qlcplus-merch.myshopify.com/products/1h-expert-qlc-consulting-session).
-
-## Disclaimer
-
-This is an open-source project maintained by volunteers. While we aim to provide timely support, we appreciate your patience. Thank you for being part of the QLC+ community!
+Para proponer cambios en el código, lee [CONTRIBUTING.md](CONTRIBUTING.md). Para
+apoyar el proyecto con dinero o con equipo, lee [SPONSORS.md](SPONSORS.md).

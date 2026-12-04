@@ -605,6 +605,16 @@ del piloto automático— va en secciones propias del archivo. QLC+ avisa de que
 no las entiende y abre el show igual; **si guarda, no las conserva**. No se
 pierde nada del show, y el documento de `orchidctl export` lleva las dos cosas.
 
+## Apoya OrchidLights
+
+OrchidLights es gratis y lo va a seguir siendo. Si te es útil, puedes apoyarlo
+patrocinándolo en GitHub, con una donación con tarjeta, comprando la imagen
+para Raspberry Pi o contratando consultoría, formación o una función a medida.
+Las empresas que lo usan pueden patrocinarlo, y los fabricantes de equipo DMX,
+ser partners. Cada vía, con su precio y lo que recibes, está en
+[`SPONSORS.md`](SPONSORS.md); la ayuda gratuita y la de pago, en
+[`SUPPORT.md`](SUPPORT.md).
+
 ## Licencia y origen
 
 Apache License 2.0, heredada de QLC+. Consulta [`NOTICE`](NOTICE) para la
