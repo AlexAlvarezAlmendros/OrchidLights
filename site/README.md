@@ -98,8 +98,10 @@ escenario, la flor, los botones, el vidrio, el pie y el nombre a sangre.
 
 La portada es **una sola pantalla y no tiene scroll**. Detrás está el vídeo de
 la orquídea, que solo avanza mientras el ratón se mueve por encima: cuanto más
-rápido el gesto, más rápido el vídeo (hasta 2,5×), y al parar el ratón frena
-hasta quedarse quieto. Encima, el titular y la descarga; en el centro, el pie
+rápido el gesto, más rápido el vídeo (de 0,6× a 1,6×), y al parar el ratón
+frena en medio segundo hasta quedarse quieto. La velocidad del ratón se mide
+en píxeles por segundo y se suaviza en el tiempo, porque los eventos llegan
+desiguales y contarlos por fotograma hacía que la flor diera tirones. Encima, el titular y la descarga; en el centro, el pie
 del sistema con los enlaces a las demás páginas; abajo, el nombre a sangre.
 No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
 
@@ -117,23 +119,34 @@ capturas, las preguntas— está en `/como-funciona/`.
 
 **El vídeo** está en `public/video/` en tres formatos —AV1, VP9 y H.264; el
 navegador toma el primero que sabe reproducir— y con un póster, que es su
-primer fotograma. El original mide 1280×720, y estirado a lo ancho de una
-pantalla grande se ve borroso, así que se entrega ya escalado a 1920×1080 con
-lanczos y un enfoque adaptativo (`cas`). Para cambiarlo por otro, sin la pista
-de sonido:
+primer fotograma. Dos arreglos sobre el original:
+
+- **A 48 fotogramas por segundo.** Al frenar, el vídeo pasa por velocidades
+  lentas, y a 0,3× un vídeo de 24 fps enseña 7 imágenes por segundo: se veía a
+  saltos. Interpolado a 48 fps, con un fotograma intermedio calculado por
+  movimiento entre cada par, enseña el doble.
+- **A 1920×1080.** El original mide 1280×720 y, estirado a lo ancho de una
+  pantalla grande, se ve borroso. Se escala con lanczos y un enfoque adaptativo
+  (`cas`).
+
+Para cambiarlo por otro, sin la pista de sonido:
 
 ```bash
+ffmpeg -i original.mp4 -an \
+  -vf "minterpolate=fps=48:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" \
+  -c:v libx264 -preset veryfast -crf 8 intermedio.mp4
 F="zscale=w=1920:h=1080:filter=lanczos,cas=0.7,format=yuv420p"
-ffmpeg -i original.mp4 -an -vf "$F" -c:v libsvtav1 -crf 28 -preset 4 -g 24 \
+ffmpeg -i intermedio.mp4 -an -vf "$F" -c:v libsvtav1 -crf 34 -preset 4 -g 48 \
   public/video/orquidea-av1.webm
-ffmpeg -i original.mp4 -an -vf "$F" -c:v libvpx-vp9 -crf 26 -b:v 0 -row-mt 1 -g 24 \
+ffmpeg -i intermedio.mp4 -an -vf "$F" -c:v libvpx-vp9 -crf 28 -b:v 0 -row-mt 1 -g 48 \
   public/video/orquidea.webm
-ffmpeg -i original.mp4 -an -vf "$F" -c:v libx264 -preset slow -crf 22 -g 24 \
+ffmpeg -i intermedio.mp4 -an -vf "$F" -c:v libx264 -preset slow -crf 23 -g 48 \
   -movflags +faststart public/video/orquidea.mp4
 ffmpeg -i original.mp4 -vf "$F" -frames:v 1 -c:v libwebp -quality 88 public/video/orquidea.webp
 ```
 
-Si el original ya es de 1080p o más, sobra el `zscale` y el `cas`.
+Si el original ya es de 1080p o más, sobra el `zscale` y el `cas`; si ya va a
+48 fps o más, sobra el `minterpolate`.
 Conviene que el último fotograma enlace con el primero, porque el vídeo da
 vueltas sin parar.
 

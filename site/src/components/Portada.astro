@@ -128,35 +128,60 @@ const enlaces = [
       // A finger cannot hover, so on a touch screen the flower just moves.
       reproduce()
     } else {
-      // The pointer is the play head. Each frame turns the distance the
-      // pointer travelled into a playback rate: about 1× for a calm sweep,
-      // up to 2.5× for a fast one. The rate rises at once and falls slowly,
-      // so the flower glides to a stop instead of freezing.
-      let recorrido = 0
+      // The pointer is the play head. Its speed, in pixels per second and
+      // smoothed over a tenth of a second, sets the playback rate: 0.6× for
+      // the gentlest movement, 1× for a calm sweep, 1.6× at most. Mouse
+      // events come unevenly (none in one frame, three in the next), so
+      // nothing here is counted per frame: both the speed and the rate ease
+      // with time constants. The rate rises in about 0.2 s and falls in about
+      // 0.35 s, and the video pauses once it is down to 0.3×. The video has
+      // 48 frames a second, so even that last instant shows 14 different
+      // frames a second instead of a slide show. The rate itself is only
+      // touched when it has moved by 0.08: each change makes the browser
+      // re-time its frames.
+      const RITMO_MIN = 0.3
+      let velocidad = 0
       let ritmo = 0
-      let ultimo: { x: number; y: number } | null = null
+      let ultimo: { x: number; y: number; t: number } | null = null
+      let movido = 0
+      let antes = 0
       let pedido = 0
 
-      const avanza = () => {
-        pedido = 0
-        const objetivo = Math.min(recorrido / 14, 2.5)
-        recorrido = 0
-        ritmo += (objetivo - ritmo) * (objetivo > ritmo ? 0.3 : 0.05)
-        if (ritmo < 0.08) {
+      const avanza = (ahora: number) => {
+        const dt = Math.min((ahora - antes) / 1000, 0.1)
+        antes = ahora
+        // With no events the measured speed fades on its own.
+        if (ahora - movido > 60) velocidad *= Math.exp(-dt / 0.06)
+        const objetivo = velocidad < 40 ? 0 : Math.min(0.6 + velocidad / 2000, 1.6)
+        ritmo += (objetivo - ritmo) * (1 - Math.exp(-dt / (objetivo > ritmo ? 0.18 : 0.35)))
+        if (objetivo === 0 && ritmo < RITMO_MIN) {
           ritmo = 0
+          pedido = 0
           video.pause()
           return
         }
-        if (Math.abs(video.playbackRate - ritmo) > 0.03) video.playbackRate = ritmo
+        const aplicado = Math.max(ritmo, RITMO_MIN)
+        if (Math.abs(video.playbackRate - aplicado) >= 0.08) video.playbackRate = aplicado
         if (video.paused) reproduce()
         pedido = requestAnimationFrame(avanza)
       }
 
       window.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return
-        if (ultimo) recorrido += Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y)
-        ultimo = { x: e.clientX, y: e.clientY }
-        if (!pedido) pedido = requestAnimationFrame(avanza)
+        const t = performance.now()
+        if (ultimo) {
+          const dt = (t - ultimo.t) / 1000
+          if (dt > 0) {
+            const v = Math.min(Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y) / dt, 6000)
+            velocidad += (v - velocidad) * (1 - Math.exp(-dt / 0.1))
+          }
+        }
+        ultimo = { x: e.clientX, y: e.clientY, t }
+        movido = t
+        if (!pedido) {
+          antes = t
+          pedido = requestAnimationFrame(avanza)
+        }
       })
       document.documentElement.addEventListener('pointerleave', () => {
         ultimo = null
