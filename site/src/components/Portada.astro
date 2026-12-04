@@ -218,6 +218,13 @@ const enlaces = [
        fit; when they do not, they push it instead of running under it. */
     grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
     background: var(--ground-deep);
+    /* The video's width, here so that the links can make room for the
+       flower too. --zoom pulls the camera back: at 1 the frame is 170svh
+       wide, what it takes for the rocks to reach the bottom edge; below 1
+       the whole scene shrinks around the stem and its four edges melt into
+       the black room. */
+    --zoom: 0.72;
+    --ancho: calc(max(100vw, 170svh) * var(--zoom));
   }
 
   /* --- The video ----------------------------------------------------- */
@@ -235,13 +242,8 @@ const enlaces = [
      links towards the headline. Its tip, which sways between 16% and 20%
      of the way down, never goes above --cima, just under the lead (the
      script measures it; without the script, an estimate): on a short
-     screen the flower comes down as far as that takes.
-     --zoom pulls the camera back: at 1 the frame is 170svh wide, what it
-     takes for the rocks to reach the bottom edge; below 1 the whole scene
-     shrinks around the stem and its four edges melt into the black room. */
+     screen the flower comes down as far as that takes. */
   .encuadre {
-    --zoom: 0.72;
-    --ancho: calc(max(100vw, 170svh) * var(--zoom));
     --alto: calc(var(--ancho) * 9 / 16);
     --base: 62svh;
     position: absolute;
@@ -318,32 +320,42 @@ const enlaces = [
     margin: var(--space-5) 0;
   }
 
-  /* The links leave the middle to the flower: two of them follow GitHub on
-     the left, two lead to the copyright on the right. */
-  /* On a tablet the row is tight, so the spacing shrinks with the screen
-     and no link ever breaks over two lines. */
+  /* The links leave the middle to the flower: two of them on its left, two
+     on its right, close to it. At their height the flower is a quarter of
+     the frame wide, so the gap between the pairs, centred on the screen, is
+     30% of it. On a tablet the row is tight: the gap and the spacing shrink
+     with the screen and no link ever breaks over two lines. */
   .centro .ol-footer__bottom {
     --hueco: clamp(var(--space-5), 3vw, var(--space-8));
+    --claro: max(var(--hueco), min(var(--ancho) * 0.3, 100vw - 48rem));
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     gap: var(--hueco);
   }
 
   .centro .ol-footer__social,
   .centro .ol-footer__copy {
-    flex: none;
     white-space: nowrap;
   }
 
+  .centro .ol-footer__copy {
+    justify-self: end;
+  }
+
   .centro .ol-footer__nav {
-    flex: 1;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: var(--hueco);
+    display: grid;
+    grid-template-columns: auto var(--claro) auto;
+    gap: 0;
   }
 
   .lado {
     display: flex;
     gap: var(--hueco);
     white-space: nowrap;
+  }
+
+  .lado:last-child {
+    grid-column: 3;
   }
 
   /* --- Bottom: the name -------------------------------------------------- */
@@ -429,6 +441,8 @@ const enlaces = [
 
     .centro .ol-footer__nav {
       grid-area: nav;
+      display: flex;
+      justify-content: space-between;
       text-align: start;
     }
 
