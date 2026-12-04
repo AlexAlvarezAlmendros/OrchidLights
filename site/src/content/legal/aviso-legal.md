@@ -7,11 +7,19 @@ updated: '2026-12-04'
 
 ## Quién publica este sitio
 
-Este sitio web lo publica **Alex Alvarez**, que diseña y desarrolla
-OrchidLights. Para cualquier asunto relacionado con el sitio o con el programa,
-abre una incidencia en
-[GitHub](https://github.com/AlexAlvarezAlmendros/OrchidLights/issues) o usa el
-contacto de [alexalvarez.dev](https://alexalvarez.dev).
+Este sitio web y OrchidLights son obra de una sola persona. Estos son sus
+datos, como pide el artículo 10 de la Ley 34/2002, de servicios de la sociedad
+de la información y de comercio electrónico (LSSI):
+
+- **Titular:** Alex Alvarez Almendros
+- **NIF:** 47134702C
+- **Domicilio:** Carrer Principal, 16, 08789 La Torre de Claramunt (Barcelona)
+- **Correo electrónico:** [contacto@inmocapt.com](mailto:contacto@inmocapt.com)
+
+Para los fallos y las propuestas del programa, lo más rápido es abrir una
+incidencia en
+[GitHub](https://github.com/AlexAlvarezAlmendros/OrchidLights/issues): así
+queda a la vista de quien tenga el mismo problema.
 
 ## Para qué sirve
 
@@ -22,6 +30,11 @@ La página [Apoya](/apoya/) explica cómo pagar por el proyecto: patrocinio,
 donaciones, la imagen para Raspberry Pi y servicios profesionales. Los pagos no
 se hacen en este sitio, sino en las páginas de Stripe y de GitHub, con sus
 propias condiciones.
+
+**Precios.** Los precios de la página Apoya están en euros y cada uno dice si
+lleva el IVA incluido o si se suma aparte. Las cuotas de GitHub Sponsors están
+en dólares, las fija y las cobra GitHub, y en la donación eliges tú el
+importe.
 
 El sitio no muestra publicidad, no tiene cuentas de usuario ni formularios, y
 no recoge datos de quien lo visita. Lo explica

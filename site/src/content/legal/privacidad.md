@@ -1,6 +1,6 @@
 ---
 title: Privacidad y cookies
-description: Qué datos se tratan al visitar este sitio y al usar OrchidLights, y qué cookies se usan. En resumen, este sitio no recoge datos ni usa cookies.
+description: Qué datos se tratan al visitar este sitio, al pagar por OrchidLights y al usar el programa, y qué cookies se usan. En resumen, la visita no deja datos ni cookies, y un pago, solo los necesarios para cobrarlo.
 order: 2
 updated: '2026-12-04'
 ---
@@ -33,6 +33,50 @@ QLC+ o a alexalvarez.dev. Los de la página [Apoya](/apoya/) llevan además a
 Stripe, que procesa los pagos con tarjeta. Al seguirlos sales de este sitio y
 se aplica la política de privacidad de cada uno.
 
+## Si donas, compras o patrocinas
+
+Pagar por OrchidLights es lo único que hace llegar datos personales a su
+titular. Este apartado dice cuáles, para qué se usan y cuánto tiempo se
+guardan.
+
+**Responsable.** Alex Alvarez Almendros, NIF 47134702C, Carrer Principal, 16,
+08789 La Torre de Claramunt (Barcelona),
+[contacto@inmocapt.com](mailto:contacto@inmocapt.com).
+
+**Qué datos.**
+
+- *Donación o compra con tarjeta, en Stripe:* tu nombre, tu correo, el
+  importe, la fecha, el país y, si pides factura, los datos para hacerla. Los
+  de la tarjeta los trata Stripe: el titular no los ve nunca.
+- *Patrocinio en GitHub Sponsors:* tu usuario de GitHub, el importe y, si lo
+  permites en GitHub, tu correo.
+- *Un correo o una reserva de servicios:* tu dirección y lo que cuentes en él.
+
+**Para qué.** Para cobrar y agradecer el pago, entregar lo que compras,
+hacer la factura cuando toca, cumplir con Hacienda y responderte. Tu nombre
+solo aparece en la lista pública de quien apoya el proyecto si das permiso.
+
+**Con qué base legal.** El contrato o la donación que haces (artículo 6.1.b
+del Reglamento General de Protección de Datos), las obligaciones fiscales y
+contables (artículo 6.1.c) y, para salir en la lista pública, tu
+consentimiento (artículo 6.1.a).
+
+**Cuánto tiempo.** Los datos de cada pago y sus facturas, lo que exigen las
+leyes fiscal y mercantil: hasta seis años. Los correos, mientras hagan falta
+para atender lo que pides.
+
+**Quién más los trata.** Stripe, que procesa los pagos, y GitHub, que
+gestiona los patrocinios, cada uno según su política de privacidad. Parte de
+esos datos viaja a Estados Unidos con las garantías que exige el Reglamento.
+Nadie más los recibe, y no se usan para publicidad ni para decisiones
+automáticas.
+
+**Tus derechos.** Puedes pedir ver tus datos, corregirlos, borrarlos,
+limitar su uso, oponerte a él o llevártelos, escribiendo a
+[contacto@inmocapt.com](mailto:contacto@inmocapt.com). Si crees que no se han
+respetado, puedes reclamar ante la
+[Agencia Española de Protección de Datos](https://www.aepd.es).
+
 ## Lo que hace el programa
 
 OrchidLights se instala y funciona en tu ordenador. **No envía datos de uso a
@@ -50,6 +94,8 @@ ella.
 
 ## Dudas
 
-Como este sitio no trata datos personales de sus visitantes, no hay datos que
-consultar, corregir o borrar. Si tienes alguna duda, abre una incidencia en
+Visitar el sitio no deja datos personales al titular, así que de la visita no
+hay nada que consultar, corregir o borrar. De un pago, sí: el apartado
+anterior dice cómo. Para cualquier otra duda, escribe a
+[contacto@inmocapt.com](mailto:contacto@inmocapt.com) o abre una incidencia en
 [GitHub](https://github.com/AlexAlvarezAlmendros/OrchidLights/issues).
