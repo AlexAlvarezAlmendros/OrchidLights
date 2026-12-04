@@ -113,8 +113,14 @@ enlaces y ajusta el vídeo para que la flor lo llene entera, sin pasar del ancho
 de la pantalla. El logo y el lema del pie se apartan, porque el nombre está justo
 debajo. Si un móvil es tan bajo que la flor no tendría sitio, la página deja
 bajar un poco en lugar de cortar nada.
-No lleva la cabecera de las demás páginas (`<Base pantalla>`); el pie, sí, al
-final de todo.
+Arriba del todo no hay cabecera, porque el hero ya lleva los enlaces
+(`<Base pantalla>`). La cabecera de las demás páginas está, pero escondida:
+cuando al bajar los enlaces del hero pasan por debajo de donde iría, baja
+deslizándose y se queda fija arriba, de cristal esmerilado sobre lo que pasa
+por detrás y con una línea morada fina en el borde de abajo, más viva en el
+centro; al volver arriba se va. Mientras está escondida no se puede tabular a
+ella, y sin JavaScript no sale. El pie de las demás páginas va al final de
+todo.
 
 - El vídeo se coloca por la flor, no por sus bordes: el tallo un poco por
   debajo del centro de la pantalla, y la punta de la flor nunca por encima de

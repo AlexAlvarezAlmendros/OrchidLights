@@ -2,6 +2,11 @@
 // The header: the lockup, the navigation in the link style, and one small
 // pill. On light (theme día) the flower goes in its tile, because its white
 // lip disappears on white.
+//
+// flotante: the landing's. Its hero has the links already, so the header
+// waits, hidden and inert, until those links scroll up under where it would
+// be (the element marked data-cabecera-tras), and then slides down; back up
+// the page, it goes away again. Without JavaScript it never shows.
 import type { Tema } from '../layouts/Base.astro'
 import { GITHUB, url } from '../lib/sitio'
 import Flor from './Flor.astro'
@@ -9,9 +14,10 @@ import Icono from './Icono.astro'
 
 interface Props {
   tema: Tema
+  flotante?: boolean
 }
 
-const { tema } = Astro.props
+const { tema, flotante = false } = Astro.props
 const ruta = Astro.url.pathname
 const enlaces = [
   { href: url('/como-funciona/'), texto: 'Cómo funciona', activo: ruta.includes('/como-funciona') },
@@ -21,7 +27,14 @@ const enlaces = [
 ]
 ---
 
-<header class="cabecera" data-cabecera data-arriba>
+<header
+  class:list={['cabecera', { flotante }]}
+  data-cabecera
+  data-arriba
+  data-flotante={flotante ? '' : undefined}
+  data-oculta={flotante ? '' : undefined}
+  inert={flotante ? true : undefined}
+>
   <div class="barra">
     <a class="ol-lockup lockup marca" href={url('/')} aria-label="OrchidLights, inicio">
       {
@@ -80,21 +93,94 @@ const enlaces = [
   </div>
 </header>
 
+<script>
+  // The landing's header shows once the hero's links have gone up under it.
+  const cabecera = document.querySelector<HTMLElement>('[data-cabecera][data-flotante]')
+  const tras = document.querySelector('[data-cabecera-tras]')
+  if (cabecera) {
+    const pon = (visible: boolean) => {
+      cabecera.toggleAttribute('data-oculta', !visible)
+      cabecera.inert = !visible
+      if (!visible) cabecera.querySelector('details')?.removeAttribute('open')
+    }
+    if (tras && 'IntersectionObserver' in window) {
+      new IntersectionObserver(
+        ([e]) => pon(!e.isIntersecting && e.boundingClientRect.top < 0),
+        { rootMargin: `-${cabecera.offsetHeight || 72}px 0px 0px 0px` },
+      ).observe(tras)
+    } else {
+      pon(true)
+    }
+  }
+</script>
+
 <style>
+  /* Frosted glass over whatever scrolls under it, with a hairline of light
+     along its lower edge, brightest in the middle, like the glow the flower
+     casts. Over the top of a page it is clear. */
   .cabecera {
+    --vidrio: var(--ground);
     position: sticky;
     top: 0;
     z-index: 50;
-    background: color-mix(in srgb, var(--ground) 80%, transparent);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--vidrio) 66%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
     transition: background-color 0.3s var(--toca);
+  }
+
+  .cabecera::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--orchid) 75%, transparent) 50%,
+      transparent
+    );
+    transition: opacity 0.3s var(--toca);
   }
 
   .cabecera[data-arriba] {
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  .cabecera[data-arriba]::after {
+    opacity: 0;
+  }
+
+  /* The landing's: fixed, on the landing's black, sliding down from above. */
+  .flotante {
+    --vidrio: var(--ground-deep);
+    position: fixed;
+    inset: 0 0 auto;
+    transition:
+      translate 0.55s var(--toca),
+      opacity 0.35s var(--toca),
+      background-color 0.3s var(--toca);
+  }
+
+  .flotante[data-oculta] {
+    translate: 0 -100%;
+    opacity: 0;
+  }
+
+  :global(html:not(.js)) .flotante {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flotante {
+      transition: opacity 0.2s;
+    }
+
+    .flotante[data-oculta] {
+      translate: none;
+    }
   }
 
   .barra {

@@ -18,7 +18,8 @@ interface Props {
   /** Noche is the brand; día is for documentation and long reading. */
   tema?: Tema
   /** A page that opens with a full screen of its own, with its own way
-      out (the landing): no header, and the black of that screen all down. */
+      out (the landing): the header only floats in once that screen's links
+      have scrolled away, and the black of that screen goes all the way down. */
   pantalla?: boolean
 }
 
@@ -60,7 +61,7 @@ const tituloCompleto = titulo === 'OrchidLights' ? titulo : `${titulo} · Orchid
   <body>
     <FlorDefs />
     <a class="saltar" href="#contenido">Saltar al contenido</a>
-    {!pantalla && <Cabecera tema={tema} />}
+    <Cabecera tema={tema} flotante={pantalla} />
     <main id="contenido">
       <slot />
     </main>
