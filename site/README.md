@@ -250,14 +250,17 @@ del repositorio:
 |---|---|
 | Framework | Ninguno (*Other*) |
 | Node | 24.x |
-| Instalar | `pnpm --dir site install --frozen-lockfile` |
-| Construir | `pnpm --dir site build` |
+| Instalar | `npx --yes pnpm@10 --dir site install --frozen-lockfile` |
+| Construir | `npx --yes pnpm@10 --dir site build` |
 | Salida | `site/dist` |
 | Saltarse la construcción | `test ! -d site \|\| git diff --quiet HEAD^ HEAD -- site docs/manual resources/icons/svg/orchidlights.svg` |
 | Variables | `SITE_URL=https://www.orchidlights.org` y `BASE_PATH=/`, los mismos valores que trae la web por defecto |
 
-La última línea sale con 0, y Vercel no construye, cuando la rama no tiene
-`site/` o cuando el último commit no toca la web, el manual ni el logo.
+La orden de saltarse la construcción sale con 0, y Vercel no construye, cuando
+la rama no tiene `site/` o cuando el último commit no toca la web, el manual
+ni el logo. El pnpm va con su versión porque en la raíz no hay
+`pnpm-lock.yaml` del que Vercel la deduzca, y el pnpm que pone por su cuenta
+no lee el de `site/`.
 
 Para publicar a mano, con la CLI de Vercel y desde la raíz del repositorio:
 
