@@ -2,4 +2,6 @@
 # its price, is in SPONSORS.md. The engine comes from QLC+, so its author is
 # listed too.
 github: [AlexAlvarezAlmendros, mcallegari]
-custom: ["https://github.com/AlexAlvarezAlmendros/OrchidLights/blob/main/SPONSORS.md"]
+custom:
+  - "https://buy.stripe.com/6oU00j1oY2eR4ch7dSb3q00"
+  - "https://github.com/AlexAlvarezAlmendros/OrchidLights/blob/main/SPONSORS.md"

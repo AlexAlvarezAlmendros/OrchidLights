@@ -153,4 +153,4 @@ OrchidLights te es útil, apoya también a QLC+:
 
 [contacto]: https://alexalvarez.dev
 [github-sponsors]: https://github.com/sponsors/AlexAlvarezAlmendros
-[donar]: https://buy.stripe.com/PENDIENTE
+[donar]: https://buy.stripe.com/6oU00j1oY2eR4ch7dSb3q00

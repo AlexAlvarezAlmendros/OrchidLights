@@ -1144,8 +1144,11 @@ empresas. Lo que se cobra es la comodidad y el tiempo, no el software.
   patrocinio, que enviaba el dinero a Massimo Callegari y ahora lista a los
   dos.
 - [x] **La página `/apoya/` de la web** (2026-12-04), en la rama `apoya-web`.
-- [ ] **Las altas**: GitHub Sponsors, Stripe y el gestor, y el NIF en el aviso
-  legal. Sin ellas F14 no se fusiona en `main`.
+- [x] **GitHub Sponsors y la donación por Stripe** (2026-12-04): el perfil
+  publicado y el enlace de donación en `SPONSORS.md`, `FUNDING.yml` y la web.
+  Al perfil le faltan los niveles y su descripción.
+- [ ] **El gestor y el NIF en el aviso legal.** Sin ellos F14 no se fusiona en
+  `main`.
 - [ ] **La imagen para Raspberry Pi**: arm64 en CI, la imagen, emparejar sin
   pantalla, entrega automática tras el pago y un bolo de prueba.
 - [ ] Reservas y cobro de la consultoría · equipos probados y primeros

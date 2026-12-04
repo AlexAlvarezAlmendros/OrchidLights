@@ -59,7 +59,7 @@ Nada de esto se hace desde el código.
 
 ### 3.1 GitHub Sponsors
 
-- [ ] Darse de alta en <https://github.com/sponsors> con la cuenta
+- [x] Darse de alta en <https://github.com/sponsors> con la cuenta
       `AlexAlvarezAlmendros`. España está entre los países que pueden cobrar.
       GitHub pide la autenticación en dos pasos, una cuenta de Stripe Connect
       para los pagos y el formulario fiscal W-8BEN.
@@ -72,22 +72,23 @@ Nada de esto se hace desde el código.
   > equipo para probarlo y dedico más horas a que funcione en directo sin
   > sorpresas.
 
-- [ ] Con el alta aprobada, poner
+- [x] Con el alta aprobada, poner
       `https://github.com/sponsors/AlexAlvarezAlmendros` en
       `PAGOS.githubSponsors`, en `site/src/lib/sitio.ts` (rama `apoya-web`):
       mientras vale `null`, la página `/apoya/` dice «Muy pronto».
 
 Hasta que el alta esté aprobada, el enlace de `FUNDING.yml` y de
 `SPONSORS.md` a `github.com/sponsors/AlexAlvarezAlmendros` no lleva a ningún
-sitio. **No fusionar F14 en `main` antes.**
+sitio. **No fusionar F14 en `main` antes.** Publicado el 2026-12-04, todavía
+sin niveles y con la descripción por defecto de GitHub.
 
 ### 3.2 Stripe
 
-- [ ] Abrir la cuenta y verificarla como persona física o autónomo.
-- [ ] **Donación:** un enlace de pago con «el cliente elige el importe»,
+- [x] Abrir la cuenta y verificarla como persona física o autónomo.
+- [x] **Donación:** un enlace de pago con «el cliente elige el importe»,
       sugerido 10 € y mínimo 3 €. Stripe solo admite el importe libre en pagos
       únicos; la donación mensual va por GitHub Sponsors.
-- [ ] Poner el enlace real en tres sitios: en lugar de
+- [x] Poner el enlace real en tres sitios: en lugar de
       `https://buy.stripe.com/PENDIENTE`, al final de `SPONSORS.md`; en
       `PAGOS.donacion`, en `site/src/lib/sitio.ts` (rama `apoya-web`); y en
       `custom:`, en `.github/FUNDING.yml`.
