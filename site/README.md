@@ -1,0 +1,261 @@
+# La web de OrchidLights
+
+Esta carpeta es la web pública del proyecto: la portada, las descargas, los
+nueve tutoriales, el manual de uso y las páginas legales. Es un sitio estático hecho con
+[Astro](https://astro.build), que se publica en GitHub Pages en
+`https://alexalvarezalmendros.github.io/OrchidLights/`.
+
+No es parte de la mesa: el daemon y la interfaz de la aplicación están en
+`server/` y `web/`. Lo que se construye aquí no viaja en ningún paquete.
+
+## Verla en local
+
+Hace falta **Node 22.23.4 o posterior**, que es lo que pide Astro 7, y pnpm.
+
+```bash
+cd site
+pnpm install
+pnpm dev          # http://localhost:4321/OrchidLights/
+```
+
+`pnpm build` deja la web en `dist/`, y `pnpm preview` la sirve tal cual.
+Después de construir, `node scripts/comprobar.mjs` recorre `dist/` y avisa de
+cualquier enlace, imagen o ancla que no exista. El workflow lo ejecuta siempre.
+
+## De dónde sale cada cosa
+
+| Parte | Dónde se edita |
+|---|---|
+| Portada | `src/components/Portada.astro`: una sola pantalla, con el vídeo de fondo |
+| Cómo funciona | `src/pages/como-funciona.astro` y `src/components/Sala.astro` (la demo) |
+| Tutoriales | `src/content/tutoriales/*.md` |
+| Manual | `docs/manual/*.md`, en la raíz del repositorio |
+| Descargas | La última release de GitHub, leída al construir |
+| Páginas legales | `src/content/legal/*.md`: aviso legal, privacidad y cookies, licencias y créditos |
+| Estilos | `src/styles/global.css` (los tokens y las clases del sistema de diseño) y el `<style>` de cada componente |
+
+**El manual no se copia: se lee de `docs/manual`.** Cada capítulo
+`NN-nombre.md` se convierte en una página `/manual/NN-nombre/`. Un plugin de
+Markdown (`src/lib/enlaces.mjs`) reescribe sus enlaces: los que van a otro
+capítulo pasan a la página de ese capítulo, las imágenes a `/manual/img/` y el
+resto a GitHub. Al arrancar, Astro copia a `public/` las capturas del manual,
+el show de demostración y el logo; esas copias no se suben al repositorio.
+
+**Los tutoriales son Markdown con una cabecera:**
+
+```yaml
+---
+title: Conectar un controlador MIDI
+description: Lo que tendrás al terminar, en una frase.
+order: 4                      # su lugar en la lista
+duration: 20 min
+level: Intermedio             # Básico, Intermedio o Avanzado
+manual: [03-patch, 05-consola]   # capítulos relacionados, por su nombre de archivo
+cover: img/03-perfiles-entrada.png   # opcional: la imagen al compartirlo, del manual
+---
+```
+
+**Las páginas legales son Markdown, como los tutoriales**, con `title`,
+`description`, `order` y `updated` (la fecha en que cambió lo que dicen, como
+`AAAA-MM-DD`). Se publican en `/legal/<nombre>/` y el pie las enlaza. Lo que
+afirman se comprueba contra el sitio y el programa: si un día la web añade
+analítica, cookies o algo incrustado de otro servicio, o el programa empieza a
+conectarse a algo, la página de privacidad tiene que cambiar con ello.
+`/legal/avisos.txt` lo genera `src/pages/legal/avisos.txt.ts` al construir: las
+licencias completas de las fuentes, leídas de sus paquetes, y la del icono de
+Feather.
+
+**Las descargas no se escriben a mano.** Al construir, `src/lib/release.ts` pide
+a la API de GitHub la última release y clasifica sus archivos por el nombre
+(`.deb`, `.AppImage`, el motor, `.rpm`, `.exe`/`.msi`, `.dmg`, las sumas). El día
+que una release traiga un instalador de Windows o de macOS, su tarjeta deja de
+decir «Todavía no» sin tocar la web. Si la API no contesta, se usa
+`src/lib/release-respaldo.json` y la página lo dice. Para renovar ese respaldo:
+
+```bash
+gh api repos/AlexAlvarezAlmendros/OrchidLights/releases/latest \
+  --jq '{tag_name, name, html_url, published_at,
+         assets: [.assets[] | {name, size, digest, browser_download_url}]}' \
+  > src/lib/release-respaldo.json
+```
+
+## El diseño
+
+La web sigue el sistema de diseño de OrchidLights: una flor iluminada en una
+sala a oscuras, que es la única luz y la única imagen. `src/styles/global.css`
+lleva sus tokens con sus mismos nombres (`--ground`, `--ink`, `--orchid-text`,
+`--space-1`…`--space-11`, `--radius-*`) y sus clases `.ol-*` tal cual: el
+escenario, la flor, los botones, el vidrio, el pie y el nombre a sangre.
+
+- **Dos temas.** Noche es la marca: la portada, las descargas, los tutoriales y
+  el 404. Día es para leer: el manual y cada tutorial. Una página elige con
+  `<Base tema="dia">`.
+- **Tres letras, ninguna con serifa.** Inter para los titulares y el texto,
+  Meie Script (escrita a mano) para las palabras en lila de los titulares, y
+  JetBrains Mono para los datos técnicos. Los titulares van en Inter de peso
+  medio y con las letras juntas; a esos tamaños Inter pasa sola a su corte de
+  titular (el eje `opsz`), más fino y más ceñido. Meie Script va un 30 % más
+  grande, porque sus minúsculas son pequeñas, y sin apretar, para que las
+  letras enlacen. Una sigla en lila (QLC+, DMX) se queda en Inter: las
+  mayúsculas de una letra de mano son adornos y en fila no se leen. Vienen de
+  Fontsource, así que no se pide nada a otro dominio.
+- **La flor es un solo SVG.** `FlorDefs.astro` define sus degradados y sus
+  máscaras una vez por página; `<Flor />` la pinta, y `<Flor mono />` en un
+  solo color.
+- **Los titulares se escriben con `<Titular>`.** De cuatro a nueve palabras, sin
+  punto, y como mucho un énfasis entre asteriscos
+  (`texto="Prueba la mesa *sin instalar nada*"`), que sale en
+  orquídea y en Meie Script. Entra palabra a palabra al cargar (`entrada="carga"`) o al aparecer
+  en pantalla (lo normal). Con movimiento reducido no se anima nada.
+- **Lo que el sistema no admite:** degradados lineales de color, tarjetas con
+  una barra de color a la izquierda, iconos de adorno. Los iconos son de trazo de
+  2 px en el color del texto (`Icono.astro`).
+
+## La portada
+
+La portada empieza con **una pantalla entera**, el hero. Detrás está el vídeo de
+la orquídea, que solo avanza mientras el ratón se mueve por encima: cuanto más
+rápido el gesto, más rápido el vídeo (de 0,6× a 1,6×), y al parar el ratón
+frena en medio segundo hasta quedarse quieto. La velocidad del ratón se mide
+en píxeles por segundo y se suaviza en el tiempo, porque los eventos llegan
+desiguales y contarlos por fotograma hacía que la flor diera tirones. Encima, el titular y la descarga; en el centro, el pie
+del sistema con los enlaces a las demás páginas, dos a cada lado de la flor y
+pegados a ella (el hueco entre los dos pares es el 30 % del ancho del vídeo);
+abajo, el nombre a sangre.
+
+En el móvil, y en un móvil tumbado, la pantalla se apila en cuatro franjas: el
+titular con la descarga, la flor, los enlaces y el nombre. La flor tiene su
+franja para ella sola: la página mide el hueco que queda entre el aviso y los
+enlaces y ajusta el vídeo para que la flor lo llene entera, sin pasar del ancho
+de la pantalla. El logo y el lema del pie se apartan, porque el nombre está justo
+debajo. Si un móvil es tan bajo que la flor no tendría sitio, la página deja
+bajar un poco en lugar de cortar nada.
+Arriba del todo no hay cabecera, porque el hero ya lleva los enlaces
+(`<Base pantalla>`). La cabecera de las demás páginas está, pero escondida:
+cuando al bajar los enlaces del hero pasan por debajo de donde iría, baja
+deslizándose y se queda fija arriba, de cristal esmerilado sobre lo que pasa
+por detrás y con una línea morada fina en el borde de abajo, más viva en el
+centro; al volver arriba se va. Mientras está escondida no se puede tabular a
+ella, y sin JavaScript no sale. El pie de las demás páginas va al final de
+todo.
+
+- El vídeo se coloca por la flor, no por sus bordes: el tallo un poco por
+  debajo del centro de la pantalla, y la punta de la flor nunca por encima de
+  la frase del producto (la página mide dónde acaba). En una pantalla baja,
+  la flor baja lo que haga falta.
+- La cámara está alejada: `--zoom` (0,72) encoge la escena alrededor del
+  tallo, y los cuatro bordes del vídeo se funden con el negro de la página.
+  A 1, el vídeo ocupa todo el ancho y las rocas llegan al borde de abajo.
+- En una pantalla táctil, que no tiene cursor, el vídeo se reproduce solo.
+- Con movimiento reducido se queda en su primer fotograma.
+- Cuando el hero sale de la pantalla, el vídeo se para: ni el ratón ni la
+  reproducción automática del móvil lo mueven hasta que se vuelve arriba.
+
+**Debajo del hero** (`Resumen.astro`) está lo principal de la aplicación, con la
+misma estética: fondo negro, titulares con una palabra en lila escrita a mano,
+líneas finas y las capturas de la propia aplicación iluminadas desde abajo,
+como la flor. Son seis bloques: qué es (con la consola y tres cifras), los
+cuatro pasos de un show, tres funciones destacadas (el escenario 3D, el
+piloto automático y el asistente), el móvil, las conexiones y un cierre con
+la flor quieta debajo del botón de descarga. Cada bloque aparece al entrar en
+pantalla y lleva a su tutorial; el detalle de todo está en `/como-funciona/`,
+que conserva la demo de la sala y las preguntas. Los datos (la librería, la
+licencia, las conexiones) son los mismos que dice esa página: si cambian, se
+cambian en las dos.
+
+El botón de descarga del cierre dice lo mismo que el del hero: el código de la
+portada rotula todos los `[data-cta]` de la página según el sistema de quien
+la visita. En Windows, Mac o Linux dice «Descarga para Windows», «para Mac» o
+«para Linux» y lleva a la tarjeta de ese sistema en `/descargas/`; en un
+sistema que no reconoce, en un móvil o sin JavaScript dice «Descargar» y lleva
+a la página entera. Si la última release no trae instalador para ese sistema
+(hoy, Windows y Mac), debajo del botón un aviso dice qué le sirve hoy; el día
+que lo traiga, el aviso deja de salir solo, porque la portada lo mira al
+construir. En un móvil el aviso explica que se instala en un ordenador.
+
+**El vídeo** está en `public/video/` en tres formatos —AV1, VP9 y H.264; el
+navegador toma el primero que sabe reproducir— y con un póster, que es su
+primer fotograma. Dos arreglos sobre el original:
+
+- **A 48 fotogramas por segundo.** Al frenar, el vídeo pasa por velocidades
+  lentas, y a 0,3× un vídeo de 24 fps enseña 7 imágenes por segundo: se veía a
+  saltos. Interpolado a 48 fps, con un fotograma intermedio calculado por
+  movimiento entre cada par, enseña el doble.
+- **A 1920×1080.** El original mide 1280×720 y, estirado a lo ancho de una
+  pantalla grande, se ve borroso. Se escala con lanczos y un enfoque adaptativo
+  (`cas`).
+
+Para cambiarlo por otro, sin la pista de sonido:
+
+```bash
+ffmpeg -i original.mp4 -an \
+  -vf "minterpolate=fps=48:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" \
+  -c:v libx264 -preset veryfast -crf 8 intermedio.mp4
+F="zscale=w=1920:h=1080:filter=lanczos,cas=0.7,format=yuv420p"
+ffmpeg -i intermedio.mp4 -an -vf "$F" -c:v libsvtav1 -crf 34 -preset 4 -g 48 \
+  public/video/orquidea-av1.webm
+ffmpeg -i intermedio.mp4 -an -vf "$F" -c:v libvpx-vp9 -crf 28 -b:v 0 -row-mt 1 -g 48 \
+  public/video/orquidea.webm
+ffmpeg -i intermedio.mp4 -an -vf "$F" -c:v libx264 -preset slow -crf 23 -g 48 \
+  -movflags +faststart public/video/orquidea.mp4
+ffmpeg -i original.mp4 -vf "$F" -frames:v 1 -c:v libwebp -quality 88 public/video/orquidea.webp
+```
+
+Si el original ya es de 1080p o más, sobra el `zscale` y el `cas`; si ya va a
+48 fps o más, sobra el `minterpolate`.
+Conviene que el último fotograma enlace con el primero, porque el vídeo da
+vueltas sin parar.
+
+## Publicarla
+
+El workflow `.github/workflows/site.yml` construye la web, comprueba los
+enlaces y la publica en GitHub Pages. Se ejecuta:
+
+- en cada push a `main` que toque `site/` o `docs/manual/`;
+- cuando se publica una release, para que las descargas apunten a ella;
+- a mano, desde la pestaña Actions.
+
+En un pull request solo la construye y comprueba los enlaces; no publica nada.
+
+**Antes del primer despliegue hay que activar Pages**, una sola vez: en
+*Settings → Pages*, en *Source*, elegir **GitHub Actions**. O desde la terminal:
+
+```bash
+gh api -X POST repos/AlexAlvarezAlmendros/OrchidLights/pages -f build_type=workflow
+```
+
+Dos variables cambian dónde se sirve:
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `SITE_URL` | El dominio, para los enlaces absolutos y la imagen al compartir | `https://alexalvarezalmendros.github.io` |
+| `BASE_PATH` | La carpeta bajo el dominio. `/` en un dominio propio | `/OrchidLights` |
+
+El workflow las toma de la configuración de Pages, así que con un dominio
+propio no hay que tocar nada.
+
+## Las capturas
+
+Las imágenes de la portada no están hechas a mano: salen de dos guiones.
+
+**`capturas/portada.mjs`** saca de una mesa de verdad la consola, el móvil y las
+miniaturas de los pasos, sin llamadas numeradas, y las deja en
+`src/assets/capturas/`. Necesita una mesa de pruebas con el show de
+demostración en el puerto 19998, arrancada como explica
+[`docs/manual/capturas/README.md`](../docs/manual/capturas/README.md):
+
+```bash
+CHROME=/usr/bin/google-chrome node capturas/portada.mjs
+```
+
+**`capturas/compartir.mjs`** saca la imagen que enseña un enlace a la web
+cuando se comparte (`public/capturas/compartir.png`, de 1200×630). Es la
+portada tal cual, con el vídeo en su póster, así que se ejecuta después de
+`pnpm build`:
+
+```bash
+CHROME=/usr/bin/google-chrome node capturas/compartir.mjs
+```
+
+Sin `CHROME` usan el Chromium de Playwright (`npx playwright-core install
+chromium`).

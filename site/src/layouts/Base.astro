@@ -1,0 +1,99 @@
+---
+import '@fontsource-variable/inter/opsz.css'
+import '@fontsource/meie-script/400.css'
+import '@fontsource-variable/jetbrains-mono'
+import '../styles/global.css'
+import Cabecera from '../components/Cabecera.astro'
+import FlorDefs from '../components/FlorDefs.astro'
+import Pie from '../components/Pie.astro'
+import { url } from '../lib/sitio'
+
+export type Tema = 'noche' | 'dia'
+
+interface Props {
+  titulo: string
+  descripcion: string
+  imagen?: string
+  /** Noche is the brand; día is for documentation and long reading. */
+  tema?: Tema
+  /** A page that opens with a full screen of its own, with its own way
+      out (the landing): the header only floats in once that screen's links
+      have scrolled away, and the black of that screen goes all the way down. */
+  pantalla?: boolean
+}
+
+const {
+  titulo,
+  descripcion,
+  imagen = '/capturas/compartir.png',
+  tema = 'noche',
+  pantalla = false,
+} = Astro.props
+const canonica = new URL(Astro.url.pathname, Astro.site)
+const tituloCompleto = titulo === 'OrchidLights' ? titulo : `${titulo} · OrchidLights`
+---
+
+<!doctype html>
+<html lang="es" data-tema={tema === 'dia' ? 'dia' : undefined} data-pantalla={pantalla ? '' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="canonical" href={canonica} />
+    <link rel="icon" href={url('/orchidlights.svg')} type="image/svg+xml" />
+    <meta name="theme-color" content={tema === 'dia' ? '#f2f2f7' : pantalla ? '#000000' : '#0b0a12'} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OrchidLights" />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={canonica} />
+    <meta property="og:image" content={new URL(url(imagen), Astro.site)} />
+    <meta property="og:locale" content="es_ES" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // Headlines further down wait for their entrance only when there is
+      // JavaScript to give it to them.
+      document.documentElement.classList.add('js')
+    </script>
+  </head>
+  <body>
+    <FlorDefs />
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <Cabecera tema={tema} flotante={pantalla} />
+    <main id="contenido">
+      <slot />
+    </main>
+    <Pie tema={tema} />
+  </body>
+</html>
+
+<script>
+  // A headline or the name enters when it comes into view, once.
+  const pendientes = document.querySelectorAll('[data-revela]')
+  const revela = (el: Element) => el.classList.add('ol-reveal')
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (!e.isIntersecting) continue
+          revela(e.target)
+          io.unobserve(e.target)
+        }
+      },
+      { rootMargin: '0px 0px -10% 0px' },
+    )
+    for (const el of pendientes) io.observe(el)
+  } else {
+    pendientes.forEach(revela)
+  }
+
+  // The header is clear over the top of the page and turns to glass once
+  // there is something underneath it.
+  const cabecera = document.querySelector<HTMLElement>('[data-cabecera]')
+  if (cabecera) {
+    const mira = () => cabecera.toggleAttribute('data-arriba', window.scrollY < 8)
+    mira()
+    window.addEventListener('scroll', mira, { passive: true })
+  }
+</script>

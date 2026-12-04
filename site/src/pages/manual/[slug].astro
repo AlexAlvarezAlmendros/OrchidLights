@@ -1,0 +1,193 @@
+---
+import { render } from 'astro:content'
+import Documento from '../../layouts/Documento.astro'
+import { type Capitulo, capitulos } from '../../lib/manual'
+import { enRepo, url } from '../../lib/sitio'
+
+export async function getStaticPaths() {
+  const todos = await capitulos()
+  return todos.map((capitulo, i) => ({
+    params: { slug: capitulo.id },
+    props: { capitulo, todos, anterior: todos[i - 1], siguiente: todos[i + 1] },
+  }))
+}
+
+interface Props {
+  capitulo: Capitulo
+  todos: Capitulo[]
+  anterior?: Capitulo
+  siguiente?: Capitulo
+}
+
+const { capitulo, todos, anterior, siguiente } = Astro.props
+const { Content, headings } = await render(capitulo.entrada)
+---
+
+<Documento
+  titulo={capitulo.nombre}
+  descripcion={capitulo.descripcion}
+  encabezados={headings}
+  nombreLateral="Capítulos del manual"
+>
+  <nav slot="lateral" class="capitulos tarjeta" aria-label="Capítulos del manual">
+    <a href={url('/manual/')} class="inicio">Manual de uso</a>
+    <ol>
+      {
+        todos.map((c) => (
+          <li>
+            <a href={url(`/manual/${c.id}/`)} aria-current={c.id === capitulo.id ? 'page' : undefined}>
+              <span class="n data">{String(c.numero).padStart(2, '0')}</span>
+              <span>{c.nombre}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  <p slot="antes" class="miga link">
+    <a href={url('/manual/')}>Manual</a> · Capítulo {capitulo.numero} de {todos.length}
+  </p>
+
+  <Content />
+
+  <footer slot="despues" class="cierre">
+    <nav class="pasar" aria-label="Otros capítulos">
+      {
+        anterior ? (
+          <a href={url(`/manual/${anterior.id}/`)} class="tarjeta">
+            <span class="caption">Capítulo {anterior.numero}</span>
+            {anterior.nombre}
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        siguiente && (
+          <a href={url(`/manual/${siguiente.id}/`)} class="siguiente tarjeta">
+            <span class="caption">Capítulo {siguiente.numero}</span>
+            {siguiente.nombre}
+          </a>
+        )
+      }
+    </nav>
+    <p class="editar caption">
+      ¿Algo no está claro o ha cambiado?
+      <a href={enRepo(`docs/manual/${capitulo.id}.md`)}>Este capítulo en GitHub</a>.
+    </p>
+  </footer>
+</Documento>
+
+<style>
+  .capitulos {
+    padding: var(--space-2);
+  }
+
+  .capitulos .inicio {
+    display: block;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
+
+  .capitulos ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .capitulos a:not(.inicio) {
+    display: grid;
+    grid-template-columns: 1.9rem 1fr;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-s);
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    transition: background-color 0.3s var(--toca);
+  }
+
+  .capitulos a:not(.inicio):hover {
+    background: color-mix(in srgb, var(--orchid) 10%, transparent);
+    color: var(--ink);
+  }
+
+  .capitulos a[aria-current='page'] {
+    background: color-mix(in srgb, var(--orchid) 14%, transparent);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .n {
+    color: var(--ink-faint);
+  }
+
+  .capitulos a[aria-current='page'] .n {
+    color: var(--orchid-text);
+  }
+
+  .editar {
+    margin-top: var(--space-7);
+    color: var(--ink-faint);
+  }
+
+  .miga {
+    color: var(--ink-muted);
+    margin-bottom: var(--space-4);
+  }
+
+  .miga a {
+    color: var(--orchid-text);
+  }
+
+  .cierre {
+    margin-top: var(--space-9);
+  }
+
+  .pasar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .pasar a {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-5) var(--space-6);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    line-height: 1.35;
+    transition: border-color 0.3s var(--toca);
+  }
+
+  .pasar a:hover {
+    border-color: var(--orchid);
+  }
+
+  .pasar span {
+    color: var(--ink-muted);
+  }
+
+  .siguiente {
+    text-align: right;
+    grid-column: 2;
+  }
+
+  @media (max-width: 40rem) {
+    .pasar {
+      grid-template-columns: 1fr;
+    }
+
+    .siguiente {
+      grid-column: 1;
+    }
+  }
+</style>

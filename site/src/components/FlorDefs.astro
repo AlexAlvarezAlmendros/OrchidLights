@@ -1,0 +1,47 @@
+---
+// The flower of the icon (resources/icons/svg/orchidlights.svg), once per
+// document: #ol-flower in colour, #ol-flower-mono in currentColor. Copied
+// from the design system's previews, path for path: never redraw it.
+---
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="ol-petal" cx="0" cy="0" r="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"></stop>
+      <stop offset="0.25" stop-color="#E9DDFF"></stop>
+      <stop offset="0.6" stop-color="#A07BFF"></stop>
+      <stop offset="1" stop-color="#D24BFF"></stop>
+    </radialGradient>
+    <radialGradient id="ol-sepal" cx="0" cy="0" r="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9C84FF"></stop>
+      <stop offset="0.55" stop-color="#6B4BF2"></stop>
+      <stop offset="1" stop-color="#4A2FD0"></stop>
+    </radialGradient>
+    <g id="ol-petals">
+      <path d="M10.71 9.02L55.05 -43.6A72 72 0 1 0 -55.05 -43.6L-10.71 9.02A14 14 0 0 0 10.71 9.02Z" transform="rotate(74)"></path>
+      <path d="M10.71 9.02L55.05 -43.6A72 72 0 1 0 -55.05 -43.6L-10.71 9.02A14 14 0 0 0 10.71 9.02Z" transform="rotate(-74)"></path>
+    </g>
+    <mask id="ol-behind" maskUnits="userSpaceOnUse" x="-256" y="-274" width="512" height="512">
+      <rect x="-256" y="-274" width="512" height="512" fill="#fff"></rect>
+      <use href="#ol-petals" fill="#000" stroke="#000" stroke-width="18" stroke-linejoin="round"></use>
+    </mask>
+    <mask id="ol-lip" maskUnits="userSpaceOnUse" x="-256" y="-274" width="512" height="512">
+      <rect x="-256" y="-274" width="512" height="512" fill="#fff"></rect>
+      <circle cx="0" cy="12" r="22" fill="#000"></circle>
+    </mask>
+    <g id="ol-sepals" mask="url(#ol-behind)">
+      <path d="M0 -14C65.34 -48.74 31.73 -104.74 0 -176C-31.73 -104.74 -65.34 -48.74 0 -14Z"></path>
+      <path d="M0 -36C52.01 -76.63 31.56 -105.29 0 -170C-31.56 -105.29 -52.01 -76.63 0 -36Z" transform="rotate(146)"></path>
+      <path d="M0 -36C52.01 -76.63 31.56 -105.29 0 -170C-31.56 -105.29 -52.01 -76.63 0 -36Z" transform="rotate(-146)"></path>
+    </g>
+    <g id="ol-flower">
+      <use href="#ol-sepals" fill="url(#ol-sepal)"></use>
+      <use href="#ol-petals" fill="url(#ol-petal)"></use>
+      <circle cx="0" cy="12" r="22" fill="#fff"></circle>
+    </g>
+    <g id="ol-flower-mono" fill="currentColor">
+      <use href="#ol-sepals"></use>
+      <use href="#ol-petals" mask="url(#ol-lip)"></use>
+    </g>
+  </defs>
+</svg>

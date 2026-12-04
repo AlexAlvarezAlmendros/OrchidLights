@@ -1,0 +1,111 @@
+---
+import Titular from '../../components/Titular.astro'
+import Base from '../../layouts/Base.astro'
+import { capitulos } from '../../lib/manual'
+import { url } from '../../lib/sitio'
+
+const todos = await capitulos()
+---
+
+<Base
+  titulo="Manual de uso"
+  descripcion="El manual de OrchidLights, pantalla por pantalla: patch, funciones, consola, mesa, planta y escenario 3D, piloto automático, asistente, dispositivos, escritorio y agentes."
+  tema="dia"
+>
+  <section class="envoltura pagina">
+    <div class="cabeza-seccion centrada">
+      <Titular nivel="h1" entrada="carga" texto="El manual, *pantalla por pantalla*" />
+      <p class="lead entradilla">
+        Cada capítulo empieza diciendo qué es esa parte y para qué sirve, y después cómo se usa.
+      </p>
+      <p class="nota">
+        Todas las capturas usan el mismo proyecto de ejemplo, «Sala Orquídea»: ocho focos PAR de
+        LED, cuatro cabezas móviles, un estrobo y la luz de sala.
+        <a href={url('/manual/sala-orquidea.qxw')} download>Descárgalo</a> y verás en tu pantalla lo
+        mismo que en las imágenes.
+      </p>
+    </div>
+
+    <figure class="flujo captura">
+      <img
+        src={url('/manual/img/d-flujo.svg')}
+        alt="Un show se monta en cuatro pasos: Patch, Funciones, Consola y Directo"
+        width="1100"
+        height="330"
+      />
+    </figure>
+
+    <ol class="capitulos">
+      {
+        todos.map((c) => (
+          <li>
+            <a class="tarjeta" href={url(`/manual/${c.id}/`)}>
+              <span class="n data">{String(c.numero).padStart(2, '0')}</span>
+              <span class="texto">
+                <strong class="title">{c.nombre}</strong>
+                <span>{c.descripcion}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .pagina {
+    padding-top: var(--space-9);
+  }
+
+  .nota {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+  }
+
+  .flujo {
+    margin: 0 auto var(--space-9);
+    max-width: 56rem;
+  }
+
+  .capitulos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-4);
+  }
+
+  .capitulos a {
+    display: grid;
+    grid-template-columns: 2.4rem 1fr;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-5);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color 0.3s var(--toca), transform 0.3s var(--toca);
+  }
+
+  .capitulos a:hover {
+    border-color: var(--orchid);
+    transform: translateY(-2px);
+  }
+
+  .n {
+    padding-top: 0.35rem;
+    color: var(--orchid-text);
+  }
+
+  .texto {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .texto span {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+</style>

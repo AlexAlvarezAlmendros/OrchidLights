@@ -1,0 +1,23 @@
+---
+// The flower, from the defs in FlorDefs.astro. In colour on the dark of the
+// night theme; one ink (currentColor) on light, on orchid-fill and in buttons.
+interface Props {
+  mono?: boolean
+  /** What a screen reader hears. Without it the flower is decoration. */
+  etiqueta?: string
+  class?: string
+  style?: string
+}
+
+const { mono = false, etiqueta, class: clase, style } = Astro.props
+---
+
+<svg
+  class:list={['ol-mark', clase]}
+  style={style}
+  viewBox="-176 -194 352 352"
+  role={etiqueta ? 'img' : undefined}
+  aria-label={etiqueta}
+  aria-hidden={etiqueta ? undefined : 'true'}
+  focusable="false"><use href={mono ? '#ol-flower-mono' : '#ol-flower'}></use></svg
+>

@@ -1,0 +1,123 @@
+---
+// The footer of a long page: the lockup and the motto, a hairline, networks,
+// navigation and copyright, the credits QLC+ is owed, the legal pages, and
+// the name across the whole width to close the page.
+import type { Tema } from '../layouts/Base.astro'
+import { ultimaVersion } from '../lib/release'
+import { GITHUB, RELEASES, enRepo, url } from '../lib/sitio'
+import Flor from './Flor.astro'
+import Icono from './Icono.astro'
+
+interface Props {
+  tema: Tema
+}
+
+const { tema } = Astro.props
+const version = await ultimaVersion()
+const letras = [...'OrchidLights']
+---
+
+<footer class="pie">
+  <div class="envoltura ol-footer">
+    <div class="ol-footer__top">
+      <a class="ol-lockup lockup" href={url('/')} aria-label="OrchidLights, inicio">
+        {
+          tema === 'dia' ? (
+            <span class="ol-tile">
+              <Flor />
+            </span>
+          ) : (
+            <Flor />
+          )
+        }
+        <span>OrchidLights</span>
+      </a>
+      <p class="title">Monta. Programa. Ilumina.</p>
+    </div>
+    <hr class="ol-footer__rule" />
+    <div class="ol-footer__bottom">
+      <div class="ol-footer__social">
+        <a href={GITHUB} aria-label="OrchidLights en GitHub"><Icono nombre="github" tamano={20} /></a>
+      </div>
+      <nav class="ol-footer__nav link" aria-label="Pie">
+        <a href={url('/descargas/')}>Descargas</a>
+        <a href={url('/tutoriales/')}>Tutoriales</a>
+        <a href={url('/manual/')}>Manual</a>
+        <a href={RELEASES}>Novedades</a>
+        <a href={enRepo('CONTRIBUTING.md')}>Colaborar</a>
+      </nav>
+      <div class="ol-footer__copy link">
+        Diseñado y desarrollado por <a href="https://alexalvarez.dev">alexalvarez.dev</a>
+      </div>
+    </div>
+    <p class="creditos caption">
+      <span class="data">v{version.numero}</span> · Software libre con <a href={enRepo('COPYING')}
+        >licencia Apache 2.0</a
+      >. El motor de iluminación, los plugins de salida y la librería de focos vienen de
+      <a href="https://www.qlcplus.org/">QLC+</a>, de Massimo Callegari y su comunidad, que continúa Q
+      Light Controller, de Heikki Junnila (<a href={url('/legal/licencias/')}>créditos</a>). ¿Algo
+      falla? <a href={`${GITHUB}/issues`}>Avísalo en GitHub</a>. ¿Te es útil?
+      <a href={url('/apoya/')}>Apóyalo</a>.
+    </p>
+    <nav class="legal caption" aria-label="Información legal">
+      <a href={url('/legal/aviso-legal/')}>Aviso legal</a>
+      <a href={url('/legal/privacidad/')}>Privacidad y cookies</a>
+      <a href={url('/legal/licencias/')}>Licencias y créditos</a>
+    </nav>
+  </div>
+
+  <p class="ol-wordmark wordmark" data-revela aria-hidden="true">
+    {letras.map((l, i) => <span class="ol-l"><span style={`--i:${i}`}>{l}</span></span>)}
+  </p>
+</footer>
+
+<style>
+  .pie {
+    margin-top: var(--space-10);
+    padding-top: var(--space-9);
+    overflow: hidden;
+  }
+
+  .creditos {
+    margin: var(--space-7) auto 0;
+    max-width: 62rem;
+    text-align: center;
+    color: var(--ink-faint);
+  }
+
+  .creditos a {
+    color: var(--ink-muted);
+  }
+
+  .creditos a:hover {
+    color: var(--ink);
+  }
+
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 var(--space-6);
+    margin-top: var(--space-2);
+  }
+
+  /* Small text, a finger-sized target: the padding makes each link 44px tall. */
+  .legal a {
+    color: var(--ink-faint);
+    padding-block: calc((44px - 1lh) / 2);
+  }
+
+  .legal a:hover {
+    color: var(--ink);
+  }
+
+  /* 18.5vw in the system, which is 266px at 1440. Measured against the width
+     inside the two space-5 margins it is the same on a desktop and still fits
+     on a phone, where those 40px are a tenth of the screen. */
+  .ol-wordmark {
+    font-size: calc((100vw - 2 * var(--space-5)) * 0.19);
+    margin-top: var(--space-9);
+    padding-inline: var(--space-5);
+    padding-bottom: var(--space-9);
+  }
+</style>
