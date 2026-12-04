@@ -149,5 +149,29 @@ find "$OUT/lib" -name 'libqlcplusengine.so*' -exec strip {} \; 2>/dev/null || tr
     exit 1
 }
 
+# The third-party notices, next to the COPYING and NOTICE the install put in
+# share/orchidlights. Besides the sidecar, the bundle carries the web and MCP
+# packages and the shell's crates, and the AppImage bundler later adds WebKit,
+# GTK, the tray library and the modules they load at run time: those are named
+# here, since they are not in the sidecar yet.
+SYSLIB=/usr/lib/$(gcc -dumpmachine)
+node "$REPO/platforms/linux/avisos-terceros.mjs" \
+    --salida "$OUT/share/orchidlights" \
+    --deb /usr/lib/OrchidLights/sidecar/share/orchidlights \
+    --elf "$OUT" \
+    --npm "$REPO/web" --npm "$REPO/mcp" \
+    --cargo "$REPO/desktop/src-tauri/Cargo.toml" \
+    --con libwebkit2gtk-4.1.so.0 --con "$SYSLIB/webkit2gtk-4.1" \
+    --con libayatana-appindicator3.so.1 --con librsvg-2.so.2 \
+    --con "$SYSLIB/gdk-pixbuf-2.0" --con "$SYSLIB/gtk-3.0" \
+    --con "$SYSLIB/gio/modules"
+
+for f in COPYING NOTICE THIRD-PARTY-NOTICES.txt; do
+    [ -f "$OUT/share/orchidlights/$f" ] || {
+        echo "$f did not make it into the sidecar: the bundle cannot be distributed without it" >&2
+        exit 1
+    }
+done
+
 echo "sidecar staged at $OUT"
 du -sh "$OUT" | cut -f1

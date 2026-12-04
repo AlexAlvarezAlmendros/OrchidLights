@@ -270,6 +270,13 @@ else()
 endif()
 INCLUDE(CPack)
 
+# The licence and the NOTICE travel with every install (Apache License 2.0,
+# sections 4(a) and 4(d)). The headless AppImage and the desktop sidecar are
+# both made from this install, so this one rule covers every package; the
+# third-party notices are written next to them when a bundle is assembled
+# (platforms/linux/avisos-terceros.mjs).
+install(FILES COPYING NOTICE DESTINATION ${INSTALLROOT}/${DATADIR})
+
 # Leave this on the last row of this file
 add_subdirectory(platforms)
 

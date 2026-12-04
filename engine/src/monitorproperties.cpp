@@ -4,6 +4,11 @@
 
   Copyright (c) Massimo Callegari
 
+  Changed by OrchidLights in 2026:
+  the 2D monitor writes the full three coordinates of every
+  fixture in every build, so a fixture's height survives saving.
+  See NOTICE for every change made by OrchidLights.
+
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
   You may obtain a copy of the License at

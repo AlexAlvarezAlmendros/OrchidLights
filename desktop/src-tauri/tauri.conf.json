@@ -25,6 +25,8 @@
       "icons/icon.png"
     ],
     "category": "Utility",
+    "license": "Apache-2.0",
+    "copyright": "Copyright (c) 2026 Alex Alvarez. Based on Q Light Controller Plus, Copyright (c) Massimo Callegari and Heikki Junnila.",
     "shortDescription": "Mesa de iluminación DMX con interfaz web",
     "longDescription": "OrchidLights es una mesa de iluminación DMX: motor QLC+ como daemon, interfaz web servida a cualquier dispositivo de la red, y esta aplicación de escritorio como ventana nativa del mismo origen. El daemon, sus plugins de salida, la librería de fixtures y la interfaz viajan dentro del paquete, junto con orchidctl y el servidor MCP con el que un agente puede montar y manejar un show.",
     "resources": {
@@ -36,7 +38,10 @@
         "files": {
           "/usr/share/mime/packages/orchidlights.xml": "../../platforms/linux/orchidlights-mime.xml",
           "/usr/bin/orchidlights-mcp": "../scripts/orchid-launcher.sh",
-          "/usr/bin/orchidctl": "../scripts/orchid-launcher.sh"
+          "/usr/bin/orchidctl": "../scripts/orchid-launcher.sh",
+          "/usr/share/doc/orchid-lights/copyright": "../../COPYING",
+          "/usr/share/doc/orchid-lights/NOTICE": "../../NOTICE",
+          "/usr/share/doc/orchid-lights/THIRD-PARTY-NOTICES.txt": "resources/sidecar/share/orchidlights/THIRD-PARTY-NOTICES.txt"
         },
         "recommends": [
           "nodejs"

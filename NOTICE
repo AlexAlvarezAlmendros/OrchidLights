@@ -19,23 +19,71 @@ QLC+ is itself a fork of the Q Light Controller project:
 Statement of changes (Apache License, Version 2.0, Section 4(b))
 ------------------------------------------------------------------------------
 
-OrchidLights is a hard fork of QLC+ taken at commit 18cf9da99 (2026-08-10).
+OrchidLights is a hard fork of QLC+ taken at commit 18cf9da99 (2026-08-04).
 The full upstream git history is preserved in this repository, so every
 modification made by this fork is visible as a commit after that point.
 
-The substantive changes are:
+Added by OrchidLights, under the Apache License, Version 2.0:
 
-  * The two inherited desktop user interfaces -- the Qt Widgets UI (ui/) and
-    the Qt Quick UI (qmlui/) -- are frozen and slated for removal.
-  * The legacy web remote (webaccess/) is being replaced by a new module
-    (server/) providing a headless engine daemon with a REST and WebSocket API.
-  * A new browser-based user interface (web/) is being added.
-  * The application is renamed, and its installation and user data directories
-    are renamed accordingly.
+  * server/   a headless engine daemon with a REST and WebSocket API, which
+              replaces the legacy web remote (webaccess/);
+  * web/      a browser user interface;
+  * desktop/  a desktop application that runs the daemon in its own window;
+  * mcp/      an MCP server, a command line client and the declarative
+              project document;
+  * docs/, site/ and the packaging scripts.
+
+OrchidLights builds and ships neither of the inherited desktop user interfaces
+-- the Qt Widgets UI (ui/, main/, fixtureeditor/, launcher/) and the Qt Quick
+UI (qmlui/) -- nor the legacy web remote (webaccess/). They remain in the tree,
+unchanged, until they are removed. The application is renamed, and its
+installation and user data directories are renamed accordingly.
 
 The lighting engine (engine/), the output plugins (plugins/) and the fixture
-definition library (resources/) are inherited from QLC+ and continue to carry
-their original copyright.
+definition library (resources/) are inherited from QLC+ and keep their
+original copyright. These inherited files have been changed by OrchidLights,
+and each one says so in its header:
+
+  engine/src/grandmaster.h           the class comment: the grand master's
+                                     properties may change while the engine
+                                     runs
+  engine/src/universe.cpp            the grand master recomputes every
+                                     channel when its mode changes
+  engine/src/mastertimer-unix.cpp    start() raises the run flag on the
+  engine/src/mastertimer-unix.h      caller's thread, which fixes a deadlock
+                                     when the timer stops right after starting
+  engine/src/monitorproperties.cpp   the 2D monitor saves all three
+                                     coordinates of every fixture
+  engine/src/outputpatch.cpp         an output patch keeps its parameters
+                                     when a universe drives two lines
+  engine/src/show.cpp                a running show advances elapsed()
+
+These inherited build files and documents have been changed too: CMakeLists.txt,
+variables.cmake, create-appimage.sh, platforms/linux/CMakeLists.txt,
+resources/CMakeLists.txt, README.md, .gitignore, and the CMakeLists.txt of
+twelve output plugins (the server build installs no desktop metadata).
+
+------------------------------------------------------------------------------
+Binary packages
+------------------------------------------------------------------------------
+
+The OrchidLights packages carry, besides OrchidLights itself, the libraries it
+runs on: Qt, ICU, FFTW, libsndfile and others, and the desktop AppImage also
+GTK and WebKit. Each package lists them, with their licences, their copyright
+statements and where their source code is, in THIRD-PARTY-NOTICES.txt and the
+third-party-licenses directory, installed next to this file.
+
+Among those libraries, Qt HTTP Server (GPL-3), which the daemon links, and
+FFTW (GPL-2 or later), which the engine links, are licensed under the GNU
+General Public License. The packaged programs are therefore distributed, as a
+whole, under the terms of the GNU General Public License, version 3. Their
+complete source code is this repository, at the tag of each release; the
+source code of OrchidLights itself stays under the Apache License, Version 2.0.
+
+The HID plugin (plugins/hid/linux/hidapi.cpp) includes HIDAPI, Copyright 2009
+Alan Ott, Signal 11 Software, used under the original HIDAPI licence: "This
+software may be used by anyone for any reason so long as the copyright notice
+in the source files remains intact."
 
 ------------------------------------------------------------------------------
 Trademarks

@@ -696,6 +696,12 @@ jobs:
       - name: Install and smoke the deb
         run: |
           sudo apt-get install -y ./desktop/src-tauri/target/release/bundle/deb/OrchidLights_*_amd64.deb
+          # The licence, the NOTICE and the third-party notices, where Debian
+          # looks for them: a package that ships without them cannot be shared.
+          for f in copyright NOTICE THIRD-PARTY-NOTICES.txt; do
+            test -s "/usr/share/doc/orchid-lights/$f" \
+              || { echo "::error::the deb carries no /usr/share/doc/orchid-lights/$f"; exit 1; }
+          done
           xvfb-run -a bash -c '
             set -eu
             orchidlights-desktop > /tmp/shell.log 2>&1 &
