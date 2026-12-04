@@ -183,10 +183,20 @@ jobs:
           $status | ConvertTo-Json -Depth 3 | Select-Object -First 30
           if (-not $status.manufacturers) { throw 'the installed daemon has no fixture library' }
 
-          # The agent tools inside the package, used the way they are used:
-          # --ctl captured by a script, --mcp spoken to over pipes by an MCP
-          # client. Both are a windowed program handing over to Node.
-          $ctl = (& $exe.FullName --ctl status 2>&1) -join "`n"
+          # The agent tools inside the package, used the way they are used.
+          # A terminal does not wait for a windowed program, so a person
+          # types orchidctl.cmd; a script starts the program with its output
+          # redirected and waits; an MCP client talks to it over pipes.
+          $cmd = Join-Path $exe.DirectoryName 'sidecar\orchidctl.cmd'
+          $typed = (& $cmd status 2>&1 | Out-String)
+          Write-Host "orchidctl.cmd status:`n$typed"
+          if ($typed -notmatch 'universos') { throw 'orchidctl.cmd printed no status' }
+
+          $ctlOut = Join-Path $env:RUNNER_TEMP 'ctl-out.txt'
+          $ctlErr = Join-Path $env:RUNNER_TEMP 'ctl-err.txt'
+          Start-Process -FilePath $exe.FullName -ArgumentList '--ctl', 'status' -NoNewWindow -Wait `
+            -RedirectStandardOutput $ctlOut -RedirectStandardError $ctlErr
+          $ctl = (Get-Content $ctlOut -Raw) + (Get-Content $ctlErr -Raw)
           Write-Host "--ctl status:`n$ctl"
           if ($ctl -notmatch 'universos') { throw '--ctl printed no status' }
 
@@ -280,6 +290,18 @@ jobs:
           cmake --build build
           cmake --install build
 
+      # Where it was built, against the real Qt: a crash here is the daemon's
+      # or Qt's, not the staging's. On a crash, lldb says where.
+      - name: Run the daemon where it was built
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          DAEMON="$HOME/OrchidLights.app/Contents/MacOS/orchidlightsd"
+          "$DAEMON" --version || {
+            lldb --batch -o run -k "bt 40" -k "image list" -- "$DAEMON" --version || true
+            exit 1
+          }
+
       - name: Stage the sidecar
         run: |
           python3 desktop/scripts/collect-sidecar-macos.py \
@@ -299,8 +321,14 @@ jobs:
             mv "$RUNNER_TEMP/qt-hidden" "$GITHUB_WORKSPACE/qt"
           }
           trap restore EXIT
-          QT_PLUGIN_PATH="$PWD/desktop/src-tauri/resources/sidecar/PlugIns" \
-            desktop/test/sidecar-smoke.sh desktop/src-tauri/resources/sidecar/MacOS/orchidlightsd
+          export QT_PLUGIN_PATH="$PWD/desktop/src-tauri/resources/sidecar/PlugIns"
+          DAEMON=desktop/src-tauri/resources/sidecar/MacOS/orchidlightsd
+          QT_QPA_PLATFORM=offscreen "$DAEMON" --version || {
+            QT_QPA_PLATFORM=offscreen lldb --batch -o run -k "bt 40" -k "image list" \
+              -- "$DAEMON" --version || true
+            exit 1
+          }
+          desktop/test/sidecar-smoke.sh "$DAEMON"
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
