@@ -154,7 +154,13 @@ cambian en las dos.
 
 El botón de descarga del cierre dice lo mismo que el del hero: el código de la
 portada rotula todos los `[data-cta]` de la página según el sistema de quien
-la visita.
+la visita. En Windows, Mac o Linux dice «Descarga para Windows», «para Mac» o
+«para Linux» y lleva a la tarjeta de ese sistema en `/descargas/`; en un
+sistema que no reconoce, en un móvil o sin JavaScript dice «Descargar» y lleva
+a la página entera. Si la última release no trae instalador para ese sistema
+(hoy, Windows y Mac), debajo del botón un aviso dice qué le sirve hoy; el día
+que lo traiga, el aviso deja de salir solo, porque la portada lo mira al
+construir. En un móvil el aviso explica que se instala en un ordenador.
 
 **El vídeo** está en `public/video/` en tres formatos —AV1, VP9 y H.264; el
 navegador toma el primero que sabe reproducir— y con un póster, que es su

@@ -16,9 +16,9 @@ const version = await ultimaVersion()
 const img = (nombre: string) => url(`/manual/img/${nombre}`)
 
 const cifras = [
-  { cifra: '1.700', que: 'modelos de focos en la librería, la misma de QLC+' },
+  { cifra: '1.700', que: 'fixtures preconfigurados' },
   { cifra: 'Gratis', que: 'y libre, con licencia Apache 2.0' },
-  { cifra: '.qxw', que: 'tus shows de QLC+ se abren tal cual' },
+  { cifra: '3D', que: 'escenario en tiempo real: ensayas el show sin encender la sala' },
 ]
 
 const pasos = [
@@ -55,7 +55,7 @@ const destacados = [
     id: 'asistente',
     titulo: 'Pídele el show *con palabras*',
     texto:
-      '«Añade un dímer para la luz de sala y una escena que lo encienda.» El asistente mira el proyecto, lo monta y te dice qué ha hecho. Todo lo que aplica se deshace de una vez.',
+      'Incluye un agente de IA multimodal: le escribes lo que quieres, o le enseñas una foto de la sala o un plano, y monta el proyecto, cambia lo que ya hay y prueba cada función en la mesa. Para llevar el show en directo, conecta un agente como Claude Code por MCP.',
     imagen: '10-asistente.png',
     ancho: 1600,
     alto: 560,
@@ -87,7 +87,7 @@ const conexiones = [
       <div class="cabeza centrada">
         <Titular id="titulo-que" class="grande" texto="Una mesa de luces entera, / *en el navegador*" />
         <p class="lead entradilla sube" data-revela>
-          OrchidLights controla focos DMX. Se instala en un ordenador con Linux y se maneja desde
+          OrchidLights controla focos DMX. Se instala en un ordenador y se maneja desde
           cualquier pantalla de tu red: el portátil de la cabina, la tableta del escenario o el móvil
           del bolsillo.
         </p>
@@ -237,7 +237,7 @@ const conexiones = [
       </p>
       <div class="acciones sube" data-revela>
         <a class="ol-btn button" href={url('/descargas/')} data-cta>
-          <span data-cta-texto>Descargar OrchidLights</span>
+          <span data-cta-texto>Descargar</span>
           <span class="ol-dot"></span>
         </a>
         <a class="enlace-flecha" href={url('/como-funciona/')}>
@@ -403,10 +403,6 @@ const conexiones = [
   }
 
   .cifras li:nth-child(2) strong {
-    font-family: var(--font-script);
-    font-weight: 400;
-    font-size: calc(clamp(2.75rem, 2rem + 2.6vw, 4rem) * 1.35);
-    letter-spacing: 0;
     color: var(--orchid-text);
   }
 

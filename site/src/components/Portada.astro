@@ -1,15 +1,20 @@
 ---
-// The landing: one screen that does not scroll. The orchid's video fills the
-// room and only plays while the pointer moves over it, as fast as the
-// pointer goes; it slows to a stop when the pointer does. On top, the
-// headline and the download; in the middle, the footer of the system with
-// the way to every other page; at the bottom, the name across the width.
+// The landing's first screen. The orchid's video fills the room and only
+// plays while the pointer moves over it, as fast as the pointer goes; it
+// slows to a stop when the pointer does. On top, the headline and the
+// download; in the middle, the footer of the system with the way to every
+// other page; at the bottom, the name across the width.
+import { para, ultimaVersion } from '../lib/release'
 import { GITHUB, url } from '../lib/sitio'
 import Flor from './Flor.astro'
 import Icono from './Icono.astro'
 import Titular from './Titular.astro'
 
 const letras = [...'OrchidLights']
+// Which systems the latest release has installers for: the download button
+// names the visitor's system either way, and says it has none yet if so.
+const version = await ultimaVersion()
+const conInstalador = (['linux', 'windows', 'macos'] as const).filter((s) => para(version, s).length > 0)
 const enlaces = [
   { href: url('/como-funciona/'), texto: 'Cómo funciona' },
   { href: url('/descargas/'), texto: 'Descargas' },
@@ -18,7 +23,7 @@ const enlaces = [
 ]
 ---
 
-<div class="pantalla" data-portada>
+<div class="pantalla" data-portada data-instaladores={conInstalador.join(' ')}>
   <div class="fondo" aria-hidden="true">
     <div class="encuadre">
     <video
@@ -46,9 +51,9 @@ const enlaces = [
       entrada="carga"
       texto="Enciende la sala desde / *cualquier pantalla*"
     />
-    <p class="ol-lead lead">Mesa de luces DMX desde el navegador.</p>
+    <p class="ol-lead lead">Mesa de luces DMX de última generación.</p>
     <a class="ol-btn button" href={url('/descargas/')} data-cta>
-      <span data-cta-texto>Descargar OrchidLights</span>
+      <span data-cta-texto>Descargar</span>
       <span class="ol-dot"></span>
     </a>
     <p class="aviso caption" data-aviso hidden></p>
@@ -68,7 +73,9 @@ const enlaces = [
         <div class="lado">{enlaces.slice(0, 2).map((e) => <a href={e.href}>{e.texto}</a>)}</div>
         <div class="lado">{enlaces.slice(2).map((e) => <a href={e.href}>{e.texto}</a>)}</div>
       </nav>
-      <div class="ol-footer__copy link">© 2026 Alex Alvarez</div>
+      <div class="ol-footer__copy link">
+        Diseñado y desarrollado por <a href="https://alexalvarez.dev">alexalvarez.dev</a>
+      </div>
     </div>
   </div>
 
@@ -83,11 +90,18 @@ const enlaces = [
 
   if (portada) {
     // Every download button on the page (this one and the one that closes
-    // the page) says what this visitor can download. Only Linux has
-    // packages today; everyone else is told what works for them instead of
-    // being sent to a list of files they cannot run.
-    const rotula = (texto: string, nota?: string) => {
+    // the page) names the visitor's system and goes to its card on the
+    // downloads page; a system it can't tell gets a plain «Descargar». A
+    // system the latest release has no installer for is also told, under
+    // the button, what works for it today, rather than finding out a click
+    // later.
+    const rotula = (texto: string, destino?: string, nota?: string) => {
       for (const b of document.querySelectorAll<HTMLElement>('[data-cta-texto]')) b.textContent = texto
+      if (destino) {
+        for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-cta]')) {
+          a.href = `${a.pathname}#${destino}`
+        }
+      }
       if (!nota) return
       for (const a of document.querySelectorAll<HTMLElement>('[data-aviso]')) {
         a.textContent = nota
@@ -99,20 +113,25 @@ const enlaces = [
       (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
       navigator.platform ??
       ''
+    const instaladores = (portada.dataset.instaladores ?? '').split(' ')
+    const sinInstalador = (id: string, nombre: string) =>
+      instaladores.includes(id)
+        ? undefined
+        : `Aún no hay instalador para ${nombre}: se instala en un equipo con Linux y se maneja desde tu navegador.`
+    // A phone first: Android says Linux too, and an iPad says Mac.
     const movil = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(plataforma) && navigator.maxTouchPoints > 1)
     if (movil) {
       rotula(
-        'Ver cómo instalarlo',
+        'Descargar',
+        undefined,
         'Se instala en un ordenador; tu móvil se conecta a él por la red, desde el navegador.',
       )
+    } else if (/Win/i.test(plataforma)) {
+      rotula('Descarga para Windows', 'windows', sinInstalador('windows', 'Windows'))
+    } else if (/Mac/i.test(plataforma)) {
+      rotula('Descarga para Mac', 'macos', sinInstalador('macos', 'macOS'))
     } else if (/Linux/i.test(plataforma) || /Linux/i.test(ua)) {
-      rotula('Descargar para Linux')
-    } else if (/Win/i.test(plataforma) || /Mac/i.test(plataforma)) {
-      const sistema = /Win/i.test(plataforma) ? 'Windows' : 'macOS'
-      rotula(
-        'Ver las descargas',
-        `Aún no hay instalador para ${sistema}: se instala en un equipo con Linux y se maneja desde tu navegador.`,
-      )
+      rotula('Descarga para Linux', 'linux', sinInstalador('linux', 'Linux'))
     }
 
     // Where the lead ends, so the flower's tip can stop just under it,
@@ -311,6 +330,7 @@ const enlaces = [
   .arriba .ol-lead {
     margin: var(--space-3) 0 var(--space-7);
     color: var(--ink-muted);
+    text-wrap: balance;
   }
 
   .aviso {
@@ -346,17 +366,20 @@ const enlaces = [
     --hueco: clamp(var(--space-5), 3vw, var(--space-8));
     --claro: max(var(--hueco), min(var(--ancho) * 0.3, 100vw - 48rem));
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    /* The sides never grow past their share, so the links stay centred on
+       the flower whatever the signature measures: it breaks instead. */
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: var(--hueco);
   }
 
-  .centro .ol-footer__social,
-  .centro .ol-footer__copy {
+  .centro .ol-footer__social {
     white-space: nowrap;
   }
 
   .centro .ol-footer__copy {
     justify-self: end;
+    text-align: end;
+    text-wrap: balance;
   }
 
   .centro .ol-footer__nav {
@@ -443,7 +466,7 @@ const enlaces = [
 
     .centro .ol-footer__bottom {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: auto minmax(0, 1fr);
       grid-template-areas:
         'nav nav'
         'red copia';
