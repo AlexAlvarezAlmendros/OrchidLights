@@ -1,10 +1,9 @@
 project(icons)
 
 if(server)
-    # OrchidLights ships its own desktop integration. None of the inherited
-    # QLC+ entries may be installed here: they launch qlcplus and
-    # qlcplus-fixtureeditor, which this build does not produce, so they would
-    # land in the application menu as broken launchers.
+    # OrchidLights ships its own desktop integration, and none of QLC+'s: its
+    # entries launched qlcplus and qlcplus-fixtureeditor, which this build does
+    # not produce (CI checks the install manifest for any leak).
     install(FILES orchidlights.desktop DESTINATION ${INSTALLROOT}/share/applications/)
 
     install(FILES ../../resources/icons/svg/orchidlights.svg
@@ -17,41 +16,11 @@ if(server)
     # menu entry that has to stay open for the show to keep running.
     install(FILES orchidlights.service
             DESTINATION ${INSTALLROOT}/lib/systemd/user/)
-else()
-    if(qmlui)
-        set(desktop_FILES qlcplus5.desktop)
-    else()
-        set(desktop_FILES
-            qlcplus.desktop
-            qlcplus-fixtureeditor.desktop)
-    endif()
-    install(FILES ${desktop_FILES} DESTINATION ${INSTALLROOT}/share/applications/)
-
-    set(icons_SRCS ../../resources/icons/png/qlcplus.png)
-    if(NOT qmlui)
-        list(APPEND icons_SRCS ../../resources/icons/png/qlcplus-fixtureeditor.png)
-    endif()
-    install(FILES ${icons_SRCS} DESTINATION ${INSTALLROOT}/share/pixmaps/)
-
-    install(FILES qlcplus.xml DESTINATION ${INSTALLROOT}/share/mime/packages)
-
-    if(qmlui)
-        set(appdata_FILES org.qlcplus.QLCPlus5.appdata.xml)
-    else()
-        set(appdata_FILES
-            org.qlcplus.QLCPlus.appdata.xml
-            org.qlcplus.QLCPlusFixtureEditor.appdata.xml)
-    endif()
-    install(FILES ${appdata_FILES} DESTINATION ${METAINFODIR})
-
-    if(NOT qmlui)
-        file(GLOB manpages_FILES "${CMAKE_CURRENT_SOURCE_DIR}/*.1")
-        install(FILES ${manpages_FILES} DESTINATION ${INSTALLROOT}/${MANDIR})
-    endif()
 endif()
-
-# install(FILES ../Sample.qxw DESTINATION ${INSTALLROOT}/${DATADIR})
-# install(FILES qlcplus-start.sh DESTINATION ${INSTALLROOT}/sbin)
+# The legacy QLC+ build (without -Dserver) installs no desktop integration:
+# it is kept to compare behaviour, run from the build tree (make run), and
+# QLC+'s launchers, manual pages and metadata were removed with the rest of
+# its packaging.
 
 if(appimage)
     if (QT_DIR STREQUAL "/usr/lib/x86_64-linux-gnu/cmake/Qt5")

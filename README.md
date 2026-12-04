@@ -210,7 +210,10 @@ dentro):
 
 La opción `-Dserver=ON` excluye del build las dos interfaces de escritorio
 heredadas y el `webaccess` antiguo. Sin ella, el árbol sigue compilando QLC+ tal
-cual venía de upstream, lo que resulta útil para comparar comportamientos.
+cual venía de upstream, lo que resulta útil para comparar comportamientos. Esa
+compilación se usa desde el árbol (`cmake --build build --target run`): el
+empaquetado de QLC+ (`debian/`, los `create-*.sh`, los instaladores de Windows
+y macOS) se ha retirado, porque OrchidLights hace sus propios paquetes.
 
 ## La librería de fixtures
 

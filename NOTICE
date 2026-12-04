@@ -59,9 +59,18 @@ and each one says so in its header:
   engine/src/show.cpp                a running show advances elapsed()
 
 These inherited build files and documents have been changed too: CMakeLists.txt,
-variables.cmake, create-appimage.sh, platforms/linux/CMakeLists.txt,
-resources/CMakeLists.txt, README.md, .gitignore, and the CMakeLists.txt of
-twelve output plugins (the server build installs no desktop metadata).
+variables.cmake, create-appimage.sh, platforms/CMakeLists.txt,
+platforms/linux/CMakeLists.txt, resources/CMakeLists.txt, README.md,
+.gitignore, and the CMakeLists.txt of twelve output plugins (the server build
+installs no desktop metadata).
+
+OrchidLights builds its own packages, so QLC+'s packaging has been removed:
+debian/, .obs/, create-deb.sh, create-rpm.sh, create-exe.sh, create-dmg.sh,
+platforms/android/, platforms/ios/, platforms/macos/, platforms/windows/, and
+QLC+'s launchers, manual pages, metadata, service, RPM spec and MIME type in
+platforms/linux/. So have check-licenses.sh, a QLC+ tool nothing here runs,
+and SUPPORT.md, which sent people to the QLC+ project; CONTRIBUTING.md has
+been rewritten for OrchidLights.
 
 ------------------------------------------------------------------------------
 Binary packages
