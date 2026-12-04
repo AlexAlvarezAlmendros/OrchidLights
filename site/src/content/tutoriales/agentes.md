@@ -115,13 +115,13 @@ orchidctl status
 /ruta/a/OrchidLights_amd64.AppImage --ctl status
 ```
 
-En Windows y macOS, la aplicación seguida de `--ctl`. En Windows, en PowerShell:
+En Windows, `orchidctl` está dentro de la instalación, en la carpeta `sidecar`. En PowerShell:
 
 ```powershell
-& "$env:LOCALAPPDATA\OrchidLights\orchidlights-desktop.exe" --ctl status
+& "$env:LOCALAPPDATA\OrchidLights\sidecar\orchidctl.cmd" status
 ```
 
-En macOS, en la Terminal:
+En macOS es la aplicación seguida de `--ctl`. En la Terminal:
 
 ```bash
 /Applications/OrchidLights.app/Contents/MacOS/orchidlights-desktop --ctl status
@@ -226,7 +226,7 @@ Si dice `universo 1: a oscuras` con una función encendida, algo falla en el cam
 ## Si algo no funciona
 
 - **Aparece «hace falta Node 18 o más nuevo y no lo encuentro».** Causa: Node no está instalado, o es una versión antigua. Solución: en Linux, instálalo con `sudo apt install nodejs`; en Windows y macOS, desde [nodejs.org](https://nodejs.org). Si lo tienes en una carpeta poco habitual, indícala así: `ORCHID_NODE=/ruta/a/node orchidctl status`.
-- **La terminal dice que no encuentra `orchidctl` ni `orchidlights-mcp`.** Causa: usas el AppImage, Windows o macOS, donde no queda nada en el PATH. Solución: usa el AppImage o la aplicación con `--ctl` o con `--mcp`, como en los pasos 2 y 4.
+- **La terminal dice que no encuentra `orchidctl` ni `orchidlights-mcp`.** Causa: usas el AppImage, Windows o macOS, donde no queda nada en el PATH. Solución: usa las órdenes de los pasos 2 y 4 para tu sistema.
 - **`orchidctl` o el agente no consiguen conectar con la mesa.** Causa: OrchidLights no está en marcha. Solución: abre la aplicación de escritorio o arranca el motor desde una terminal, y prueba con `orchidctl status`.
 - **`orchidctl apply` rechaza el archivo y no cambia nada.** Causa: el archivo tiene algún error, por ejemplo un foco o un modo que no existen. Solución: corrige los problemas de la lista y vuelve a probar con `orchidctl diff`.
 - **Quitaste algo del archivo, pero sigue en el proyecto.** Causa: aplicar no borra lo que el archivo no menciona. Solución: bórralo en la ventana, o aplica con `--prune` después de revisar el `diff`.
