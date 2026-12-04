@@ -38,6 +38,8 @@
 
   /* Type. */
   --font-display: 'Inter Variable', Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Only for the orchid words of a headline. */
+  --font-script: 'Meie Script', cursive;
   --font-sans: 'Inter Variable', Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', 'DejaVu Sans Mono', monospace;
 
@@ -433,8 +435,16 @@ pre code {
   text-wrap: balance;
 }
 
+/* The orchid words are handwritten: Meie Script, larger because its
+   lowercase is small, and with no tightening, so the letters join. */
 .ol-headline em {
+  margin-inline-start: 0.1em;
+  font-family: var(--font-script);
   font-style: normal;
+  font-weight: 400;
+  font-size: 1.3em;
+  line-height: 0.9;
+  letter-spacing: 0;
   color: var(--orchid-text);
 }
 
@@ -444,6 +454,27 @@ pre code {
   vertical-align: bottom;
   padding-bottom: 0.15em;
   margin-bottom: -0.15em;
+}
+
+/* A script's loops reach out past its letters: the box that hides a word
+   before it enters grows on every side, and gives the room back. */
+.ol-headline em .ol-w {
+  padding: 0.15em 0.3em 0.3em;
+  margin: -0.15em -0.3em -0.3em;
+}
+
+/* An acronym among them, back in the headline's own sans and size, and
+   without the air a script word needs before it. */
+.ol-headline em:has(> .ol-sigla:first-child) {
+  margin-inline-start: 0;
+}
+/* An acronym among them, back in the headline's own sans and size. */
+.ol-headline em .ol-sigla {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: calc(1em / 1.3);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
 .ol-headline .ol-w > span {

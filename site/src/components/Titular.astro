@@ -2,8 +2,10 @@
 // The brand's headline: sans, medium and tight, entering word by word. The words are
 // split here, at build time, so nothing flashes before the entrance.
 //
-// texto: the sentence. *word* goes in orchid (orchid-text), and a lone «/»
-// breaks the line: «Enciende la sala desde / *cualquier pantalla*».
+// texto: the sentence. *word* goes in orchid script (Meie Script), and a lone «/»
+// breaks the line: «Enciende la sala desde / *cualquier pantalla*». An
+// acronym among the orchid words (QLC+, DMX) stays in the sans: a script's
+// capitals are flourishes, and a row of them can't be read.
 interface Props {
   texto: string
   nivel?: 'h1' | 'h2'
@@ -25,7 +27,11 @@ const html = texto
     const palabras = trozo
       .split(/\s+/)
       .filter(Boolean)
-      .map((p) => (p === '/' ? '<br>' : `<span class="ol-w"><span style="--i:${i++}">${escapa(p)}</span></span>`))
+      .map((p) => {
+        if (p === '/') return '<br>'
+        const sigla = n % 2 === 1 && !/[a-záéíóúüñ]/.test(p) && /[A-ZÁÉÍÓÚÑ]{2,}/.test(p)
+        return `<span class="ol-w${sigla ? ' ol-sigla' : ''}"><span style="--i:${i++}">${escapa(p)}</span></span>`
+      })
       .join(' ')
       .replace(/ <br> /g, '<br>')
     if (!palabras) return trozo.startsWith(' ') || trozo.endsWith(' ') ? ' ' : ''

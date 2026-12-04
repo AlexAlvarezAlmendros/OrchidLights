@@ -79,18 +79,22 @@ escenario, la flor, los botones, el vidrio, el pie y el nombre a sangre.
 - **Dos temas.** Noche es la marca: la portada, las descargas, los tutoriales y
   el 404. Día es para leer: el manual y cada tutorial. Una página elige con
   `<Base tema="dia">`.
-- **Dos letras, ninguna con serifa.** Inter para los titulares y el texto, y
+- **Tres letras, ninguna con serifa.** Inter para los titulares y el texto,
+  Meie Script (escrita a mano) para las palabras en lila de los titulares, y
   JetBrains Mono para los datos técnicos. Los titulares van en Inter de peso
   medio y con las letras juntas; a esos tamaños Inter pasa sola a su corte de
-  titular (el eje `opsz`), más fino y más ceñido. Vienen de Fontsource, así que
-  no se pide nada a otro dominio.
+  titular (el eje `opsz`), más fino y más ceñido. Meie Script va un 30 % más
+  grande, porque sus minúsculas son pequeñas, y sin apretar, para que las
+  letras enlacen. Una sigla en lila (QLC+, DMX) se queda en Inter: las
+  mayúsculas de una letra de mano son adornos y en fila no se leen. Vienen de
+  Fontsource, así que no se pide nada a otro dominio.
 - **La flor es un solo SVG.** `FlorDefs.astro` define sus degradados y sus
   máscaras una vez por página; `<Flor />` la pinta, y `<Flor mono />` en un
   solo color.
 - **Los titulares se escriben con `<Titular>`.** De cuatro a nueve palabras, sin
   punto, y como mucho un énfasis entre asteriscos
   (`texto="Prueba la mesa *sin instalar nada*"`), que sale en
-  orquídea. Entra palabra a palabra al cargar (`entrada="carga"`) o al aparecer
+  orquídea y en Meie Script. Entra palabra a palabra al cargar (`entrada="carga"`) o al aparecer
   en pantalla (lo normal). Con movimiento reducido no se anima nada.
 - **Lo que el sistema no admite:** degradados lineales de color, tarjetas con
   una barra de color a la izquierda, iconos de adorno. Los iconos son de trazo de
@@ -137,7 +141,7 @@ todo.
   reproducción automática del móvil lo mueven hasta que se vuelve arriba.
 
 **Debajo del hero** (`Resumen.astro`) está lo principal de la aplicación, con la
-misma estética: fondo negro, titulares con una palabra en morado,
+misma estética: fondo negro, titulares con una palabra en lila escrita a mano,
 líneas finas y las capturas de la propia aplicación iluminadas desde abajo,
 como la flor. Son seis bloques: qué es (con la consola y tres cifras), los
 cuatro pasos de un show, tres funciones destacadas (el escenario 3D, el
