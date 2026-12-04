@@ -79,7 +79,7 @@ escenario, la flor, los botones, el vidrio, el pie y el nombre a sangre.
 - **Dos temas.** Noche es la marca: la portada, las descargas, los tutoriales y
   el 404. Día es para leer: el manual y cada tutorial. Una página elige con
   `<Base tema="dia">`.
-- **Tres letras.** Playfair Display para los titulares, Inter para todo lo
+- **Tres letras.** Instrument Serif para los titulares, Inter para todo lo
   demás y JetBrains Mono para los datos técnicos. Vienen de Fontsource, así que
   no se pide nada a otro dominio.
 - **La flor es un solo SVG.** `FlorDefs.astro` define sus degradados y sus
