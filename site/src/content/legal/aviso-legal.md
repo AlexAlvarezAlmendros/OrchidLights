@@ -14,7 +14,7 @@ de la información y de comercio electrónico (LSSI):
 - **Titular:** Alex Alvarez Almendros
 - **NIF:** 47134702C
 - **Domicilio:** Carrer Principal, 16, 08789 La Torre de Claramunt (Barcelona)
-- **Correo electrónico:** [contacto@inmocapt.com](mailto:contacto@inmocapt.com)
+- **Correo electrónico:** [contacto@orchidlights.org](mailto:contacto@orchidlights.org)
 
 Para los fallos y las propuestas del programa, lo más rápido es abrir una
 incidencia en
