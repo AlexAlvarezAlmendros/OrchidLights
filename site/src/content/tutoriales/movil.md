@@ -12,7 +12,7 @@ Este tutorial explica cómo usar OrchidLights desde un móvil o una tableta. Sir
 
 ## Qué necesitas
 
-- OrchidLights funcionando en un ordenador con Linux. Si aún no lo tienes, sigue [Instalar OrchidLights](/tutoriales/instalar/).
+- OrchidLights funcionando en un ordenador con Windows, macOS o Linux. Si aún no lo tienes, sigue [Instalar OrchidLights](/tutoriales/instalar/).
 - Un proyecto con algunos botones en la consola. La consola es la pantalla con los botones y faders (controles deslizantes) con los que se maneja el show. Si aún no tienes ninguno, sigue [Tu primer show](/tutoriales/primer-show/).
 - Un móvil o una tableta con navegador y cámara.
 - El ordenador y el móvil conectados a la misma red, por ejemplo al mismo wifi.

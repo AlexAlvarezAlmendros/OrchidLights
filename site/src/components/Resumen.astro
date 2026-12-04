@@ -7,7 +7,7 @@
 // page states.
 import { Image } from 'astro:assets'
 import consola from '../assets/capturas/consola.png'
-import { ultimaVersion } from '../lib/release'
+import { sistemas, ultimaVersion } from '../lib/release'
 import { url } from '../lib/sitio'
 import Icono from './Icono.astro'
 import Titular from './Titular.astro'
@@ -233,7 +233,7 @@ const conexiones = [
     <div class="envoltura cabeza centrada">
       <Titular id="titulo-cierre" class="grande" texto="Enciende *la sala*" />
       <p class="lead entradilla sube" data-revela>
-        Gratis y libre. La versión {version.numero}, para Linux.
+        Gratis y libre. La versión {version.numero}, para {sistemas(version)}.
       </p>
       <div class="acciones sube" data-revela>
         <a class="ol-btn button" href={url('/descargas/')} data-cta>

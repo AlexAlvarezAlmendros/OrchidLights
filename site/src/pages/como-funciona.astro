@@ -9,10 +9,11 @@ import ListaTutoriales from '../components/ListaTutoriales.astro'
 import Sala from '../components/Sala.astro'
 import Titular from '../components/Titular.astro'
 import Base from '../layouts/Base.astro'
-import { ultimaVersion } from '../lib/release'
+import { conPaquete, sistemas, ultimaVersion } from '../lib/release'
 import { enRepo, url } from '../lib/sitio'
 
 const version = await ultimaVersion()
+const losTres = conPaquete(version).length === 3
 const tutoriales = (await getCollection('tutoriales')).sort((a, b) => a.data.order - b.data.order)
 const img = (nombre: string) => url(`/manual/img/${nombre}`)
 
@@ -118,7 +119,9 @@ const preguntas = [
   },
   {
     p: '¿En qué sistemas funciona?',
-    r: 'Hoy hay paquetes para Linux de 64 bits: un .deb para Ubuntu y Debian, y un AppImage para cualquier distribución. Todavía no hay instaladores para Windows ni para macOS. La interfaz se abre en el navegador de cualquier dispositivo de la red, así que un Windows, un Mac, un iPad o un móvil Android pueden manejar una mesa instalada en un equipo con Linux.',
+    r: losTres
+      ? 'En Windows 10 y 11, en los Mac con Apple silicon (macOS 15 o posterior) y en Linux de 64 bits: un instalador para Windows, una imagen de disco para Mac, y un .deb y un AppImage para Linux. Además, la interfaz se abre en el navegador de cualquier dispositivo de la red, así que un iPad o un móvil Android pueden manejar la mesa instalada en otro equipo.'
+      : 'Hoy hay paquetes para Linux de 64 bits: un .deb para Ubuntu y Debian, y un AppImage para cualquier distribución. La interfaz se abre en el navegador de cualquier dispositivo de la red, así que un Windows, un Mac, un iPad o un móvil Android pueden manejar una mesa instalada en un equipo con Linux.',
   },
   {
     p: '¿Qué necesito para conectar los focos?',
@@ -351,9 +354,13 @@ const preguntas = [
   <section class="seccion bajar" id="descargas" aria-labelledby="titulo-descargas">
     <div class="envoltura">
       <div class="cabeza-seccion centrada">
-        <Titular id="titulo-descargas" texto="Descárgalo gratis *para Linux*" />
+        <Titular
+          id="titulo-descargas"
+          texto={losTres ? 'Descárgalo gratis *para tu ordenador*' : 'Descárgalo gratis *para Linux*'}
+        />
         <p class="lead entradilla">
-          La versión {version.numero}. Si no sabes cuál elegir, el paquete .deb.
+          La versión {version.numero}, para {sistemas(version)}. Necesitas un solo archivo: el de tu
+          sistema.
         </p>
       </div>
       <Descargas version={version} />
