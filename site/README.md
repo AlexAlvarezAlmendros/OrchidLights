@@ -111,17 +111,25 @@ No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
 Lo que antes estaba debajo —la demo de la sala, los cuatro pasos, las
 capturas, las preguntas— está en `/como-funciona/`.
 
-**El vídeo** está en `public/video/` en dos formatos (el navegador elige el
-primero que entiende) y con un póster, que es su primer fotograma. Para
-cambiarlo por otro, se codifica así, sin la pista de sonido:
+**El vídeo** está en `public/video/` en tres formatos —AV1, VP9 y H.264; el
+navegador toma el primero que sabe reproducir— y con un póster, que es su
+primer fotograma. El original mide 1280×720, y estirado a lo ancho de una
+pantalla grande se ve borroso, así que se entrega ya escalado a 1920×1080 con
+lanczos y un enfoque adaptativo (`cas`). Para cambiarlo por otro, sin la pista
+de sonido:
 
 ```bash
-ffmpeg -i original.mp4 -an -c:v libvpx-vp9 -crf 36 -b:v 0 -row-mt 1 -g 24 public/video/orquidea.webm
-ffmpeg -i original.mp4 -an -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -g 24 \
+F="zscale=w=1920:h=1080:filter=lanczos,cas=0.7,format=yuv420p"
+ffmpeg -i original.mp4 -an -vf "$F" -c:v libsvtav1 -crf 28 -preset 4 -g 24 \
+  public/video/orquidea-av1.webm
+ffmpeg -i original.mp4 -an -vf "$F" -c:v libvpx-vp9 -crf 26 -b:v 0 -row-mt 1 -g 24 \
+  public/video/orquidea.webm
+ffmpeg -i original.mp4 -an -vf "$F" -c:v libx264 -preset slow -crf 22 -g 24 \
   -movflags +faststart public/video/orquidea.mp4
-ffmpeg -i original.mp4 -frames:v 1 -c:v libwebp -quality 82 public/video/orquidea.webp
+ffmpeg -i original.mp4 -vf "$F" -frames:v 1 -c:v libwebp -quality 88 public/video/orquidea.webp
 ```
 
+Si el original ya es de 1080p o más, sobra el `zscale` y el `cas`.
 Conviene que el último fotograma enlace con el primero, porque el vídeo da
 vueltas sin parar.
 

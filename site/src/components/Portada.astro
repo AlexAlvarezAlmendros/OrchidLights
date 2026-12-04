@@ -31,7 +31,10 @@ const enlaces = [
       disablepictureinpicture
       poster={url('/video/orquidea.webp')}
     >
-      <source src={url('/video/orquidea.webm')} type="video/webm" />
+      <!-- 1080p, upscaled from the 720p original and sharpened. The browser
+           takes the first it can play: AV1, then VP9, then H.264. -->
+      <source src={url('/video/orquidea-av1.webm')} type='video/webm; codecs="av01.0.08M.08"' />
+      <source src={url('/video/orquidea.webm')} type='video/webm; codecs="vp9"' />
       <source src={url('/video/orquidea.mp4')} type="video/mp4" />
     </video>
   </div>
@@ -73,8 +76,6 @@ const enlaces = [
     {letras.map((l, i) => <span class="ol-l"><span style={`--i:${i}`}>{l}</span></span>)}
   </p>
 
-  <span class="ol-ring cursor-anillo" data-anillo aria-hidden="true"></span>
-  <span class="ol-glass eyebrow cursor-pildora" data-pildora aria-hidden="true">Di <b>hola!</b></span>
 </div>
 
 <script>
@@ -149,57 +150,6 @@ const enlaces = [
       })
       document.documentElement.addEventListener('pointerleave', () => {
         ultimo = null
-      })
-    }
-
-    // The cursor of the landing: the ring follows the pointer at once, the
-    // pill follows it late (0.08 of the way each frame). Over a link or a
-    // button the pill shrinks away and the ring grows.
-    const anillo = portada.querySelector<HTMLElement>('[data-anillo]')!
-    const pildora = portada.querySelector<HTMLElement>('[data-pildora]')!
-
-    if (conPuntero.matches && !quieto.matches) {
-      let x = 0
-      let y = 0
-      let px = 0
-      let py = 0
-      let dentro = false
-      let enBoton = false
-      let pedido = 0
-
-      const pinta = () => {
-        pedido = 0
-        px += (x - px) * 0.08
-        py += (y - py) * 0.08
-        anillo.style.translate = `${x}px ${y}px`
-        pildora.style.translate = `${px}px ${py}px`
-        if (dentro && (Math.abs(x - px) > 0.3 || Math.abs(y - py) > 0.3)) pedido = requestAnimationFrame(pinta)
-      }
-      const pide = () => {
-        if (!pedido) pedido = requestAnimationFrame(pinta)
-      }
-
-      window.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse') return
-        x = e.clientX
-        y = e.clientY
-        if (!dentro) {
-          // Entering: the pill starts where the pointer is, not where it left.
-          px = x
-          py = y
-          dentro = true
-          portada.dataset.cursor = ''
-        }
-        const boton = (e.target as Element).closest('a, button') !== null
-        if (boton !== enBoton) {
-          enBoton = boton
-          portada.toggleAttribute('data-en-boton', boton)
-        }
-        pide()
-      })
-      document.documentElement.addEventListener('pointerleave', () => {
-        dentro = false
-        delete portada.dataset.cursor
       })
     }
   }
@@ -322,41 +272,6 @@ const enlaces = [
     font-size: calc((100vw - 2 * var(--space-5)) * 0.19);
     padding: 0 var(--space-5);
     margin-bottom: 20px;
-  }
-
-  /* --- The cursor -------------------------------------------------------- */
-  .cursor-anillo,
-  .cursor-pildora {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 10;
-    pointer-events: none;
-    opacity: 0;
-    transition:
-      opacity 0.3s var(--toca),
-      scale 0.3s var(--toca);
-  }
-
-  .cursor-anillo {
-    margin: -24px 0 0 -24px;
-  }
-
-  .cursor-pildora {
-    margin: 30px 0 0 18px;
-  }
-
-  .pantalla[data-cursor] .cursor-anillo,
-  .pantalla[data-cursor] .cursor-pildora {
-    opacity: 1;
-  }
-
-  .pantalla[data-en-boton] .cursor-anillo {
-    scale: 1.6;
-  }
-
-  .pantalla[data-en-boton] .cursor-pildora {
-    scale: 0;
   }
 
   /* Short screens lose the small print first. */
