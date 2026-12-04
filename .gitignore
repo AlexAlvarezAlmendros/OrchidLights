@@ -61,3 +61,4 @@ build-*
 
 # Vercel CLI link and local builds (site/)
 .vercel
+.env*.local
