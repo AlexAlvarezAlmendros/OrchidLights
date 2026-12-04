@@ -25,8 +25,7 @@ export const PAGOS: {
   donacion: string | null
   imagenPi: string | null
 } = {
-  // https://github.com/sponsors/AlexAlvarezAlmendros, once the profile is approved.
-  githubSponsors: null,
+  githubSponsors: 'https://github.com/sponsors/AlexAlvarezAlmendros',
   // A Stripe payment link where the customer chooses the amount.
   donacion: null,
   // The Stripe payment link for the Raspberry Pi image, once it is on sale.
