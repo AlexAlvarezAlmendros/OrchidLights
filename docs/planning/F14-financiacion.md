@@ -72,6 +72,11 @@ Nada de esto se hace desde el código.
   > equipo para probarlo y dedico más horas a que funcione en directo sin
   > sorpresas.
 
+- [ ] Con el alta aprobada, poner
+      `https://github.com/sponsors/AlexAlvarezAlmendros` en
+      `PAGOS.githubSponsors`, en `site/src/lib/sitio.ts` (rama `apoya-web`):
+      mientras vale `null`, la página `/apoya/` dice «Muy pronto».
+
 Hasta que el alta esté aprobada, el enlace de `FUNDING.yml` y de
 `SPONSORS.md` a `github.com/sponsors/AlexAlvarezAlmendros` no lleva a ningún
 sitio. **No fusionar F14 en `main` antes.**
@@ -82,9 +87,10 @@ sitio. **No fusionar F14 en `main` antes.**
 - [ ] **Donación:** un enlace de pago con «el cliente elige el importe»,
       sugerido 10 € y mínimo 3 €. Stripe solo admite el importe libre en pagos
       únicos; la donación mensual va por GitHub Sponsors.
-- [ ] Sustituir `https://buy.stripe.com/PENDIENTE` en `SPONSORS.md` y en
-      `site/src/lib/sitio.ts` (rama `apoya-web`) por el enlace real, y
-      añadirlo a `custom:` en `.github/FUNDING.yml`.
+- [ ] Poner el enlace real en tres sitios: en lugar de
+      `https://buy.stripe.com/PENDIENTE`, al final de `SPONSORS.md`; en
+      `PAGOS.donacion`, en `site/src/lib/sitio.ts` (rama `apoya-web`); y en
+      `custom:`, en `.github/FUNDING.yml`.
 - [ ] **Imagen para la Pi:** un producto de 30 € con su enlace de pago, cuando
       §4 esté hecho.
 - [ ] **Sesión remota:** un producto de 60 €, cuando §5 esté hecho.
@@ -174,8 +180,9 @@ la mesa entera.
 - [ ] **P6 — Probarla en un bolo** con el rig de la P62 o el de la casa antes
       de ponerla a la venta, y una página del manual: grabar la tarjeta,
       conectar la interfaz y emparejar el primer móvil.
-- [ ] **P7 — Ponerla a la venta**: quitar «en preparación» de `SPONSORS.md` y
-      de `/apoya/`, y poner el enlace de pago.
+- [ ] **P7 — Ponerla a la venta**: quitar «en preparación» de `SPONSORS.md`,
+      poner el enlace de pago en `PAGOS.imagenPi` (la página cambia sola el
+      aviso por el botón) y quitar de Descargas la frase de «en preparación».
 
 ## 5. Consultoría y formación
 
