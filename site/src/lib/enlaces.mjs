@@ -12,7 +12,7 @@ const GITHUB = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/(blob|raw|tree)\/(?:main
 
 /**
  * @param {{ base: string, repo: string, rama: string }} options
- *   base: the site's base path ('/OrchidLights' or '/')
+ *   base: the site's base path ('/', or a folder such as '/web')
  *   repo: 'owner/name' on GitHub
  *   rama: the branch the site was built from, for links into the repository
  */

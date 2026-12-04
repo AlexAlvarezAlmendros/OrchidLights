@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 const dist = new URL('../dist/', import.meta.url).pathname
-const base = (process.env.BASE_PATH ?? '/OrchidLights').replace(/\/$/, '')
+const base = (process.env.BASE_PATH ?? '/').replace(/\/$/, '')
 
 function paginas(dir) {
   return readdirSync(dir).flatMap((nombre) => {

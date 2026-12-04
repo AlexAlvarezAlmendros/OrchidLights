@@ -4,7 +4,7 @@
 //   node capturas/compartir.mjs
 //
 //   CHROME     a Chromium binary (default: Playwright's own)
-//   BASE_PATH  the same one the site was built with (default /OrchidLights)
+//   BASE_PATH  the same one the site was built with (default /, the root)
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join } from 'node:path'
@@ -15,7 +15,7 @@ import sharp from 'sharp'
 const aqui = dirname(fileURLToPath(import.meta.url))
 const DIST = join(aqui, '..', 'dist')
 const SALIDA = join(aqui, '..', 'public', 'capturas')
-const BASE = (process.env.BASE_PATH ?? '/OrchidLights').replace(/\/$/, '')
+const BASE = (process.env.BASE_PATH ?? '/').replace(/\/$/, '')
 const TIPOS = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -31,7 +31,7 @@ if (!existsSync(DIST)) {
   process.exit(1)
 }
 
-// A tiny static server that serves dist/ under the base path, as Pages does.
+// A tiny static server that serves dist/ under the base path, as Vercel does.
 const servidor = createServer((peticion, respuesta) => {
   let ruta = decodeURIComponent(new URL(peticion.url, 'http://x').pathname)
   if (!ruta.startsWith(BASE)) return respuesta.writeHead(404).end()
