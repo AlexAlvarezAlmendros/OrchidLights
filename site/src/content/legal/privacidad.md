@@ -19,12 +19,12 @@ pide permiso para ellas.
 
 ## El alojamiento
 
-El sitio está alojado en **GitHub Pages**, un servicio de GitHub, Inc. Como
-cualquier servidor web, el de GitHub recibe la dirección IP y los datos
-técnicos de cada petición para poder servir la página y protegerla de
-abusos. Ese tratamiento lo hace GitHub según su
-[declaración de privacidad](https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement).
-El titular de este sitio no recibe esos registros.
+El sitio está alojado en **Vercel**, un servicio de Vercel Inc., con sede en
+Estados Unidos. Como cualquier servidor web, el de Vercel recibe la dirección
+IP y los datos técnicos de cada petición para poder servir la página y
+protegerla de abusos. Ese tratamiento lo hace Vercel según su
+[política de privacidad](https://vercel.com/legal/privacy-policy). El titular
+de este sitio no ha activado la analítica de Vercel ni usa esos registros.
 
 ## Las descargas y los enlaces
 

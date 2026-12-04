@@ -58,3 +58,6 @@ build-*
 .claude
 .agents
 *.autosave.qxw
+
+# Vercel CLI link and local builds (site/)
+.vercel

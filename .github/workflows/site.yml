@@ -1,11 +1,16 @@
 name: site
 
-# The project's website (site/), published to GitHub Pages.
+# The project's website (site/), served by Vercel at www.orchidlights.org.
 #
-# It is rebuilt when the site or the manual changes on main, and when a
-# release is published: the download buttons list that release's files, read
-# from the GitHub API at build time. A pull request that touches the site only
-# builds it and checks its links; nothing is published.
+# Vercel builds and publishes it by itself: main goes to the domain, and every
+# pull request gets a preview (site/vercel.json). This workflow is the check
+# beside it: it builds the site and checks its links when the site or the
+# manual changes, so a broken link shows up in the pull request and not on the
+# domain.
+#
+# A published release asks Vercel to rebuild: the download buttons list that
+# release's files, read from the GitHub API at build time. That needs the
+# VERCEL_DEPLOY_HOOK secret, a deploy hook of the Vercel project for main.
 on:
   push:
     branches: [main]
@@ -19,6 +24,7 @@ on:
     paths:
       - site/**
       - docs/manual/**
+      - resources/icons/svg/orchidlights.svg
       - .github/workflows/site.yml
   release:
     types: [published]
@@ -27,22 +33,17 @@ on:
 permissions:
   contents: read
 
-# One deployment at a time, and never cancel one halfway: a release published
-# right after a push must still end up on the site.
 concurrency:
-  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
-  cancel-in-progress: false
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Construir
+    if: github.event_name != 'release'
     runs-on: ubuntu-24.04
     steps:
-      # A release runs on its tag, but the site always shows main: the release
-      # only refreshes the download list.
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'release' && 'main' || github.sha }}
 
       - uses: pnpm/action-setup@v4
         with:
@@ -54,12 +55,6 @@ jobs:
           node-version: 24
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
-
-      # Where Pages serves the site: /OrchidLights on github.io, the root on a
-      # custom domain. A pull request builds as github.io would.
-      - id: pages
-        if: github.event_name != 'pull_request'
-        uses: actions/configure-pages@v5
 
       - name: Instalar
         working-directory: site
@@ -74,32 +69,23 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RAMA: main
-          SITE_URL: ${{ steps.pages.outputs.origin || 'https://alexalvarezalmendros.github.io' }}
-          BASE_PATH: ${{ github.event_name == 'pull_request' && '/OrchidLights' || steps.pages.outputs.base_path || '/' }}
         run: pnpm build
 
       - name: Comprobar enlaces
         working-directory: site
-        env:
-          BASE_PATH: ${{ github.event_name == 'pull_request' && '/OrchidLights' || steps.pages.outputs.base_path || '/' }}
         run: node scripts/comprobar.mjs
 
-      - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site/dist
-
-  deploy:
-    name: Publicar
-    if: github.event_name != 'pull_request'
-    needs: build
+  release:
+    name: Avisar a Vercel
+    if: github.event_name == 'release'
     runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Reconstruir la web con la release nueva
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Falta el secreto VERCEL_DEPLOY_HOOK: la web no se reconstruye y las descargas siguen en la release anterior."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK"
