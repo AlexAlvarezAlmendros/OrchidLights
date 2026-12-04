@@ -4,6 +4,7 @@
 // works for those visitors today instead of pretending.
 import { type Archivo, type Version, para, tamano } from '../lib/release'
 import { RELEASES, url } from '../lib/sitio'
+import Icono from './Icono.astro'
 
 interface Props {
   version: Version
@@ -45,13 +46,13 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
 <div class="descargas">
   {
     sistemas.map((s) => (
-      <article class="sistema" id={s.id} data-sistema={s.id}>
+      <article class="sistema tarjeta" id={s.id} data-sistema={s.id}>
         <header>
           <h3>{s.nombre}</h3>
           {s.archivos.length > 0 ? (
-            <span class="estado listo">Versión {version.numero}</span>
+            <span class="estado data listo">Versión {version.numero}</span>
           ) : (
-            <span class="estado">Todavía no</span>
+            <span class="estado data">Todavía no</span>
           )}
         </header>
 
@@ -72,18 +73,13 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
                     </details>
                   )}
                 </div>
-                <a class:list={['boton', { encendido: i === 0 }]} href={a.url} download>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"
-                    />
-                  </svg>
-                  <span>
+                <a
+                  class:list={['ol-btn', 'ol-btn--s', 'link', { 'ol-btn--primary': i === 0 }]}
+                  href={a.url}
+                  download
+                >
+                  <Icono nombre="descarga" />
+                  <span class="data">
                     {tamano(a.bytes)}
                     <span class="visually-hidden"> · {a.nombre}</span>
                   </span>
@@ -105,10 +101,10 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
     ))
   }
 
-  <article class="sistema" id="movil">
+  <article class="sistema tarjeta" id="movil">
     <header>
       <h3>Móvil y tableta</h3>
-      <span class="estado listo">Sin instalar nada</span>
+      <span class="estado data listo">Sin instalar nada</span>
     </header>
     <div class="sin-paquete">
       <p>
@@ -122,7 +118,7 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
 
 {
   detalle && sumas && (
-    <p class="pie-descargas">
+    <p class="pie-descargas caption">
       <a href={sumas.url}>SHA256SUMS.txt</a> tiene la suma de cada archivo. ·{' '}
       <a href={version.url}>Qué trae la versión {version.numero}</a> ·{' '}
       <a href={RELEASES}>Versiones anteriores</a>
@@ -131,7 +127,7 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
 }
 {
   version.deRespaldo && (
-    <p class="pie-descargas">
+    <p class="pie-descargas caption">
       Esta lista es la copia guardada al construir la web y puede no ser la última.{' '}
       <a href={RELEASES}>Las versiones, en GitHub</a>.
     </p>
@@ -143,50 +139,45 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
     display: grid;
     grid-template-columns: 1.5fr 1fr;
     grid-template-rows: auto auto auto;
-    gap: 1rem;
+    gap: var(--space-4);
+    text-align: left;
   }
 
   .sistema {
-    background: var(--tela);
-    border: 1px solid var(--linea-2);
-    border-radius: 20px;
-    padding: 1.4rem;
+    padding: var(--space-6);
   }
 
   #linux {
     grid-row: span 3;
-    border-color: color-mix(in srgb, var(--violeta) 45%, var(--linea-2));
-    background:
-      radial-gradient(80% 50% at 0% 0%, color-mix(in srgb, var(--violeta) 14%, transparent), transparent),
-      var(--tela);
+    align-self: start;
   }
 
   header {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1rem;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
   }
 
   h3 {
     margin: 0;
-    font-size: 1.5rem;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.75rem;
+    letter-spacing: -0.015em;
   }
 
   .estado {
-    font-family: var(--mono);
-    font-size: 0.8rem;
-    color: var(--texto-3);
-    border: 1px solid var(--linea-2);
-    border-radius: 999px;
-    padding: 0.15rem 0.6rem;
+    color: var(--ink-faint);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    padding: 0.2rem 0.7rem;
     white-space: nowrap;
   }
 
   .estado.listo {
-    color: var(--vivo);
-    border-color: color-mix(in srgb, var(--vivo) 45%, transparent);
+    color: var(--orchid-text);
   }
 
   .archivos {
@@ -194,63 +185,66 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
     margin: 0;
     padding: 0;
     display: grid;
+    gap: var(--space-2);
   }
 
   .archivos li {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 0;
-    border-top: 1px solid var(--linea);
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
   }
 
   .que {
     display: grid;
-    gap: 0.2rem;
+    gap: var(--space-1);
     min-width: 0;
   }
 
   .que strong {
-    font-size: 1.08rem;
+    font-weight: 600;
+    font-size: 1.0625rem;
   }
 
   .que span {
-    color: var(--texto-2);
+    color: var(--ink-muted);
     font-size: 0.95rem;
   }
 
-  .archivos .boton {
+  .archivos .ol-btn {
     flex: none;
-    min-width: 8rem;
-    font-family: var(--mono);
-    font-size: 0.92rem;
+    min-width: 8.5rem;
+  }
+
+  .archivos .ol-btn .data {
+    font-size: 0.9rem;
   }
 
   .suma summary {
     cursor: pointer;
-    color: var(--texto-3);
+    color: var(--ink-faint);
     font-size: 0.85rem;
     width: fit-content;
   }
 
   .suma code {
     display: block;
-    margin-top: 0.3rem;
+    margin-top: var(--space-1);
     font-size: 0.75rem;
     word-break: break-all;
     white-space: normal;
   }
 
   .sin-paquete p {
-    color: var(--texto-2);
-    font-size: 0.98rem;
+    color: var(--ink-muted);
+    font-size: 0.95rem;
   }
 
   .pie-descargas {
-    margin-top: 1.2rem;
-    color: var(--texto-3);
-    font-size: 0.92rem;
+    margin-top: var(--space-5);
+    color: var(--ink-faint);
+    text-align: center;
   }
 
   @media (max-width: 52rem) {

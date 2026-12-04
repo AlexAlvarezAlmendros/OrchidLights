@@ -1,6 +1,17 @@
 ---
+// The header: the lockup, the navigation in the link style, and one small
+// pill. On light (theme día) the flower goes in its tile, because its white
+// lip disappears on white.
+import type { Tema } from '../layouts/Base.astro'
 import { GITHUB, url } from '../lib/sitio'
+import Flor from './Flor.astro'
+import Icono from './Icono.astro'
 
+interface Props {
+  tema: Tema
+}
+
+const { tema } = Astro.props
 const ruta = Astro.url.pathname
 const enlaces = [
   { href: url('/#como-funciona'), texto: 'Cómo funciona', activo: false },
@@ -10,14 +21,22 @@ const enlaces = [
 ]
 ---
 
-<header class="cabecera">
-  <div class="envoltura barra">
-    <a class="marca" href={url('/')} aria-label="OrchidLights, inicio">
-      <img src={url('/orchidlights.svg')} alt="" width="34" height="34" />
+<header class="cabecera" data-cabecera data-arriba>
+  <div class="barra">
+    <a class="ol-lockup lockup marca" href={url('/')} aria-label="OrchidLights, inicio">
+      {
+        tema === 'dia' ? (
+          <span class="ol-tile">
+            <Flor />
+          </span>
+        ) : (
+          <Flor />
+        )
+      }
       <span>OrchidLights</span>
     </a>
 
-    <nav aria-label="Principal" class="nav-ancha">
+    <nav aria-label="Principal" class="nav-ancha link">
       <ul>
         {
           enlaces.map((e) => (
@@ -30,25 +49,20 @@ const enlaces = [
         }
         <li>
           <a href={GITHUB} class="github" aria-label="Código en GitHub">
-            <svg viewBox="0 0 16 16" aria-hidden="true"
-              ><path
-                fill="currentColor"
-                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
-              ></path></svg
-            >
+            <Icono nombre="github" tamano={18} />
             <span>GitHub</span>
           </a>
         </li>
       </ul>
     </nav>
 
-    <a class="boton encendido descargar" href={url('/descargas/')}>Descargar</a>
+    <a class="ol-btn ol-btn--s link descargar" href={url('/descargas/')}>Descargar</a>
 
     <details class="menu-movil">
       <summary aria-label="Menú">
-        <span></span><span></span><span></span>
+        <span></span><span></span>
       </summary>
-      <nav aria-label="Principal">
+      <nav aria-label="Principal" class="link">
         <ul>
           {
             enlaces.map((e) => (
@@ -71,33 +85,29 @@ const enlaces = [
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgb(7 6 11 / 72%);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    border-bottom: 1px solid var(--linea);
+    background: color-mix(in srgb, var(--ground) 80%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: background-color 0.3s var(--toca);
+  }
+
+  .cabecera[data-arriba] {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .barra {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
-    min-height: 4rem;
+    gap: var(--space-6);
+    min-height: 4.5rem;
+    padding-inline: var(--space-5);
   }
 
   .marca {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    color: var(--texto);
-    text-decoration: none;
-    font: 800 1.15rem/1 var(--titulo);
-    font-stretch: 115%;
-    letter-spacing: -0.01em;
+    font-size: 1.2rem;
     margin-right: auto;
-  }
-
-  .marca img {
-    border-radius: 9px;
   }
 
   .nav-ancha ul,
@@ -110,36 +120,25 @@ const enlaces = [
   .nav-ancha ul {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: clamp(var(--space-4), 2.4vw, var(--space-8));
   }
 
   .nav-ancha a {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-2);
     min-height: 44px;
-    padding: 0 0.75rem;
-    color: var(--texto-2);
+    color: var(--ink);
     text-decoration: none;
-    font-weight: 600;
-    font-size: 0.98rem;
-    border-radius: var(--radio-s);
+    transition: opacity 0.3s;
   }
 
-  .nav-ancha a:hover,
+  .nav-ancha a:hover {
+    opacity: 0.75;
+  }
+
   .nav-ancha a[aria-current='page'] {
-    color: var(--texto);
-    background: var(--tela-2);
-  }
-
-  .github svg {
-    width: 1.1rem;
-    height: 1.1rem;
-  }
-
-  .descargar {
-    min-height: 40px;
-    padding: 0.5rem 1rem;
+    color: var(--orchid-text);
   }
 
   .menu-movil {
@@ -153,10 +152,10 @@ const enlaces = [
     height: 44px;
     display: grid;
     place-content: center;
-    gap: 5px;
+    gap: 6px;
     cursor: pointer;
-    border-radius: var(--radio-s);
-    border: 1px solid var(--linea-2);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--glass-edge);
   }
 
   .menu-movil summary::-webkit-details-marker {
@@ -165,41 +164,54 @@ const enlaces = [
 
   .menu-movil summary span {
     display: block;
-    width: 18px;
+    width: 16px;
     height: 2px;
-    background: var(--texto);
+    background: var(--ink);
     border-radius: 2px;
+    transition: translate 0.3s var(--toca), rotate 0.3s var(--toca);
+  }
+
+  .menu-movil[open] summary span:first-child {
+    translate: 0 4px;
+    rotate: 45deg;
+  }
+
+  .menu-movil[open] summary span:last-child {
+    translate: 0 -4px;
+    rotate: -45deg;
   }
 
   .menu-movil nav {
     position: absolute;
     right: 0;
-    top: calc(100% + 0.6rem);
+    top: calc(100% + var(--space-3));
     width: min(80vw, 18rem);
-    background: var(--tela);
-    border: 1px solid var(--linea-2);
-    border-radius: var(--radio);
-    padding: 0.4rem;
-    box-shadow: 0 18px 44px rgb(0 0 0 / 55%);
+    background: var(--surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-m);
+    padding: var(--space-2);
+    box-shadow: var(--lift);
   }
 
   .menu-movil a {
     display: flex;
     align-items: center;
     min-height: 48px;
-    padding: 0 0.9rem;
-    color: var(--texto);
+    padding: 0 var(--space-4);
+    color: var(--ink);
     text-decoration: none;
-    font-weight: 600;
-    border-radius: var(--radio-s);
+    border-radius: var(--radius-s);
   }
 
-  .menu-movil a:hover,
+  .menu-movil a:hover {
+    background: color-mix(in srgb, var(--orchid) 14%, transparent);
+  }
+
   .menu-movil a[aria-current='page'] {
-    background: var(--tela-2);
+    color: var(--orchid-text);
   }
 
-  @media (max-width: 52rem) {
+  @media (max-width: 56rem) {
     .nav-ancha {
       display: none;
     }
@@ -209,7 +221,13 @@ const enlaces = [
     }
 
     .barra {
-      gap: 0.75rem;
+      gap: var(--space-3);
+    }
+  }
+
+  @media (max-width: 24rem) {
+    .descargar {
+      display: none;
     }
   }
 </style>

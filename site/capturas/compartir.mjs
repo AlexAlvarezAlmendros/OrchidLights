@@ -1,5 +1,5 @@
-// The picture a link to the site shows when it is shared (og:image): the top
-// of the built home page, at 1200x630. Build first, then:
+// The picture a link to the site shows when it is shared (og:image): the
+// home page's hero, at 1200x630. Build first, then:
 //
 //   node capturas/compartir.mjs
 //
@@ -45,13 +45,9 @@ const servidor = createServer((peticion, respuesta) => {
 await new Promise((listo) => servidor.listen(0, '127.0.0.1', listo))
 const { port } = servidor.address()
 
-// WebGL without a GPU, for the rig at the top of the page.
-const navegador = await chromium.launch({
-  ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-})
-// Reduced motion holds the heads still in their first position, so the card
-// comes out the same every time.
+// Reduced motion shows every word at once and the flower already open, so the
+// card comes out the same every time.
+const navegador = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
 const pagina = await navegador.newPage({
   viewport: { width: 1200, height: 630 },
   deviceScaleFactor: 1,
@@ -59,31 +55,27 @@ const pagina = await navegador.newPage({
   reducedMotion: 'reduce',
 })
 await pagina.goto(`http://127.0.0.1:${port}${BASE}/`, { waitUntil: 'networkidle' })
-// The card is the room, the name and the title: no header, nothing to click.
+// The card is the hero alone: the lockup, the headline, the product sentence
+// and the flower. No header and nothing to click.
 await pagina.addStyleTag({
   content: `
-    header.cabecera, .skip, .salto, .sala .acciones, .sala .ficha, .sala .entradilla { display: none !important }
-    .sala .texto { padding-top: 1.5rem }
-    .marca-tarjeta {
-      display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1.6rem;
-      font: 700 1.6rem/1 'Archivo Variable', sans-serif; color: var(--petalo);
-    }
-    .marca-tarjeta img { width: 2.6rem; height: 2.6rem }
-    .lema-tarjeta { margin-top: 1.6rem; font-size: 1.35rem; color: var(--petalo); opacity: 0.85 }
+    header, .skip, .salto, .portada .acciones, .portada .ficha, .portada .aviso,
+    .cursor-anillo, .cursor-pildora { display: none !important }
+    .portada { --ol-bloom: 33% !important; min-height: 630px !important; height: 630px; margin-top: 0 !important; padding-top: 56px !important }
+    .portada .ol-bloom__flower { top: 82% !important }
+    .portada::after { display: none }
+    .lockup-tarjeta { justify-content: center; margin: 0 0 28px; font-size: 1.5rem }
   `,
 })
-await pagina.evaluate((base) => {
-  const marca = document.createElement('p')
-  marca.className = 'marca-tarjeta'
-  marca.innerHTML = `<img src="${base}/orchidlights.svg" alt="">OrchidLights`
-  const lema = document.createElement('p')
-  lema.className = 'lema-tarjeta'
-  lema.textContent = 'Gratis y de código abierto · Abre tus shows de QLC+'
-  const texto = document.querySelector('.sala .texto')
-  texto?.prepend(marca)
-  texto?.querySelector('h1')?.after(lema)
-}, BASE)
-await pagina.waitForTimeout(2000)
+await pagina.evaluate(() => {
+  const marca = document.querySelector('header .ol-lockup')?.cloneNode(true)
+  if (!marca) return
+  const lockup = document.createElement('p')
+  lockup.className = 'ol-lockup lockup lockup-tarjeta'
+  lockup.append(...marca.childNodes)
+  document.querySelector('.portada .ol-hero')?.prepend(lockup)
+})
+await pagina.waitForTimeout(1500)
 
 mkdirSync(SALIDA, { recursive: true })
 const imagen = await pagina.screenshot()

@@ -454,7 +454,8 @@ export function montaHaces(sala: HTMLElement): Haces | null {
     const movil = W < 640
     f = movil ? 0.62 : limita(W / 1440, 0.82, 1.1)
     dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const sueloPx = limita(H * 0.62, 480, 980)
+    // The floor sits near the bottom of the stage, where the desk covers it.
+    const sueloPx = limita(H * 0.84, 300, 980)
     S = sueloPx / -SUELO
     ctxEscena.mitad = W / (2 * S)
     ctxEscena.pivote = -medidas().pivote / S
@@ -497,8 +498,9 @@ export function montaHaces(sala: HTMLElement): Haces | null {
   let colores: [Vec3, Vec3] = [lineal('#7c5cff'), lineal('#d24bff')]
   let primera = true
 
+  // The look's colours are custom properties of the room the rig hangs in.
   const leeColores = () => {
-    const estilo = getComputedStyle(document.documentElement)
+    const estilo = getComputedStyle(sala)
     colores = [lineal(estilo.getPropertyValue('--haz-1')), lineal(estilo.getPropertyValue('--haz-2'))]
   }
 

@@ -1,16 +1,11 @@
 ---
-// The first screen is a room: six moving heads on a truss, haze, and the desk
-// that drives them. The buttons are the console's own buttons (the colour bar
-// on top, the tint, the lit fill and the play glyph when running), and they
-// behave like a solo frame: one look at a time, pressing the running one stops
-// it, and BLACKOUT wins over whatever is running.
-import { Image } from 'astro:assets'
-import consola from '../assets/capturas/consola.png'
-import movil from '../assets/capturas/movil.png'
-import { ultimaVersion } from '../lib/release'
-import { url } from '../lib/sitio'
-
-const version = await ultimaVersion()
+// The demo: the moving heads on their truss, haze, and the desk that drives
+// them. The system keeps the app's own look for demos of the app, so the
+// buttons are the console's buttons (the colour bar on top, the tint, the lit
+// fill and the play glyph when running), and they behave like a solo frame:
+// one look at a time, pressing the running one stops it, and BLACKOUT wins
+// over whatever is running.
+import Titular from './Titular.astro'
 
 const cabezas = [
   { x: 7, desde: -26, hasta: 8, t: 9.5 },
@@ -30,54 +25,36 @@ const looks = [
 ]
 ---
 
-<section class="sala" data-sala aria-labelledby="titulo-portada">
-  <div class="techo" aria-hidden="true">
-    <div class="vara"></div>
-    {
-      cabezas.map((c, i) => (
-        <div
-          class="cabeza"
-          style={`--x:${c.x}%;--desde:${c.desde}deg;--hasta:${c.hasta}deg;--t:${c.t}s;--i:${i}`}
-        >
-          <span class="haz" />
-          <span class="aparato" />
-        </div>
-      ))
-    }
+<section class="seccion demo" id="demo" aria-labelledby="titulo-demo">
+  <div class="envoltura cabeza-seccion centrada">
+    <Titular id="titulo-demo" texto="Prueba la mesa *sin instalar nada*" />
+    <p class="lead entradilla">
+      Estos son botones de la consola de OrchidLights: cambia el look, baja el máster o deja la sala
+      a oscuras.
+    </p>
   </div>
 
-  <div class="envoltura contenido">
-    <div class="texto">
-      <h1 id="titulo-portada">La mesa de luces DMX que funciona en cualquier pantalla</h1>
-      <p class="entradilla">
-        OrchidLights controla focos, cabezas móviles y tiras LED desde el ordenador, la tableta o el
-        móvil. Es gratis, es de código abierto y abre tus shows de QLC+.
-      </p>
-      <div class="acciones">
-        <a class="boton encendido" href={url('/descargas/')} data-cta>
-          <svg viewBox="0 0 24 24" aria-hidden="true"
-            ><path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"></path></svg
-          >
-          <span data-cta-texto>Descargar OrchidLights</span>
-        </a>
-        <a class="boton" href={url('/tutoriales/')}>Aprender con los tutoriales</a>
+  <div class="sala" data-sala data-look="orquidea">
+    <div class="escena" data-escena>
+      <div class="techo" aria-hidden="true">
+        <div class="vara"></div>
+        {
+          cabezas.map((c, i) => (
+            <div
+              class="cabeza"
+              style={`--x:${c.x}%;--desde:${c.desde}deg;--hasta:${c.hasta}deg;--t:${c.t}s;--i:${i}`}
+            >
+              <span class="haz" />
+              <span class="aparato" />
+            </div>
+          ))
+        }
       </div>
-      <p class="ficha">
-        Versión {version.numero} · Linux de 64 bits · Licencia Apache 2.0
-      </p>
-      <p class="aviso-sistema" data-aviso hidden></p>
+      <div class="suelo" aria-hidden="true"></div>
     </div>
 
     <div class="mesa" role="group" aria-labelledby="titulo-mesa">
-      <p class="mesa-titulo" id="titulo-mesa">
-        Pruébala: estos son botones de la consola de OrchidLights.
-      </p>
+      <p class="mesa-titulo" id="titulo-mesa">Consola de demostración</p>
       <div class="mesa-fila">
         <div class="looks">
           {
@@ -107,29 +84,6 @@ const looks = [
       <p class="mesa-estado" data-nota aria-live="polite">En marcha: Orquídea.</p>
     </div>
   </div>
-
-  <div class="envoltura pantallas">
-    <figure class="pantalla-ancha">
-      <Image
-        src={consola}
-        alt="La consola de OrchidLights en un portátil: botones de looks, paletas y posiciones, y los faders a la derecha"
-        widths={[800, 1200, 1600]}
-        sizes="(min-width: 72rem) 56rem, 90vw"
-        loading="eager"
-        fetchpriority="high"
-      />
-    </figure>
-    <figure class="pantalla-movil">
-      <Image
-        src={movil}
-        alt="La misma consola en un móvil, con los botones en dos columnas y cinco pestañas abajo"
-        widths={[260, 390, 520]}
-        sizes="(min-width: 72rem) 15rem, 34vw"
-        loading="eager"
-      />
-    </figure>
-    <div class="suelo" aria-hidden="true"></div>
-  </div>
 </section>
 
 <script>
@@ -138,11 +92,11 @@ const looks = [
   type Look = 'orquidea' | 'azul' | 'ambar' | 'rojo' | 'persecucion'
 
   const sala = document.querySelector<HTMLElement>('[data-sala]')
-  const raiz = document.documentElement
+  const escenario = sala?.querySelector<HTMLElement>('[data-escena]')
 
-  if (sala) {
+  if (sala && escenario) {
     // The real rig, if the browser can draw it; the CSS beams otherwise.
-    const escena = montaHaces(sala)
+    const escena = montaHaces(escenario)
     const teclas = [...sala.querySelectorAll<HTMLButtonElement>('button[data-look]')]
     const blackout = sala.querySelector<HTMLButtonElement>('[data-blackout]')!
     const gm = sala.querySelector<HTMLInputElement>('[data-gm]')!
@@ -150,23 +104,16 @@ const looks = [
     const nota = sala.querySelector<HTMLElement>('[data-nota]')!
     const nombres = Object.fromEntries(teclas.map((t) => [t.dataset.look, t.textContent?.trim()]))
 
-    let look: Look | null = (raiz.dataset.look as Look) || 'orquidea'
+    let look: Look | null = 'orquidea'
     let negro = false
-
-    const guarda = () => {
-      try {
-        if (look) sessionStorage.setItem('orchid-look', look)
-        else sessionStorage.removeItem('orchid-look')
-      } catch {}
-    }
 
     const pinta = () => {
       for (const t of teclas) t.setAttribute('aria-pressed', String(t.dataset.look === look))
       blackout.setAttribute('aria-pressed', String(negro))
-      if (look) raiz.dataset.look = look
-      else delete raiz.dataset.look
-      raiz.toggleAttribute('data-sin-look', look === null)
-      raiz.toggleAttribute('data-blackout', negro)
+      if (look) sala.dataset.look = look
+      else delete sala.dataset.look
+      sala.toggleAttribute('data-sin-look', look === null)
+      sala.toggleAttribute('data-blackout', negro)
       escena?.cambia({ look, negro })
 
       const enMarcha = look ? nombres[look] : null
@@ -177,7 +124,6 @@ const looks = [
         : enMarcha
           ? `En marcha: ${enMarcha}.`
           : 'Nada en marcha. Pulsa un look.'
-      guarda()
     }
 
     for (const t of teclas) {
@@ -195,37 +141,12 @@ const looks = [
 
     gm.addEventListener('input', () => {
       const v = Number(gm.value)
-      raiz.style.setProperty('--gm', String(v / 100))
+      sala.style.setProperty('--gm', String(v / 100))
       gmValor.textContent = `${v}%`
       escena?.cambia({ gm: v / 100 })
     })
 
     pinta()
-
-    // The main button says what this visitor can download. Only Linux has
-    // packages today; everyone else is told what works for them instead of
-    // being sent to a list of files they cannot run.
-    const cta = sala.querySelector<HTMLElement>('[data-cta-texto]')!
-    const aviso = sala.querySelector<HTMLElement>('[data-aviso]')!
-    const ua = navigator.userAgent
-    const plataforma =
-      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
-      navigator.platform ??
-      ''
-    const movil = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(plataforma) && navigator.maxTouchPoints > 1)
-    if (movil) {
-      cta.textContent = 'Ver cómo instalarlo'
-      aviso.textContent =
-        'OrchidLights se instala en un ordenador. Tu móvil o tu tableta se conectan a él por la red, desde el navegador.'
-      aviso.hidden = false
-    } else if (/Linux/i.test(plataforma) || /Linux/i.test(ua)) {
-      cta.textContent = 'Descargar para Linux'
-    } else if (/Win/i.test(plataforma) || /Mac/i.test(plataforma)) {
-      const sistema = /Win/i.test(plataforma) ? 'Windows' : 'macOS'
-      cta.textContent = 'Ver las descargas'
-      aviso.textContent = `Todavía no hay instalador para ${sistema}. Puedes instalarlo en un equipo con Linux y manejarlo desde el navegador de tu ordenador.`
-      aviso.hidden = false
-    }
   }
 </script>
 
@@ -234,16 +155,6 @@ const looks = [
     syntax: '<color>';
     inherits: true;
     initial-value: #7c5cff;
-  }
-
-  .sala {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    padding-top: clamp(7rem, 4rem + 9vw, 11rem);
-    background:
-      radial-gradient(120% 60% at 50% 0%, var(--tela-2) 0%, transparent 60%),
-      linear-gradient(to bottom, var(--negro), var(--suelo) 70%, var(--negro));
   }
 
   /* --- The rig ----------------------------------------------------------- */
@@ -270,9 +181,9 @@ const looks = [
     mask-image: linear-gradient(to bottom, #000 82%, transparent);
   }
 
-  .sala[data-haces] .cabeza,
-  .sala[data-haces] .vara,
-  .sala[data-haces] .suelo {
+  .escena[data-haces] .cabeza,
+  .escena[data-haces] .vara,
+  .escena[data-haces] .suelo {
     display: none;
   }
 
@@ -361,28 +272,28 @@ const looks = [
     --color: var(--haz-2);
   }
 
-  :global(:root[data-blackout]) .cabeza,
-  :global(:root[data-sin-look]) .cabeza {
+  .sala[data-blackout] .cabeza,
+  .sala[data-sin-look] .cabeza {
     --luz: 0;
   }
 
-  :global(:root[data-look='persecucion']) .haz,
-  :global(:root[data-look='persecucion']) .aparato::after {
+  .sala[data-look='persecucion'] .haz,
+  .sala[data-look='persecucion'] .aparato::after {
     animation:
       niebla 38s linear infinite,
       persecucion 1.8s steps(1, end) infinite;
     animation-delay: 0s, calc(var(--i) * 0.3s);
   }
 
-  :global(:root[data-look='persecucion']) .aparato::after {
+  .sala[data-look='persecucion'] .aparato::after {
     animation: persecucion 1.8s steps(1, end) infinite;
     animation-delay: calc(var(--i) * 0.3s);
   }
 
-  :global(:root[data-blackout]) .haz,
-  :global(:root[data-blackout]) .aparato::after,
-  :global(:root[data-sin-look]) .haz,
-  :global(:root[data-sin-look]) .aparato::after {
+  .sala[data-blackout] .haz,
+  .sala[data-blackout] .aparato::after,
+  .sala[data-sin-look] .haz,
+  .sala[data-sin-look] .aparato::after {
     animation-name: niebla;
     opacity: 0;
   }
@@ -409,76 +320,83 @@ const looks = [
     }
   }
 
-  /* --- Words --------------------------------------------------------------- */
-  .contenido {
+  /* --- The panel ------------------------------------------------------------ */
+  .sala {
+    /* The looks of the desk, for the CSS beams when there is no WebGL. */
+    --haz-1: #7c5cff;
+    --haz-2: #d24bff;
+    --gm: 1;
+
     position: relative;
-    display: grid;
-    gap: 2.5rem;
+    isolation: isolate;
+    width: min(100% - 2 * var(--space-5), 88rem);
+    margin-inline: auto;
+    border-radius: var(--radius-l);
+    border: 1px solid var(--glass-edge);
+    background: var(--ground-deep);
+    overflow: hidden;
   }
 
-  .texto {
-    max-width: 46rem;
+  .sala[data-look='azul'] {
+    --haz-1: #4f7bff;
+    --haz-2: #7aa2ff;
   }
 
-  h1 {
-    text-shadow: 0 2px 30px rgb(7 6 11 / 80%);
+  .sala[data-look='ambar'] {
+    --haz-1: #ff9f2e;
+    --haz-2: #ffc46b;
   }
 
-  .entradilla {
-    color: var(--texto);
-    opacity: 0.88;
-    font-size: clamp(1.1rem, 1rem + 0.4vw, 1.3rem);
-    max-width: 40rem;
-    text-shadow: 0 1px 18px rgb(7 6 11 / 90%);
+  .sala[data-look='rojo'] {
+    --haz-1: #ff3b3b;
+    --haz-2: #ff6a4d;
   }
 
-  .acciones {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.75rem;
+  .sala[data-look='persecucion'] {
+    --haz-1: #7c5cff;
+    --haz-2: #38d9a9;
   }
 
-  .acciones .boton {
-    min-height: 54px;
-    padding-inline: 1.5rem;
-    font-size: 1.05rem;
+  .escena {
+    position: relative;
+    height: clamp(22rem, 12rem + 26vw, 36rem);
   }
 
-  .acciones .boton:not(.encendido) {
-    background: rgb(27 21 48 / 70%);
-    backdrop-filter: blur(6px);
+  /* The pools of light on the floor, in the look's colours. */
+  .suelo {
+    position: absolute;
+    inset: auto -10% -2rem;
+    height: 12rem;
+    background:
+      radial-gradient(40% 60% at 30% 50%, color-mix(in srgb, var(--haz-1) 35%, transparent), transparent 70%),
+      radial-gradient(40% 60% at 70% 50%, color-mix(in srgb, var(--haz-2) 30%, transparent), transparent 70%);
+    opacity: var(--gm);
+    filter: blur(20px);
+    transition: opacity 0.2s ease;
   }
 
-  .ficha {
-    margin-top: 1.1rem;
-    font-family: var(--mono);
-    font-size: 0.85rem;
-    color: var(--texto-2);
+  .sala[data-blackout] .suelo,
+  .sala[data-sin-look] .suelo {
+    opacity: 0;
   }
 
-  .aviso-sistema {
-    max-width: 40rem;
-    font-size: 0.95rem;
-    color: var(--texto-2);
-    border-left: 3px solid var(--armado);
-    padding: 0.2rem 0 0.2rem 0.8rem;
-  }
-
-  /* --- The desk -------------------------------------------------------------- */
+  /* --- The desk: the app's console, on glass over the floor ------------------- */
   .mesa {
-    background: rgb(11 12 15 / 82%);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    position: relative;
+    z-index: 1;
+    margin: -6.5rem var(--space-5) var(--space-5);
+    background: rgb(11 12 15 / 78%);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     border: 1px solid #323843;
-    border-radius: 20px;
-    padding: 1rem;
+    border-radius: var(--radius-l);
+    padding: var(--space-4);
   }
 
   .mesa-titulo {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     color: #a1a8b4;
-    margin: 0 0 0.8rem 0.2rem;
+    margin: 0 0 var(--space-3) var(--space-1);
   }
 
   .mesa-fila {
@@ -509,7 +427,7 @@ const looks = [
       transparent 75%
     );
     color: #ebedf1;
-    font: 700 1rem/1.25 var(--letra);
+    font: 600 1rem/1.25 var(--font-sans);
     text-align: left;
     cursor: pointer;
     transition:
@@ -598,108 +516,42 @@ const looks = [
     border: 1px solid #323843;
     border-radius: 14px;
     background: #1d2027;
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.9rem;
     color: #ebedf1;
   }
 
   .gm output {
-    font-family: var(--mono);
-    font-weight: 500;
+    font-family: var(--font-mono);
+    font-weight: 400;
     color: #a1a8b4;
   }
 
   .gm input {
     width: 100%;
-    accent-color: var(--violeta);
+    accent-color: var(--orchid);
     min-height: 24px;
     margin: 0;
   }
 
   .mesa-estado {
-    margin: 0.75rem 0 0 0.2rem;
-    font-size: 0.92rem;
+    margin: var(--space-3) 0 0 var(--space-1);
+    font-size: 0.9rem;
     color: #a1a8b4;
   }
 
-  /* --- The screens, where the beams land ------------------------------------- */
-  .pantallas {
-    position: relative;
-    margin-top: clamp(3rem, 2rem + 4vw, 5rem);
-    padding-bottom: clamp(3rem, 2rem + 4vw, 6rem);
-    display: grid;
-    place-items: center;
-  }
-
-  .pantallas figure {
-    margin: 0;
-  }
-
-  .pantalla-ancha {
-    width: min(100%, 56rem);
-    border-radius: 16px;
-    border: 1px solid var(--linea-2);
-    background: #0b0c0f;
-    padding: 10px;
-    box-shadow:
-      0 40px 80px -20px rgb(0 0 0 / 80%),
-      0 0 0 1px rgb(0 0 0 / 60%);
-  }
-
-  .pantalla-ancha :global(img),
-  .pantalla-movil :global(img) {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 8px;
-  }
-
-  .pantalla-movil {
-    position: absolute;
-    right: max(0rem, calc(50% - 32rem));
-    bottom: 1rem;
-    width: clamp(8.5rem, 24vw, 15rem);
-    border-radius: 28px;
-    border: 1px solid var(--linea-2);
-    background: #0b0c0f;
-    padding: 8px;
-    box-shadow: 0 30px 60px -10px rgb(0 0 0 / 85%);
-  }
-
-  .pantalla-movil :global(img) {
-    border-radius: 21px;
-  }
-
-  /* The pools of light on the floor, in the look's colours. */
-  .suelo {
-    position: absolute;
-    inset: auto -20% -4rem;
-    height: 14rem;
-    z-index: -1;
-    background:
-      radial-gradient(40% 60% at 30% 50%, color-mix(in srgb, var(--haz-1) 35%, transparent), transparent 70%),
-      radial-gradient(40% 60% at 70% 50%, color-mix(in srgb, var(--haz-2) 30%, transparent), transparent 70%);
-    opacity: var(--gm);
-    filter: blur(20px);
-    transition: opacity 0.2s ease;
-  }
-
-  :global(:root[data-blackout]) .suelo,
-  :global(:root[data-sin-look]) .suelo {
-    opacity: 0;
-  }
-
   @media (max-width: 40rem) {
-    .sala {
-      padding-top: 6rem;
-    }
-
     .cabeza:nth-child(3n + 2) {
       display: none;
     }
 
     .haz {
       width: 70vw;
+    }
+
+    .mesa {
+      margin: -4rem var(--space-3) var(--space-3);
+      padding: var(--space-3);
     }
 
     .looks {
@@ -716,11 +568,6 @@ const looks = [
       width: 100%;
       display: grid;
       grid-template-columns: 1fr 1fr;
-    }
-
-    .pantalla-movil {
-      right: -0.5rem;
-      bottom: 0;
     }
   }
 

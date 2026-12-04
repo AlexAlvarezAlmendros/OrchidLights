@@ -26,11 +26,11 @@ cualquier enlace, imagen o ancla que no exista. El workflow lo ejecuta siempre.
 
 | Parte | Dónde se edita |
 |---|---|
-| Portada | `src/pages/index.astro` y `src/components/Sala.astro` |
+| Portada | `src/pages/index.astro`, `src/components/Portada.astro` (la cabecera con la flor) y `src/components/Sala.astro` (la demo) |
 | Tutoriales | `src/content/tutoriales/*.md` |
 | Manual | `docs/manual/*.md`, en la raíz del repositorio |
 | Descargas | La última release de GitHub, leída al construir |
-| Estilos | `src/styles/global.css` y el `<style>` de cada componente |
+| Estilos | `src/styles/global.css` (los tokens y las clases del sistema de diseño) y el `<style>` de cada componente |
 
 **El manual no se copia: se lee de `docs/manual`.** Cada capítulo
 `NN-nombre.md` se convierte en una página `/manual/NN-nombre/`. Un plugin de
@@ -66,6 +66,32 @@ gh api repos/AlexAlvarezAlmendros/OrchidLights/releases/latest \
          assets: [.assets[] | {name, size, digest, browser_download_url}]}' \
   > src/lib/release-respaldo.json
 ```
+
+## El diseño
+
+La web sigue el sistema de diseño de OrchidLights: una flor iluminada en una
+sala a oscuras, que es la única luz y la única imagen. `src/styles/global.css`
+lleva sus tokens con sus mismos nombres (`--ground`, `--ink`, `--orchid-text`,
+`--space-1`…`--space-11`, `--radius-*`) y sus clases `.ol-*` tal cual: el
+escenario, la flor, los botones, el vidrio, el pie y el nombre a sangre.
+
+- **Dos temas.** Noche es la marca: la portada, las descargas, los tutoriales y
+  el 404. Día es para leer: el manual y cada tutorial. Una página elige con
+  `<Base tema="dia">`.
+- **Tres letras.** Playfair Display para los titulares, Inter para todo lo
+  demás y JetBrains Mono para los datos técnicos. Vienen de Fontsource, así que
+  no se pide nada a otro dominio.
+- **La flor es un solo SVG.** `FlorDefs.astro` define sus degradados y sus
+  máscaras una vez por página; `<Flor />` la pinta, y `<Flor mono />` en un
+  solo color.
+- **Los titulares se escriben con `<Titular>`.** De cuatro a nueve palabras, sin
+  punto, y como mucho un énfasis entre asteriscos
+  (`texto="Prueba la mesa *sin instalar nada*"`), que sale en cursiva y en
+  orquídea. Entra palabra a palabra al cargar (`entrada="carga"`) o al aparecer
+  en pantalla (lo normal). Con movimiento reducido no se anima nada.
+- **Lo que el sistema no admite:** degradados lineales de color, tarjetas con
+  una barra de color a la izquierda, iconos de adorno. Los iconos son de trazo de
+  2 px en el color del texto (`Icono.astro`).
 
 ## Publicarla
 
@@ -110,8 +136,9 @@ CHROME=/usr/bin/google-chrome node capturas/portada.mjs
 ```
 
 **`capturas/compartir.mjs`** saca la imagen que enseña un enlace a la web
-cuando se comparte (`public/capturas/compartir.png`, de 1200×630). Es la parte
-de arriba de la portada, así que se ejecuta después de `pnpm build`:
+cuando se comparte (`public/capturas/compartir.png`, de 1200×630). Es la
+cabecera de la portada —el nombre, el titular, la frase del producto y la flor—,
+así que se ejecuta después de `pnpm build`:
 
 ```bash
 CHROME=/usr/bin/google-chrome node capturas/compartir.mjs

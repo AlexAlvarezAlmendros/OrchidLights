@@ -1,0 +1,231 @@
+---
+// The first screen, from the system's LandingHero: a black room lit by one
+// light, the flower. The headline enters word by word and the flower opens;
+// after that only the live dot moves. The ring and the «Di hola!» pill follow
+// the pointer, on screens that have one.
+import { ultimaVersion } from '../lib/release'
+import { url } from '../lib/sitio'
+import Flor from './Flor.astro'
+import Titular from './Titular.astro'
+
+const version = await ultimaVersion()
+---
+
+<section class="portada ol-stage ol-stage--deep" data-portada aria-labelledby="titulo-portada">
+  <div class="ol-bloom ol-reveal" aria-hidden="true">
+    <div class="ol-bloom__flower"><Flor /></div>
+  </div>
+
+  <div class="envoltura ol-hero contenido">
+    <Titular
+      nivel="h1"
+      id="titulo-portada"
+      entrada="carga"
+      texto="Enciende la sala desde / *cualquier pantalla*"
+    />
+    <p class="ol-lead lead">Mesa de luces DMX desde el navegador.</p>
+    <div class="acciones">
+      <a class="ol-btn button" href={url('/descargas/')} data-cta>
+        <Flor mono />
+        <span data-cta-texto>Descargar OrchidLights</span>
+      </a>
+      <a class="ol-btn ol-btn--quiet button" href="#demo">
+        Probar la mesa <span class="ol-dot"></span>
+      </a>
+    </div>
+    <p class="ficha data">
+      Gratis · Código abierto · v{version.numero} · Linux de 64 bits · Abre tus shows de QLC+
+    </p>
+    <p class="aviso" data-aviso hidden></p>
+  </div>
+
+  <span class="ol-ring cursor-anillo" data-anillo aria-hidden="true"></span>
+  <span class="ol-glass eyebrow cursor-pildora" data-pildora aria-hidden="true">Di <b>hola!</b></span>
+</section>
+
+<script>
+  const portada = document.querySelector<HTMLElement>('[data-portada]')
+
+  if (portada) {
+    // The main button says what this visitor can download. Only Linux has
+    // packages today; everyone else is told what works for them instead of
+    // being sent to a list of files they cannot run.
+    const cta = portada.querySelector<HTMLElement>('[data-cta-texto]')!
+    const aviso = portada.querySelector<HTMLElement>('[data-aviso]')!
+    const ua = navigator.userAgent
+    const plataforma =
+      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+      navigator.platform ??
+      ''
+    const movil = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(plataforma) && navigator.maxTouchPoints > 1)
+    if (movil) {
+      cta.textContent = 'Ver cómo instalarlo'
+      aviso.textContent =
+        'OrchidLights se instala en un ordenador. Tu móvil o tu tableta se conectan a él por la red, desde el navegador.'
+      aviso.hidden = false
+    } else if (/Linux/i.test(plataforma) || /Linux/i.test(ua)) {
+      cta.textContent = 'Descargar para Linux'
+    } else if (/Win/i.test(plataforma) || /Mac/i.test(plataforma)) {
+      const sistema = /Win/i.test(plataforma) ? 'Windows' : 'macOS'
+      cta.textContent = 'Ver las descargas'
+      aviso.textContent = `Todavía no hay instalador para ${sistema}. Puedes instalarlo en un equipo con Linux y manejarlo desde el navegador de tu ordenador.`
+      aviso.hidden = false
+    }
+
+    // The cursor of the landing: the ring follows the pointer at once, the
+    // pill follows it late (0.08 of the way each frame). Over a button the
+    // pill shrinks away and the ring grows.
+    const conPuntero = window.matchMedia('(hover: hover) and (pointer: fine)')
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const anillo = portada.querySelector<HTMLElement>('[data-anillo]')!
+    const pildora = portada.querySelector<HTMLElement>('[data-pildora]')!
+
+    if (conPuntero.matches && !quieto.matches) {
+      let x = 0
+      let y = 0
+      let px = 0
+      let py = 0
+      let dentro = false
+      let enBoton = false
+      let pedido = 0
+
+      const pinta = () => {
+        pedido = 0
+        px += (x - px) * 0.08
+        py += (y - py) * 0.08
+        anillo.style.translate = `${x}px ${y}px`
+        pildora.style.translate = `${px}px ${py}px`
+        if (dentro && (Math.abs(x - px) > 0.3 || Math.abs(y - py) > 0.3)) pedido = requestAnimationFrame(pinta)
+      }
+      const pide = () => {
+        if (!pedido) pedido = requestAnimationFrame(pinta)
+      }
+
+      portada.addEventListener('pointermove', (e) => {
+        const caja = portada.getBoundingClientRect()
+        x = e.clientX - caja.left
+        y = e.clientY - caja.top
+        if (!dentro) {
+          // Entering: the pill starts where the pointer is, not where it left.
+          px = x
+          py = y
+          dentro = true
+          portada.dataset.cursor = ''
+        }
+        const boton = (e.target as Element).closest('a, button') !== null
+        if (boton !== enBoton) {
+          enBoton = boton
+          portada.toggleAttribute('data-en-boton', boton)
+        }
+        pide()
+      })
+      portada.addEventListener('pointerleave', () => {
+        dentro = false
+        delete portada.dataset.cursor
+      })
+    }
+  }
+</script>
+
+<style>
+  .portada {
+    --ol-bloom: 39%;
+    min-height: max(44rem, 100svh);
+    margin-top: -4.5rem;
+    padding-top: calc(4.5rem + 54px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Low enough that the petals start below the words. */
+  .portada .ol-bloom__flower {
+    top: 76%;
+  }
+
+  /* The room ends on the page's ground, so the flower falls into it. */
+  .portada::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 18%;
+    background: linear-gradient(transparent, var(--ground));
+    pointer-events: none;
+  }
+
+  .contenido {
+    position: relative;
+    z-index: 1;
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: calc(var(--space-2) * -1);
+  }
+
+  .ficha {
+    margin: calc(var(--space-4) * -1) 0 0;
+    color: var(--ink-muted);
+  }
+
+  .aviso {
+    max-width: 34rem;
+    margin: calc(var(--space-4) * -1) 0 0;
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+  }
+
+  /* The cursor. */
+  .cursor-anillo,
+  .cursor-pildora {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      opacity 0.3s var(--toca),
+      scale 0.3s var(--toca);
+  }
+
+  .cursor-anillo {
+    margin: -24px 0 0 -24px;
+  }
+
+  .cursor-pildora {
+    margin: 30px 0 0 18px;
+  }
+
+  .portada[data-cursor] .cursor-anillo,
+  .portada[data-cursor] .cursor-pildora {
+    opacity: 1;
+  }
+
+  .portada[data-en-boton] .cursor-anillo {
+    scale: 1.6;
+  }
+
+  .portada[data-en-boton] .cursor-pildora {
+    scale: 0;
+  }
+
+  @media (max-width: 45rem) {
+    .portada {
+      --ol-bloom: 90%;
+      padding-top: calc(4.5rem + var(--space-7));
+    }
+
+    .portada .ol-bloom__flower {
+      top: 78%;
+    }
+
+    .acciones {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+    }
+  }
+</style>

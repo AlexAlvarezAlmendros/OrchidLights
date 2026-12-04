@@ -1,37 +1,66 @@
 ---
+// A dark room with the flower in it, and the ways back.
+import Flor from '../components/Flor.astro'
+import Titular from '../components/Titular.astro'
 import Base from '../layouts/Base.astro'
 import { url } from '../lib/sitio'
 ---
 
 <Base titulo="Página no encontrada" descripcion="Esta página no existe.">
-  <section class="envoltura vacia">
-    <p class="codigo" aria-hidden="true">404</p>
-    <h1>Aquí no hay ningún foco</h1>
-    <p class="entradilla">La página que buscas no existe o ha cambiado de sitio.</p>
-    <p class="salidas">
-      <a class="boton encendido" href={url('/')}>Volver al inicio</a>
-      <a class="boton" href={url('/tutoriales/')}>Tutoriales</a>
-      <a class="boton" href={url('/manual/')}>Manual</a>
-    </p>
+  <section class="vacia ol-stage ol-stage--deep">
+    <div class="ol-bloom ol-reveal" aria-hidden="true">
+      <div class="ol-bloom__flower"><Flor /></div>
+    </div>
+    <div class="envoltura ol-hero">
+      <p class="codigo data">404</p>
+      <Titular nivel="h1" entrada="carga" texto="Aquí no hay *ningún foco*" />
+      <p class="ol-lead lead">La página que buscas no existe o ha cambiado de sitio.</p>
+      <p class="salidas">
+        <a class="ol-btn button" href={url('/')}>Volver al inicio</a>
+        <a class="ol-btn ol-btn--quiet button" href={url('/tutoriales/')}>Ver los tutoriales</a>
+      </p>
+    </div>
   </section>
 </Base>
 
 <style>
   .vacia {
-    padding-block: 7rem 4rem;
-    max-width: 44rem;
+    --ol-bloom: 30%;
+    min-height: max(36rem, 90svh);
+    margin-top: -4.5rem;
+    padding-top: calc(4.5rem + var(--space-9));
+  }
+
+  .vacia .ol-bloom__flower {
+    top: 80%;
+  }
+
+  /* As on the home page: the room ends on the page's ground. */
+  .vacia::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 22%;
+    background: linear-gradient(transparent, var(--ground));
+    pointer-events: none;
   }
 
   .codigo {
-    font: 800 6rem/1 var(--mono);
-    color: var(--tela-3);
-    margin-bottom: 1rem;
+    margin: 0 0 calc(var(--space-4) * -1);
+    color: var(--orchid-text);
   }
 
   .salidas {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 2rem;
+    justify-content: center;
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  @media (max-width: 45rem) {
+    .vacia {
+      --ol-bloom: 80%;
+    }
   }
 </style>
