@@ -1147,8 +1147,10 @@ empresas. Lo que se cobra es la comodidad y el tiempo, no el software.
 - [x] **GitHub Sponsors y la donación por Stripe** (2026-12-04): el perfil
   publicado y el enlace de donación en `SPONSORS.md`, `FUNDING.yml` y la web.
   Al perfil le faltan los niveles y su descripción.
-- [ ] **El gestor y el NIF en el aviso legal.** Sin ellos F14 no se fusiona en
-  `main`.
+- [x] **El titular en el aviso legal y los pagos en la privacidad**
+  (2026-12-04), en la rama `apoya-web`.
+- [ ] **El gestor.** Sin él F14 no se fusiona en `main`.
+- [ ] **Las condiciones de venta**, antes de vender la imagen o la consultoría.
 - [ ] **La imagen para Raspberry Pi**: arm64 en CI, la imagen, emparejar sin
   pantalla, entrega automática tras el pago y un bolo de prueba.
 - [ ] Reservas y cobro de la consultoría · equipos probados y primeros

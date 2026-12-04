@@ -108,13 +108,22 @@ sin niveles y con la descripción por defecto de GitHub.
       consumidores de otros países de la UE, por debajo de 10.000 € al año se
       aplica el IVA español; por encima, el del país del comprador, por la
       ventanilla única (OSS). Stripe Tax puede calcularlo.
-- [ ] **Aviso legal.** Al ofrecer servicios de pago, la web entra en el
-      artículo 10 de la LSSI: tiene que mostrar el nombre, el NIF y una
-      dirección de contacto del titular. `site/src/content/legal/aviso-legal.md`
-      tiene que llevarlos antes de publicar `/apoya/`.
-- [ ] **Privacidad.** El servicio que entrega la imagen (§4.5) trata el
-      identificador del pago y, si se recupera el enlace, el correo: la
-      política de privacidad tiene que decirlo.
+- [x] **Aviso legal** (2026-12-04, rama `apoya-web`). Al ofrecer servicios
+      de pago, la web entra en el artículo 10 de la LSSI: nombre, NIF,
+      domicilio y correo del titular, y si los precios llevan IVA. Los datos
+      son los mismos que publica InmoCapt; el correo es por ahora
+      `contacto@inmocapt.com`, hasta que OrchidLights tenga uno propio.
+- [x] **Privacidad de los pagos** (2026-12-04, rama `apoya-web`): qué datos
+      llegan por Stripe, GitHub Sponsors y el correo, para qué, con qué base
+      legal, cuánto tiempo, quién más los trata, los derechos y la AEPD.
+- [ ] **Privacidad de la entrega.** El servicio que entrega la imagen (§4.5)
+      trata el identificador del pago y, si se recupera el enlace, el correo:
+      añadirlo a la política cuando exista.
+- [ ] **Condiciones de venta**, antes de vender la imagen o la sesión de
+      consultoría: qué se compra, cómo se entrega, el derecho de desistimiento
+      de catorce días y cuándo se pierde (un contenido digital que se descarga
+      al momento, con el consentimiento expreso de quien compra), y cómo
+      reclamar.
 
 ### 3.4 Dónde se aloja la web
 
