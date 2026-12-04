@@ -194,7 +194,9 @@ jobs:
 
   macos:
     name: macOS (Apple silicon, Qt 6.4)
-    runs-on: macos-14
+    # The oldest Apple silicon image GitHub still runs. Homebrew's libraries
+    # come built for it, so it is also the oldest macOS the package opens on.
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -241,7 +243,7 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dserver=ON \
                 -DCMAKE_PREFIX_PATH="$QTDIR/lib/cmake" \
                 -DCMAKE_OSX_ARCHITECTURES=arm64 \
-                -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+                -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
           cmake --build build
           cmake --install build
 
