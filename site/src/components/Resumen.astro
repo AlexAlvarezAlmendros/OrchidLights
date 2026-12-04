@@ -18,7 +18,7 @@ const img = (nombre: string) => url(`/manual/img/${nombre}`)
 const cifras = [
   { cifra: '1.700', que: 'fixtures preconfigurados' },
   { cifra: 'Gratis', que: 'y libre, con licencia Apache 2.0' },
-  { cifra: '3D', que: 'escenario en tiempo real: ensayas el show sin encender la sala' },
+  { cifra: 'IA', que: 'agente integrado que monta el show, y MCP para el directo' },
 ]
 
 const pasos = [
@@ -409,6 +409,7 @@ const conexiones = [
   .cifras span {
     max-width: 17rem;
     color: var(--ink-muted);
+    text-wrap: balance;
   }
 
   .pasos {
