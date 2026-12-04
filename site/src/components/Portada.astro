@@ -109,10 +109,17 @@ const enlaces = [
 
     // Where the lead ends, so the flower's tip can stop just under it,
     // whatever size the headline came out and however many lines it took.
+    // On a phone the flower gets the band between the download (and its
+    // notice) and the links instead: --techo and --suelo say where it is.
     const lead = portada.querySelector<HTMLElement>('.ol-lead')!
+    const arriba = portada.querySelector<HTMLElement>('.arriba')!
+    const centro = portada.querySelector<HTMLElement>('.centro')!
     const marcaCima = () => {
-      const fin = lead.getBoundingClientRect().bottom - portada.getBoundingClientRect().top
-      portada.style.setProperty('--cima', `${Math.round(fin + 16)}px`)
+      const origen = portada.getBoundingClientRect().top
+      const mide = (px: number) => `${Math.round(px - origen)}px`
+      portada.style.setProperty('--cima', mide(lead.getBoundingClientRect().bottom + 16))
+      portada.style.setProperty('--techo', mide(arriba.getBoundingClientRect().bottom + 12))
+      portada.style.setProperty('--suelo', mide(centro.getBoundingClientRect().top - 4))
     }
     marcaCima()
     window.addEventListener('resize', marcaCima)
@@ -192,8 +199,8 @@ const enlaces = [
 </script>
 
 <style>
-  /* One screen: the page itself does not scroll. Only a screen too short for
-     the three bands (a phone on its side) gets its scroll back. */
+  /* One screen: the page itself does not scroll. Only a phone too short for
+     its four bands gets its scroll back (see the end). */
   :global(html[data-pantalla]),
   :global(html[data-pantalla] body) {
     height: 100%;
@@ -349,34 +356,96 @@ const enlaces = [
     margin-bottom: 20px;
   }
 
-  @media (max-width: 45rem) {
-    /* On a phone a frame tall enough to reach the bottom would be too wide
-       for the flower, so the rocks end above the name and melt into black. */
-    .encuadre {
-      --ancho: calc(max(100vw, 125svh) * var(--zoom));
+  /* --- On a phone --------------------------------------------------------
+     Four bands, one under the other: the headline and the download, the
+     flower, the links and the name. The flower has its band to itself,
+     whole: the video is sized for the flower to fill the gap the script
+     measured between the download and the links, never wider than the
+     screen, and centred in it. A phone too short to leave the flower 9rem
+     scrolls a little instead of cutting anything off. A phone on its side
+     is far too short for the desktop bands, so it stacks the same way. */
+  @media (max-width: 45rem), (max-height: 32rem) {
+    :global(html[data-pantalla]),
+    :global(html[data-pantalla] body) {
+      height: auto;
+      overflow-y: auto;
+    }
+
+    .pantalla {
+      height: auto;
+      min-height: 100svh;
+      grid-template-rows: auto minmax(9rem, 1fr) auto auto;
+    }
+
+    .arriba {
+      padding-top: 5svh;
+    }
+
+    /* Two lines down to the narrowest phone. */
+    .arriba :global(.ol-headline) {
+      font-size: clamp(1.9rem, 8.6vw, 2.4rem);
     }
 
     .arriba .ol-lead {
       margin-bottom: var(--space-5);
     }
 
-    .centro .ol-footer__top,
-    .centro .ol-footer__bottom {
-      gap: var(--space-3);
+    /* The flower runs from 15% to 58% of the frame's height and is 45% of
+       its width wide. */
+    .encuadre {
+      --hueco: calc(var(--suelo, 64svh) - var(--techo, 40svh));
+      --alto: min(var(--hueco) / 0.43, 120vw);
+      --ancho: calc(var(--alto) * 16 / 9);
+      top: calc(
+        var(--techo, 40svh) + (var(--hueco) - var(--alto) * 0.43) / 2 - var(--alto) * 0.15
+      );
+    }
+
+    /* The links, compact: the lockup and the motto step aside, since the
+       name is right below. The two pairs keep to their sides, with GitHub
+       and the copyright under them. */
+    .centro {
+      grid-row: 3;
+      padding-block: 0;
+    }
+
+    .centro .ol-footer__top {
+      display: none;
     }
 
     .centro .ol-footer__rule {
-      margin: var(--space-4) 0;
+      margin: 0 0 var(--space-4);
     }
 
-    /* On a phone the two pairs become two columns, one on each side. */
+    .centro .ol-footer__bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        'nav nav'
+        'red copia';
+      align-items: center;
+      gap: var(--space-4) var(--space-3);
+    }
+
     .centro .ol-footer__nav {
-      align-self: stretch;
-      padding-inline: var(--space-2);
+      grid-area: nav;
+      text-align: start;
+    }
+
+    .centro .ol-footer__social {
+      grid-area: red;
+      justify-content: flex-start;
+    }
+
+    .centro .ol-footer__copy {
+      grid-area: copia;
+      text-align: end;
+      color: var(--ink-muted);
     }
 
     .lado {
       flex-direction: column;
+      align-items: flex-start;
       gap: var(--space-2);
     }
 
@@ -384,29 +453,47 @@ const enlaces = [
       align-items: flex-end;
     }
 
-    /* On a phone the links fall right on the petals. */
     .centro {
       text-shadow:
         0 1px 3px rgb(0 0 0 / 70%),
         0 0 18px rgb(0 0 0 / 75%);
     }
 
-    .centro .ol-footer__copy {
-      color: var(--ink-muted);
+    .nombre {
+      grid-row: 4;
+      margin-top: var(--space-4);
     }
   }
 
-  @media (max-height: 32rem) {
-    :global(html[data-pantalla]),
-    :global(html[data-pantalla] body) {
-      height: auto;
-      overflow: auto;
+  /* A short phone (an iPhone SE) tightens the top so that the flower still
+     fits without scrolling. */
+  @media (max-width: 45rem) and (max-height: 38rem), (max-height: 32rem) {
+    .pantalla {
+      grid-template-rows: auto minmax(7rem, 1fr) auto auto;
     }
 
+    .arriba {
+      padding-top: 3svh;
+    }
+
+    .arriba .ol-lead {
+      margin: var(--space-2) 0 var(--space-4);
+      font-size: 1rem;
+    }
+
+    .aviso {
+      margin-top: var(--space-2);
+    }
+
+    .nombre {
+      margin-bottom: var(--space-4);
+    }
+  }
+
+  /* On its side a phone scrolls anyway, so the flower may take more room. */
+  @media (max-height: 32rem) {
     .pantalla {
-      height: auto;
-      min-height: 100svh;
-      row-gap: var(--space-7);
+      grid-template-rows: auto minmax(14rem, 1fr) auto auto;
     }
   }
 </style>

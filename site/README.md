@@ -103,7 +103,15 @@ frena en medio segundo hasta quedarse quieto. La velocidad del ratón se mide
 en píxeles por segundo y se suaviza en el tiempo, porque los eventos llegan
 desiguales y contarlos por fotograma hacía que la flor diera tirones. Encima, el titular y la descarga; en el centro, el pie
 del sistema con los enlaces a las demás páginas, dos a cada lado para dejar el
-centro a la flor (en el móvil, dos columnas); abajo, el nombre a sangre.
+centro a la flor; abajo, el nombre a sangre.
+
+En el móvil, y en un móvil tumbado, la pantalla se apila en cuatro franjas: el
+titular con la descarga, la flor, los enlaces y el nombre. La flor tiene su
+franja para ella sola: la página mide el hueco que queda entre el aviso y los
+enlaces y ajusta el vídeo para que la flor lo llene entera, sin pasar del ancho
+de la pantalla. El logo y el lema del pie se apartan, porque el nombre está justo
+debajo. Si un móvil es tan bajo que la flor no tendría sitio, la página deja
+bajar un poco en lugar de cortar nada.
 No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
 
 - El vídeo se coloca por la flor, no por sus bordes: el tallo un poco por
