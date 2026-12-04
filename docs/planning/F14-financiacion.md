@@ -167,11 +167,14 @@ la mesa entera.
 
   Recomendado: *a)*, con *c)* como modo para salas sin red.
 - [ ] **P5 — Venta y entrega automática**, en un servicio pequeño fuera del
-      repositorio (una función en Vercel, por ejemplo):
+      repositorio: un Worker de Cloudflare, en la misma cuenta que el
+      almacenamiento (el plan gratuito de Vercel no admite uso comercial).
+      Funciona así:
   1. El enlace de pago de Stripe, al terminar, redirige a
      `…/imagen?session_id={CHECKOUT_SESSION_ID}`.
-  2. La función pregunta a Stripe si esa sesión está pagada y es de la
-     imagen, y responde con un enlace firmado de una hora a la última imagen.
+  2. El Worker pregunta a Stripe, con una clave restringida de solo lectura
+     de Checkout Sessions, si esa sesión está pagada y es de la imagen, y
+     responde con un enlace firmado de una hora a la última imagen.
   3. La imagen vive en un almacenamiento sin coste de salida (Cloudflare R2):
      una imagen pesa cerca de un gigabyte y se descarga muchas veces.
   4. La misma dirección sirve siempre la última imagen: las actualizaciones
