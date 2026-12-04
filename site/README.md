@@ -102,7 +102,8 @@ rápido el gesto, más rápido el vídeo (de 0,6× a 1,6×), y al parar el rató
 frena en medio segundo hasta quedarse quieto. La velocidad del ratón se mide
 en píxeles por segundo y se suaviza en el tiempo, porque los eventos llegan
 desiguales y contarlos por fotograma hacía que la flor diera tirones. Encima, el titular y la descarga; en el centro, el pie
-del sistema con los enlaces a las demás páginas; abajo, el nombre a sangre.
+del sistema con los enlaces a las demás páginas, dos a cada lado para dejar el
+centro a la flor (en el móvil, dos columnas); abajo, el nombre a sangre.
 No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
 
 - El vídeo se coloca por la flor, no por sus bordes: el tallo un poco por

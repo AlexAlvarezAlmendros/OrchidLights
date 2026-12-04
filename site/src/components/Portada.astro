@@ -65,7 +65,8 @@ const enlaces = [
         <a href={GITHUB} aria-label="OrchidLights en GitHub"><Icono nombre="github" tamano={20} /></a>
       </div>
       <nav class="ol-footer__nav link" aria-label="Principal">
-        {enlaces.map((e) => <a href={e.href}>{e.texto}</a>)}
+        <div class="lado">{enlaces.slice(0, 2).map((e) => <a href={e.href}>{e.texto}</a>)}</div>
+        <div class="lado">{enlaces.slice(2).map((e) => <a href={e.href}>{e.texto}</a>)}</div>
       </nav>
       <div class="ol-footer__copy link">© 2026 Alex Alvarez</div>
     </div>
@@ -310,6 +311,34 @@ const enlaces = [
     margin: var(--space-5) 0;
   }
 
+  /* The links leave the middle to the flower: two of them follow GitHub on
+     the left, two lead to the copyright on the right. */
+  /* On a tablet the row is tight, so the spacing shrinks with the screen
+     and no link ever breaks over two lines. */
+  .centro .ol-footer__bottom {
+    --hueco: clamp(var(--space-5), 3vw, var(--space-8));
+    gap: var(--hueco);
+  }
+
+  .centro .ol-footer__social,
+  .centro .ol-footer__copy {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .centro .ol-footer__nav {
+    flex: 1;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: var(--hueco);
+  }
+
+  .lado {
+    display: flex;
+    gap: var(--hueco);
+    white-space: nowrap;
+  }
+
   /* --- Bottom: the name -------------------------------------------------- */
   .nombre {
     grid-row: 3;
@@ -340,8 +369,19 @@ const enlaces = [
       margin: var(--space-4) 0;
     }
 
+    /* On a phone the two pairs become two columns, one on each side. */
     .centro .ol-footer__nav {
-      gap: var(--space-2) var(--space-5);
+      align-self: stretch;
+      padding-inline: var(--space-2);
+    }
+
+    .lado {
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .lado:last-child {
+      align-items: flex-end;
     }
 
     /* On a phone the links fall right on the petals. */
