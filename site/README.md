@@ -79,15 +79,17 @@ escenario, la flor, los botones, el vidrio, el pie y el nombre a sangre.
 - **Dos temas.** Noche es la marca: la portada, las descargas, los tutoriales y
   el 404. Día es para leer: el manual y cada tutorial. Una página elige con
   `<Base tema="dia">`.
-- **Tres letras.** Instrument Serif para los titulares, Inter para todo lo
-  demás y JetBrains Mono para los datos técnicos. Vienen de Fontsource, así que
+- **Dos letras, ninguna con serifa.** Inter para los titulares y el texto, y
+  JetBrains Mono para los datos técnicos. Los titulares van en Inter de peso
+  medio y con las letras juntas; a esos tamaños Inter pasa sola a su corte de
+  titular (el eje `opsz`), más fino y más ceñido. Vienen de Fontsource, así que
   no se pide nada a otro dominio.
 - **La flor es un solo SVG.** `FlorDefs.astro` define sus degradados y sus
   máscaras una vez por página; `<Flor />` la pinta, y `<Flor mono />` en un
   solo color.
 - **Los titulares se escriben con `<Titular>`.** De cuatro a nueve palabras, sin
   punto, y como mucho un énfasis entre asteriscos
-  (`texto="Prueba la mesa *sin instalar nada*"`), que sale en cursiva y en
+  (`texto="Prueba la mesa *sin instalar nada*"`), que sale en
   orquídea. Entra palabra a palabra al cargar (`entrada="carga"`) o al aparecer
   en pantalla (lo normal). Con movimiento reducido no se anima nada.
 - **Lo que el sistema no admite:** degradados lineales de color, tarjetas con
@@ -135,7 +137,7 @@ todo.
   reproducción automática del móvil lo mueven hasta que se vuelve arriba.
 
 **Debajo del hero** (`Resumen.astro`) está lo principal de la aplicación, con la
-misma estética: fondo negro, titulares con una palabra en cursiva morada,
+misma estética: fondo negro, titulares con una palabra en morado,
 líneas finas y las capturas de la propia aplicación iluminadas desde abajo,
 como la flor. Son seis bloques: qué es (con la consola y tres cifras), los
 cuatro pasos de un show, tres funciones destacadas (el escenario 3D, el

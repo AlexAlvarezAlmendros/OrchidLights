@@ -1,6 +1,6 @@
 ---
 // What OrchidLights is, below the landing's first screen and in its manner:
-// the black ground, serif headlines with one word in orchid italics,
+// the black ground, sans headlines with one word in orchid,
 // hairlines, and the app's own screens lit from below, like the flower. It
 // is the summary: the detail is in /como-funciona/, the tutorials and the
 // manual, and every block leads to one of them. The facts are the ones that
@@ -280,7 +280,7 @@ const conexiones = [
 
   .centrada {
     justify-items: center;
-    max-width: 50rem;
+    max-width: 54rem;
     margin-inline: auto;
     text-align: center;
   }
@@ -299,8 +299,9 @@ const conexiones = [
 
   /* The first and last headlines speak louder than the rest. */
   .resumen :global(.grande) {
-    font-size: clamp(2.8rem, 1.6rem + 4.4vw, 5.2rem);
+    font-size: clamp(2.4rem, 1.4rem + 3.4vw, 4rem);
     line-height: 1.02;
+    letter-spacing: -0.04em;
   }
 
   .mas {
@@ -396,12 +397,12 @@ const conexiones = [
   }
 
   .cifras strong {
-    font: 400 clamp(3rem, 2rem + 3vw, 4.5rem) / 1 var(--font-display);
+    font: 500 clamp(2.75rem, 2rem + 2.6vw, 4rem) / 1 var(--font-display);
+    letter-spacing: -0.04em;
     color: var(--ink);
   }
 
   .cifras li:nth-child(2) strong {
-    font-style: italic;
     color: var(--orchid-text);
   }
 
@@ -421,7 +422,9 @@ const conexiones = [
   .numero {
     display: block;
     margin-bottom: var(--space-7);
-    font: italic 400 3.25rem / 1 var(--font-display);
+    font: 300 3rem / 1 var(--font-display);
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
     color: var(--orchid-text);
   }
 
