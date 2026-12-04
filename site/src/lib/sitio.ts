@@ -27,7 +27,7 @@ export const PAGOS: {
 } = {
   githubSponsors: 'https://github.com/sponsors/AlexAlvarezAlmendros',
   // A Stripe payment link where the customer chooses the amount.
-  donacion: null,
+  donacion: 'https://buy.stripe.com/6oU00j1oY2eR4ch7dSb3q00',
   // The Stripe payment link for the Raspberry Pi image, once it is on sale.
   imagenPi: null,
 }
