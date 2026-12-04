@@ -79,17 +79,10 @@ async function guarda(pagina, nombre, opciones = {}) {
 await desdeCero()
 await enMarcha('Azul noche', 'Pos · centro')
 
-/* The console on a laptop: the first thing the page shows. */
-{
-  const p = await abre({ ancho: 1600, alto: 900, escala: 1.125 })
-  await p.locator('input[type=range]').nth(2).fill('255')
-  await p.locator('input[type=range]').nth(0).fill('64')
-  await p.waitForTimeout(500)
-  await guarda(p, 'consola')
-  await p.context().close()
-}
+// The console on a laptop, the first thing the page shows, is a video now:
+// capturas/animadas.mjs films it.
 
-/* The same console on a phone. */
+/* The console on a phone. */
 {
   const p = await abre({ ancho: 390, alto: 844, escala: 2, tactil: true })
   await guarda(p, 'movil')

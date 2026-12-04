@@ -153,8 +153,8 @@ todo.
 
 **Debajo del hero** (`Resumen.astro`) está lo principal de la aplicación, con la
 misma estética: fondo negro, titulares con una palabra en lila escrita a mano,
-líneas finas y las capturas de la propia aplicación iluminadas desde abajo,
-como la flor. Son seis bloques: qué es (con la consola y tres cifras), los
+líneas finas y las pantallas de la propia aplicación, en movimiento e
+iluminadas desde abajo, como la flor. Son seis bloques: qué es (con la consola y tres cifras), los
 cuatro pasos de un show, tres funciones destacadas (el escenario 3D, el
 piloto automático y el asistente), el móvil, las conexiones y un cierre con
 la flor quieta debajo del botón de descarga. Cada bloque aparece al entrar en
@@ -172,6 +172,22 @@ a la página entera. Si la última release no trae instalador para ese sistema
 (hoy, Windows y Mac), debajo del botón un aviso dice qué le sirve hoy; el día
 que lo traiga, el aviso deja de salir solo, porque la portada lo mira al
 construir. En un móvil el aviso explica que se instala en un ordenador.
+
+**Las pantallas se mueven.** La consola del primer bloque es un vídeo; el
+escenario 3D, el piloto, el asistente y los tres móviles son GIF. Todos están
+grabados en una mesa de verdad (ver [Las capturas](#las-capturas)):
+
+- **El vídeo de la consola** está en `public/video/consola*`, en los mismos tres
+  formatos que el del hero y con su primer fotograma de póster. No se descarga
+  hasta que va a verse (`preload="none"`), se reproduce mientras está en
+  pantalla y se para al salir. Empieza y acaba en el mismo estado —el look, la
+  posición y el fader—, así que da vueltas sin saltos.
+- **Los GIF** están en `public/capturas/`, cada uno con una imagen quieta al lado
+  (`.webp`, su primer fotograma). Se cargan al acercarse (`loading="lazy"`).
+- **Con movimiento reducido** no se mueve nada: el vídeo se queda en su póster
+  y cada GIF se cambia por su imagen quieta (un `<source>` con
+  `prefers-reduced-motion` dentro de su `<picture>`). Sin JavaScript, el vídeo
+  enseña su póster.
 
 **El vídeo** está en `public/video/` en tres formatos —AV1, VP9 y H.264; el
 navegador toma el primero que sabe reproducir— y con un póster, que es su
@@ -236,9 +252,9 @@ propio no hay que tocar nada.
 
 ## Las capturas
 
-Las imágenes de la portada no están hechas a mano: salen de dos guiones.
+Las imágenes de la portada no están hechas a mano: salen de tres guiones.
 
-**`capturas/portada.mjs`** saca de una mesa de verdad la consola, el móvil y las
+**`capturas/portada.mjs`** saca de una mesa de verdad el móvil y las
 miniaturas de los pasos, sin llamadas numeradas, y las deja en
 `src/assets/capturas/`. Necesita una mesa de pruebas con el show de
 demostración en el puerto 19998, arrancada como explica
@@ -247,6 +263,56 @@ demostración en el puerto 19998, arrancada como explica
 ```bash
 CHROME=/usr/bin/google-chrome node capturas/portada.mjs
 ```
+
+**`capturas/animadas.mjs`** graba lo que se mueve: el vídeo de la consola y los
+seis GIF. Maneja la aplicación mientras Chrome la filma (con el *screencast*
+de DevTools, que manda un fotograma cada vez que la página se repinta), y
+dibuja en la página una flecha de ratón, o en los móviles el anillo de un dedo,
+para que cada cambio tenga una mano detrás. Después ffmpeg monta cada película:
+
+- **Los GIF**, con una paleta calculada sobre lo que cambia y redibujando solo
+  el rectángulo que cambia en cada fotograma, que es lo que deja una grabación
+  de pantalla en unos cientos de KB. A 15 fotogramas por segundo. Los dos del
+  escenario 3D (el destacado y el móvil de Montaje) cambian casi toda la imagen
+  en cada fotograma y pesan unos 2,5 MB aun con 12 fotogramas por segundo y
+  192 colores.
+- **El vídeo**, en AV1, VP9 y H.264, a 1920×1080 y 30 fotogramas por segundo.
+
+**El show del 3D se monta para la película.** Los looks del show de
+demostración están hechos para leerse de uno en uno y, grabados, dejan medio
+rig quieto. Para los dos GIF del escenario, el guion crea en la mesa un show
+con el rig de la demostración: los washes trazando un círculo y cambiando de
+color, los spots dibujando un ocho, los PAR de delante pasándose los colores a
+lo largo de la fila y los de detrás en sentido contrario, al doble de
+velocidad. Cada periodo divide ocho segundos, así que la película de ocho
+segundos da vueltas sin saltos. Lo crea todo dentro de un lote de deshacer, y
+un solo *deshacer* lo quita al terminar. Dos cosas que se ven en el 3D y no
+son del guion:
+
+- **Los spots van en blanco.** Su color es una rueda, y el 3D (`colourOf`, en
+  `web/src/plan.tsx`) solo lee la mezcla RGB o CMY.
+- **Los washes tiran el haz hacia arriba.** Están colgados (`rotationX: 180`)
+  y el 3D los dibuja apuntando al techo con cualquier tilt. Además, un EFX que
+  mezcla los MAC Aura con los MH-X25 solo mueve los MH-X25, así que el guion
+  hace un EFX para cada tipo.
+
+Usa la misma mesa de pruebas, y para el asistente, la llave maestra y el
+proveedor falso de las pruebas (`server/test/ai-fake-provider.py`), igual que
+las capturas del manual. El proveedor falso contesta cada turno al instante;
+el guion retiene cada petición un segundo para que la conversación aparezca a
+ritmo de modelo y no toda de golpe.
+
+```bash
+export TOKEN=$(cat "$TMP/home/.orchidlights/api-token")
+CHROME=/usr/bin/google-chrome node capturas/animadas.mjs              # todas
+CHROME=/usr/bin/google-chrome node capturas/animadas.mjs escenario    # solo una
+```
+
+Necesita ffmpeg con `libsvtav1`, `libvpx-vp9`, `libx264` y `libwebp`, y **pide
+la tarjeta gráfica de la máquina** (Vulkan): con SwiftShader, el render por
+software que usan las capturas quietas, el escenario 3D dibuja nueve
+fotogramas por segundo y la grabación sale a saltos. Donde no hay Vulkan,
+Chrome vuelve a SwiftShader solo.
 
 **`capturas/compartir.mjs`** saca la imagen que enseña un enlace a la web
 cuando se comparte (`public/capturas/compartir.png`, de 1200×630). Es la
