@@ -1,22 +1,42 @@
 ---
-// The first screen, from the system's LandingHero: a black room lit by one
-// light, the flower. The headline enters word by word and the flower opens;
-// after that only the live dot moves. The ring and the «Di hola!» pill follow
-// the pointer, on screens that have one.
+// The landing: one screen that does not scroll. The orchid's video fills the
+// room and only plays while the pointer moves over it, as fast as the
+// pointer goes; it slows to a stop when the pointer does. On top, the
+// headline and the download; in the middle, the footer of the system with
+// the way to every other page; at the bottom, the name across the width.
 import { ultimaVersion } from '../lib/release'
-import { url } from '../lib/sitio'
+import { GITHUB, url } from '../lib/sitio'
 import Flor from './Flor.astro'
+import Icono from './Icono.astro'
 import Titular from './Titular.astro'
 
 const version = await ultimaVersion()
+const letras = [...'OrchidLights']
+const enlaces = [
+  { href: url('/como-funciona/'), texto: 'Cómo funciona' },
+  { href: url('/descargas/'), texto: 'Descargas' },
+  { href: url('/tutoriales/'), texto: 'Tutoriales' },
+  { href: url('/manual/'), texto: 'Manual' },
+]
 ---
 
-<section class="portada ol-stage ol-stage--deep" data-portada aria-labelledby="titulo-portada">
-  <div class="ol-bloom ol-reveal" aria-hidden="true">
-    <div class="ol-bloom__flower"><Flor /></div>
+<div class="pantalla" data-portada>
+  <div class="fondo" aria-hidden="true">
+    <video
+      data-video
+      muted
+      playsinline
+      loop
+      preload="auto"
+      disablepictureinpicture
+      poster={url('/video/orquidea.webp')}
+    >
+      <source src={url('/video/orquidea.webm')} type="video/webm" />
+      <source src={url('/video/orquidea.mp4')} type="video/mp4" />
+    </video>
   </div>
 
-  <div class="envoltura ol-hero contenido">
+  <section class="arriba" aria-labelledby="titulo-portada">
     <Titular
       nivel="h1"
       id="titulo-portada"
@@ -24,24 +44,38 @@ const version = await ultimaVersion()
       texto="Enciende la sala desde / *cualquier pantalla*"
     />
     <p class="ol-lead lead">Mesa de luces DMX desde el navegador.</p>
-    <div class="acciones">
-      <a class="ol-btn button" href={url('/descargas/')} data-cta>
-        <Flor mono />
-        <span data-cta-texto>Descargar OrchidLights</span>
-      </a>
-      <a class="ol-btn ol-btn--quiet button" href="#demo">
-        Probar la mesa <span class="ol-dot"></span>
-      </a>
+    <a class="ol-btn button" href={url('/descargas/')} data-cta>
+      <span data-cta-texto>Descargar OrchidLights</span>
+      <span class="ol-dot"></span>
+    </a>
+    <p class="ficha data">Gratis · Código abierto · v{version.numero} · Abre tus shows de QLC+</p>
+    <p class="aviso caption" data-aviso hidden></p>
+  </section>
+
+  <div class="centro ol-footer">
+    <div class="ol-footer__top">
+      <p class="ol-lockup lockup"><Flor /><span>OrchidLights</span></p>
+      <p class="title">Monta. Programa. Ilumina.</p>
     </div>
-    <p class="ficha data">
-      Gratis · Código abierto · v{version.numero} · Linux de 64 bits · Abre tus shows de QLC+
-    </p>
-    <p class="aviso" data-aviso hidden></p>
+    <hr class="ol-footer__rule" />
+    <div class="ol-footer__bottom">
+      <div class="ol-footer__social">
+        <a href={GITHUB} aria-label="OrchidLights en GitHub"><Icono nombre="github" tamano={20} /></a>
+      </div>
+      <nav class="ol-footer__nav link" aria-label="Principal">
+        {enlaces.map((e) => <a href={e.href}>{e.texto}</a>)}
+      </nav>
+      <div class="ol-footer__copy link">© 2026 Alex Alvarez</div>
+    </div>
   </div>
+
+  <p class="ol-wordmark wordmark ol-reveal nombre" aria-hidden="true">
+    {letras.map((l, i) => <span class="ol-l"><span style={`--i:${i}`}>{l}</span></span>)}
+  </p>
 
   <span class="ol-ring cursor-anillo" data-anillo aria-hidden="true"></span>
   <span class="ol-glass eyebrow cursor-pildora" data-pildora aria-hidden="true">Di <b>hola!</b></span>
-</section>
+</div>
 
 <script>
   const portada = document.querySelector<HTMLElement>('[data-portada]')
@@ -61,22 +95,66 @@ const version = await ultimaVersion()
     if (movil) {
       cta.textContent = 'Ver cómo instalarlo'
       aviso.textContent =
-        'OrchidLights se instala en un ordenador. Tu móvil o tu tableta se conectan a él por la red, desde el navegador.'
+        'Se instala en un ordenador; tu móvil se conecta a él por la red, desde el navegador.'
       aviso.hidden = false
     } else if (/Linux/i.test(plataforma) || /Linux/i.test(ua)) {
       cta.textContent = 'Descargar para Linux'
     } else if (/Win/i.test(plataforma) || /Mac/i.test(plataforma)) {
       const sistema = /Win/i.test(plataforma) ? 'Windows' : 'macOS'
       cta.textContent = 'Ver las descargas'
-      aviso.textContent = `Todavía no hay instalador para ${sistema}. Puedes instalarlo en un equipo con Linux y manejarlo desde el navegador de tu ordenador.`
+      aviso.textContent = `Aún no hay instalador para ${sistema}: se instala en un equipo con Linux y se maneja desde tu navegador.`
       aviso.hidden = false
     }
 
-    // The cursor of the landing: the ring follows the pointer at once, the
-    // pill follows it late (0.08 of the way each frame). Over a button the
-    // pill shrinks away and the ring grows.
+    const video = portada.querySelector<HTMLVideoElement>('[data-video]')!
     const conPuntero = window.matchMedia('(hover: hover) and (pointer: fine)')
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const reproduce = () => video.play().catch(() => {})
+
+    if (quieto.matches) {
+      // Reduced motion: the poster, still.
+    } else if (!conPuntero.matches) {
+      // A finger cannot hover, so on a touch screen the flower just moves.
+      reproduce()
+    } else {
+      // The pointer is the play head. Each frame turns the distance the
+      // pointer travelled into a playback rate: about 1× for a calm sweep,
+      // up to 2.5× for a fast one. The rate rises at once and falls slowly,
+      // so the flower glides to a stop instead of freezing.
+      let recorrido = 0
+      let ritmo = 0
+      let ultimo: { x: number; y: number } | null = null
+      let pedido = 0
+
+      const avanza = () => {
+        pedido = 0
+        const objetivo = Math.min(recorrido / 14, 2.5)
+        recorrido = 0
+        ritmo += (objetivo - ritmo) * (objetivo > ritmo ? 0.3 : 0.05)
+        if (ritmo < 0.08) {
+          ritmo = 0
+          video.pause()
+          return
+        }
+        if (Math.abs(video.playbackRate - ritmo) > 0.03) video.playbackRate = ritmo
+        if (video.paused) reproduce()
+        pedido = requestAnimationFrame(avanza)
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return
+        if (ultimo) recorrido += Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y)
+        ultimo = { x: e.clientX, y: e.clientY }
+        if (!pedido) pedido = requestAnimationFrame(avanza)
+      })
+      document.documentElement.addEventListener('pointerleave', () => {
+        ultimo = null
+      })
+    }
+
+    // The cursor of the landing: the ring follows the pointer at once, the
+    // pill follows it late (0.08 of the way each frame). Over a link or a
+    // button the pill shrinks away and the ring grows.
     const anillo = portada.querySelector<HTMLElement>('[data-anillo]')!
     const pildora = portada.querySelector<HTMLElement>('[data-pildora]')!
 
@@ -101,10 +179,10 @@ const version = await ultimaVersion()
         if (!pedido) pedido = requestAnimationFrame(pinta)
       }
 
-      portada.addEventListener('pointermove', (e) => {
-        const caja = portada.getBoundingClientRect()
-        x = e.clientX - caja.left
-        y = e.clientY - caja.top
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return
+        x = e.clientX
+        y = e.clientY
         if (!dentro) {
           // Entering: the pill starts where the pointer is, not where it left.
           px = x
@@ -119,7 +197,7 @@ const version = await ultimaVersion()
         }
         pide()
       })
-      portada.addEventListener('pointerleave', () => {
+      document.documentElement.addEventListener('pointerleave', () => {
         dentro = false
         delete portada.dataset.cursor
       })
@@ -128,62 +206,131 @@ const version = await ultimaVersion()
 </script>
 
 <style>
-  .portada {
-    --ol-bloom: 39%;
-    min-height: max(44rem, 100svh);
-    margin-top: -4.5rem;
-    padding-top: calc(4.5rem + 54px);
-    display: flex;
-    flex-direction: column;
+  /* One screen: the page itself does not scroll. Only a screen too short for
+     the three bands (a phone on its side) gets its scroll back. */
+  :global(html[data-pantalla]),
+  :global(html[data-pantalla] body) {
+    height: 100%;
+    overflow: hidden;
+    background: var(--ground-deep);
   }
 
-  /* Low enough that the petals start below the words. */
-  .portada .ol-bloom__flower {
-    top: 76%;
+  .pantalla {
+    position: relative;
+    isolation: isolate;
+    height: 100svh;
+    overflow: hidden;
+    display: grid;
+    /* The middle band sits at the exact centre while the top and bottom
+       fit; when they do not, they push it instead of running under it. */
+    grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+    background: var(--ground-deep);
   }
 
-  /* The room ends on the page's ground, so the flower falls into it. */
-  .portada::after {
-    content: '';
+  /* --- The video ----------------------------------------------------- */
+  .fondo {
     position: absolute;
-    inset: auto 0 0;
-    height: 18%;
-    background: linear-gradient(transparent, var(--ground));
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
     pointer-events: none;
   }
 
-  .contenido {
-    position: relative;
-    z-index: 1;
+  /* Wide enough to cover the screen, and low enough that the flower opens
+     below the headline: its top edge starts a quarter of the way down. */
+  .fondo video {
+    position: absolute;
+    left: 50%;
+    top: 26%;
+    translate: -50% 0;
+    width: max(100%, 160svh);
+    max-width: none;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
   }
 
-  .acciones {
+  /* The video's top edge melts into the black room above it. */
+  .fondo::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    height: 48%;
+    background:
+      linear-gradient(var(--ground-deep) 44%, transparent),
+      radial-gradient(70% 100% at 50% 0%, var(--ground-deep) 50%, transparent);
+  }
+
+  /* --- Top: headline and download ---------------------------------------- */
+  .arriba {
+    grid-row: 1;
+    align-self: start;
+    z-index: 2;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-3);
-    margin-top: calc(var(--space-2) * -1);
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: min(100% - 2 * var(--space-5), 1100px);
+    margin-inline: auto;
+    padding-top: 6svh;
+  }
+
+  .arriba :global(.ol-headline) {
+    text-shadow: 0 4px 30px rgb(0 0 0 / 50%);
+  }
+
+  .arriba .ol-lead {
+    margin: var(--space-3) 0 var(--space-7);
+    color: var(--ink-muted);
   }
 
   .ficha {
-    margin: calc(var(--space-4) * -1) 0 0;
-    color: var(--ink-muted);
+    margin: var(--space-4) 0 0;
+    color: var(--ink-faint);
   }
 
   .aviso {
-    max-width: 34rem;
-    margin: calc(var(--space-4) * -1) 0 0;
+    max-width: 30rem;
+    margin: var(--space-3) 0 0;
     color: var(--ink-muted);
-    font-size: 0.95rem;
   }
 
-  /* The cursor. */
+  /* --- Middle: the footer, with the links ------------------------------- */
+  .centro {
+    grid-row: 2;
+    z-index: 3;
+    width: calc(100% - 40px);
+    margin-inline: auto;
+    padding-block: var(--space-4);
+    text-shadow: 0 1px 12px rgb(0 0 0 / 55%);
+  }
+
+  .centro .ol-lockup {
+    margin: 0;
+  }
+
+  .centro .ol-footer__rule {
+    margin: var(--space-5) 0;
+  }
+
+  /* --- Bottom: the name -------------------------------------------------- */
+  .nombre {
+    grid-row: 3;
+    align-self: end;
+    z-index: 3;
+    font-size: calc((100vw - 2 * var(--space-5)) * 0.19);
+    padding: 0 var(--space-5);
+    margin-bottom: 20px;
+  }
+
+  /* --- The cursor -------------------------------------------------------- */
   .cursor-anillo,
   .cursor-pildora {
-    position: absolute;
+    position: fixed;
     top: 0;
     left: 0;
-    z-index: 2;
+    z-index: 10;
     pointer-events: none;
     opacity: 0;
     transition:
@@ -199,33 +346,82 @@ const version = await ultimaVersion()
     margin: 30px 0 0 18px;
   }
 
-  .portada[data-cursor] .cursor-anillo,
-  .portada[data-cursor] .cursor-pildora {
+  .pantalla[data-cursor] .cursor-anillo,
+  .pantalla[data-cursor] .cursor-pildora {
     opacity: 1;
   }
 
-  .portada[data-en-boton] .cursor-anillo {
+  .pantalla[data-en-boton] .cursor-anillo {
     scale: 1.6;
   }
 
-  .portada[data-en-boton] .cursor-pildora {
+  .pantalla[data-en-boton] .cursor-pildora {
     scale: 0;
   }
 
+  /* Short screens lose the small print first. */
+  @media (max-height: 46rem) {
+    .ficha {
+      display: none;
+    }
+  }
+
   @media (max-width: 45rem) {
-    .portada {
-      --ol-bloom: 90%;
-      padding-top: calc(4.5rem + var(--space-7));
+    /* On a phone the video is anchored to the bottom, rocks and all. */
+    .fondo video {
+      top: auto;
+      bottom: -4%;
+      width: max(100%, 125svh);
     }
 
-    .portada .ol-bloom__flower {
-      top: 78%;
+    .fondo::before {
+      height: 62%;
     }
 
-    .acciones {
-      flex-direction: column;
-      align-items: stretch;
-      width: 100%;
+    .arriba .ol-lead {
+      margin-bottom: var(--space-5);
+    }
+
+    .centro .ol-footer__top,
+    .centro .ol-footer__bottom {
+      gap: var(--space-3);
+    }
+
+    .centro .ol-footer__rule {
+      margin: var(--space-4) 0;
+    }
+
+    .centro .ol-footer__nav {
+      gap: var(--space-2) var(--space-5);
+    }
+
+    /* On a phone the links fall right on the petals. */
+    .centro {
+      text-shadow:
+        0 1px 3px rgb(0 0 0 / 70%),
+        0 0 18px rgb(0 0 0 / 75%);
+    }
+
+    .centro .ol-footer__copy {
+      color: var(--ink-muted);
+    }
+
+    .ficha {
+      display: none;
+    }
+  }
+
+  @media (max-height: 32rem) {
+    :global(html[data-pantalla]),
+    :global(html[data-pantalla] body) {
+      height: auto;
+      overflow: auto;
+    }
+
+    .pantalla {
+      height: auto;
+      min-height: 100svh;
+      row-gap: var(--space-7);
     }
   }
 </style>

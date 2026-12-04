@@ -14,7 +14,7 @@ interface Props {
 const { tema } = Astro.props
 const ruta = Astro.url.pathname
 const enlaces = [
-  { href: url('/#como-funciona'), texto: 'Cómo funciona', activo: false },
+  { href: url('/como-funciona/'), texto: 'Cómo funciona', activo: ruta.includes('/como-funciona') },
   { href: url('/descargas/'), texto: 'Descargas', activo: ruta.includes('/descargas') },
   { href: url('/tutoriales/'), texto: 'Tutoriales', activo: ruta.includes('/tutoriales') },
   { href: url('/manual/'), texto: 'Manual', activo: ruta.includes('/manual') },

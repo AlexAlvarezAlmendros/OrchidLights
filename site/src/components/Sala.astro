@@ -7,6 +7,13 @@
 // over whatever is running.
 import Titular from './Titular.astro'
 
+interface Props {
+  /** h1 when the demo opens the page. */
+  nivel?: 'h1' | 'h2'
+}
+
+const { nivel = 'h2' } = Astro.props
+
 const cabezas = [
   { x: 7, desde: -26, hasta: 8, t: 9.5 },
   { x: 22, desde: 14, hasta: -12, t: 7.8 },
@@ -27,7 +34,12 @@ const looks = [
 
 <section class="seccion demo" id="demo" aria-labelledby="titulo-demo">
   <div class="envoltura cabeza-seccion centrada">
-    <Titular id="titulo-demo" texto="Prueba la mesa *sin instalar nada*" />
+    <Titular
+      nivel={nivel}
+      id="titulo-demo"
+      entrada={nivel === 'h1' ? 'carga' : 'vista'}
+      texto="Prueba la mesa *sin instalar nada*"
+    />
     <p class="lead entradilla">
       Estos son botones de la consola de OrchidLights: cambia el look, baja el máster o deja la sala
       a oscuras.
@@ -151,6 +163,11 @@ const looks = [
 </script>
 
 <style>
+  /* Opening the page, right under the header. */
+  .demo:first-child {
+    margin-top: var(--space-9);
+  }
+
   @property --color {
     syntax: '<color>';
     inherits: true;

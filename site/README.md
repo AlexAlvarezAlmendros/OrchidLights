@@ -26,7 +26,8 @@ cualquier enlace, imagen o ancla que no exista. El workflow lo ejecuta siempre.
 
 | Parte | Dónde se edita |
 |---|---|
-| Portada | `src/pages/index.astro`, `src/components/Portada.astro` (la cabecera con la flor) y `src/components/Sala.astro` (la demo) |
+| Portada | `src/components/Portada.astro`: una sola pantalla, con el vídeo de fondo |
+| Cómo funciona | `src/pages/como-funciona.astro` y `src/components/Sala.astro` (la demo) |
 | Tutoriales | `src/content/tutoriales/*.md` |
 | Manual | `docs/manual/*.md`, en la raíz del repositorio |
 | Descargas | La última release de GitHub, leída al construir |
@@ -93,6 +94,37 @@ escenario, la flor, los botones, el vidrio, el pie y el nombre a sangre.
   una barra de color a la izquierda, iconos de adorno. Los iconos son de trazo de
   2 px en el color del texto (`Icono.astro`).
 
+## La portada
+
+La portada es **una sola pantalla y no tiene scroll**. Detrás está el vídeo de
+la orquídea, que solo avanza mientras el ratón se mueve por encima: cuanto más
+rápido el gesto, más rápido el vídeo (hasta 2,5×), y al parar el ratón frena
+hasta quedarse quieto. Encima, el titular y la descarga; en el centro, el pie
+del sistema con los enlaces a las demás páginas; abajo, el nombre a sangre.
+No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
+
+- En una pantalla táctil, que no tiene cursor, el vídeo se reproduce solo.
+- Con movimiento reducido se queda en su primer fotograma.
+- Solo una pantalla demasiado baja para las tres franjas (un móvil tumbado)
+  recupera el scroll.
+
+Lo que antes estaba debajo —la demo de la sala, los cuatro pasos, las
+capturas, las preguntas— está en `/como-funciona/`.
+
+**El vídeo** está en `public/video/` en dos formatos (el navegador elige el
+primero que entiende) y con un póster, que es su primer fotograma. Para
+cambiarlo por otro, se codifica así, sin la pista de sonido:
+
+```bash
+ffmpeg -i original.mp4 -an -c:v libvpx-vp9 -crf 36 -b:v 0 -row-mt 1 -g 24 public/video/orquidea.webm
+ffmpeg -i original.mp4 -an -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -g 24 \
+  -movflags +faststart public/video/orquidea.mp4
+ffmpeg -i original.mp4 -frames:v 1 -c:v libwebp -quality 82 public/video/orquidea.webp
+```
+
+Conviene que el último fotograma enlace con el primero, porque el vídeo da
+vueltas sin parar.
+
 ## Publicarla
 
 El workflow `.github/workflows/site.yml` construye la web, comprueba los
@@ -137,8 +169,8 @@ CHROME=/usr/bin/google-chrome node capturas/portada.mjs
 
 **`capturas/compartir.mjs`** saca la imagen que enseña un enlace a la web
 cuando se comparte (`public/capturas/compartir.png`, de 1200×630). Es la
-cabecera de la portada —el nombre, el titular, la frase del producto y la flor—,
-así que se ejecuta después de `pnpm build`:
+portada tal cual, con el vídeo en su póster, así que se ejecuta después de
+`pnpm build`:
 
 ```bash
 CHROME=/usr/bin/google-chrome node capturas/compartir.mjs

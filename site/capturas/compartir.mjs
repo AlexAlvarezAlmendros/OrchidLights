@@ -1,5 +1,5 @@
 // The picture a link to the site shows when it is shared (og:image): the
-// home page's hero, at 1200x630. Build first, then:
+// landing, at 1200x630. Build first, then:
 //
 //   node capturas/compartir.mjs
 //
@@ -45,8 +45,9 @@ const servidor = createServer((peticion, respuesta) => {
 await new Promise((listo) => servidor.listen(0, '127.0.0.1', listo))
 const { port } = servidor.address()
 
-// Reduced motion shows every word at once and the flower already open, so the
-// card comes out the same every time.
+// Reduced motion shows every word at once and the video on its poster, so
+// the card comes out the same every time. The landing is one screen, so the
+// card is the landing.
 const navegador = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
 const pagina = await navegador.newPage({
   viewport: { width: 1200, height: 630 },
@@ -55,27 +56,13 @@ const pagina = await navegador.newPage({
   reducedMotion: 'reduce',
 })
 await pagina.goto(`http://127.0.0.1:${port}${BASE}/`, { waitUntil: 'networkidle' })
-// The card is the hero alone: the lockup, the headline, the product sentence
-// and the flower. No header and nothing to click.
-await pagina.addStyleTag({
-  content: `
-    header, .skip, .salto, .portada .acciones, .portada .ficha, .portada .aviso,
-    .cursor-anillo, .cursor-pildora { display: none !important }
-    .portada { --ol-bloom: 33% !important; min-height: 630px !important; height: 630px; margin-top: 0 !important; padding-top: 56px !important }
-    .portada .ol-bloom__flower { top: 82% !important }
-    .portada::after { display: none }
-    .lockup-tarjeta { justify-content: center; margin: 0 0 28px; font-size: 1.5rem }
-  `,
-})
+await pagina.addStyleTag({ content: '.skip, .saltar, [data-aviso] { display: none !important }' })
+// The button reads as it does before it knows the visitor's system.
 await pagina.evaluate(() => {
-  const marca = document.querySelector('header .ol-lockup')?.cloneNode(true)
-  if (!marca) return
-  const lockup = document.createElement('p')
-  lockup.className = 'ol-lockup lockup lockup-tarjeta'
-  lockup.append(...marca.childNodes)
-  document.querySelector('.portada .ol-hero')?.prepend(lockup)
+  const cta = document.querySelector('[data-cta-texto]')
+  if (cta) cta.textContent = 'Descargar OrchidLights'
 })
-await pagina.waitForTimeout(1500)
+await pagina.waitForTimeout(1000)
 
 mkdirSync(SALIDA, { recursive: true })
 const imagen = await pagina.screenshot()

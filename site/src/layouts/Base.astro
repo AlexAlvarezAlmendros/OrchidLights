@@ -17,15 +17,24 @@ interface Props {
   imagen?: string
   /** Noche is the brand; día is for documentation and long reading. */
   tema?: Tema
+  /** A page that is one screen with its own way out (the landing): no
+      header, no footer, no scroll. */
+  pantalla?: boolean
 }
 
-const { titulo, descripcion, imagen = '/capturas/compartir.png', tema = 'noche' } = Astro.props
+const {
+  titulo,
+  descripcion,
+  imagen = '/capturas/compartir.png',
+  tema = 'noche',
+  pantalla = false,
+} = Astro.props
 const canonica = new URL(Astro.url.pathname, Astro.site)
 const tituloCompleto = titulo === 'OrchidLights' ? titulo : `${titulo} · OrchidLights`
 ---
 
 <!doctype html>
-<html lang="es" data-tema={tema === 'dia' ? 'dia' : undefined}>
+<html lang="es" data-tema={tema === 'dia' ? 'dia' : undefined} data-pantalla={pantalla ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -33,7 +42,7 @@ const tituloCompleto = titulo === 'OrchidLights' ? titulo : `${titulo} · Orchid
     <meta name="description" content={descripcion} />
     <link rel="canonical" href={canonica} />
     <link rel="icon" href={url('/orchidlights.svg')} type="image/svg+xml" />
-    <meta name="theme-color" content={tema === 'dia' ? '#f2f2f7' : '#0b0a12'} />
+    <meta name="theme-color" content={tema === 'dia' ? '#f2f2f7' : pantalla ? '#000000' : '#0b0a12'} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="OrchidLights" />
     <meta property="og:title" content={tituloCompleto} />
@@ -51,11 +60,11 @@ const tituloCompleto = titulo === 'OrchidLights' ? titulo : `${titulo} · Orchid
   <body>
     <FlorDefs />
     <a class="saltar" href="#contenido">Saltar al contenido</a>
-    <Cabecera tema={tema} />
+    {!pantalla && <Cabecera tema={tema} />}
     <main id="contenido">
       <slot />
     </main>
-    <Pie tema={tema} />
+    {!pantalla && <Pie tema={tema} />}
   </body>
 </html>
 
