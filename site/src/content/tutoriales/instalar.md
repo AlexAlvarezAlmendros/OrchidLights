@@ -60,7 +60,7 @@ Sigue solo el apartado del archivo que hayas elegido.
 1. Abre el archivo `OrchidLights_<versión>_x64-setup.exe`.
 2. Si aparece la ventana «Windows protegió su PC», pulsa *Más información* y después *Ejecutar de todas formas*. El aviso sale porque el instalador todavía no está firmado con un certificado de editor, que es como Windows reconoce a quien publica un programa.
 3. Sigue el instalador. OrchidLights se instala para tu usuario, sin pedir permisos de administrador, y aparece en el menú Inicio.
-4. Ábrelo desde el menú Inicio. La primera vez, el Firewall de Windows pregunta si OrchidLights puede usar la red: permítelo en redes privadas. Por ahí entran los móviles y sale la señal hacia los focos de red.
+4. Ábrelo desde el menú Inicio. La primera vez, el Firewall de Windows pregunta si OrchidLights puede usar la red: permítelo en redes privadas. Por ahí entran los móviles y las tabletas que manejan la mesa.
 
 Si usas un adaptador USB a DMX con chip FTDI, como los de Enttec, Windows instala su controlador la primera vez que lo conectas. Si no lo hace, es el controlador D2XX de la web de FTDI.
 
@@ -210,7 +210,7 @@ La primera orden arranca el motor y hace que arranque solo cada vez que inicias 
 ## Si algo no funciona
 
 - **Windows no deja abrir el instalador.** Si en la ventana «Windows protegió su PC» no aparece *Ejecutar de todas formas*, pulsa antes *Más información*. Si tu equipo es de una empresa, puede que su configuración no permita instalar programas sin firma: pregunta a quien lo administra.
-- **En Windows, los móviles no entran o no sale la señal a la red.** El Firewall de Windows puede haber bloqueado OrchidLights. En *Seguridad de Windows › Firewall y protección de red › Permitir una aplicación a través del firewall*, marca OrchidLights en redes privadas.
+- **En Windows, los móviles no consiguen entrar.** El Firewall de Windows puede haber bloqueado OrchidLights. En *Seguridad de Windows › Firewall y protección de red › Permitir una aplicación a través del firewall*, marca OrchidLights en redes privadas.
 - **macOS no abre la aplicación.** Si el aviso solo deja *Trasladar a la papelera* o dice que está dañada, sigue los pasos de [macOS](#macos) de este tutorial: *Abrir igualmente* en *Privacidad y seguridad*, o la orden `xattr`.
 - **En macOS no sale la señal a los focos de red.** Comprueba que OrchidLights tiene permiso en *Ajustes del Sistema › Privacidad y seguridad › Red local*.
 - **El AppImage no se abre y el mensaje habla de FUSE.** FUSE es un componente de Linux que usan los AppImage para abrirse, y a tu sistema le falta. Arráncalo con `APPIMAGE_EXTRACT_AND_RUN=1` delante, por ejemplo `APPIMAGE_EXTRACT_AND_RUN=1 ./OrchidLights-daemon-x86_64.AppImage --open`. Así lo arrancan las pruebas automáticas del proyecto, que funcionan sin FUSE. La otra solución habitual es instalar la versión 2 de FUSE de tu distribución; en Ubuntu 24.04 el paquete se llama `libfuse2t64`.
