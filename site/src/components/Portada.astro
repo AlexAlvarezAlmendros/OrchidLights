@@ -4,13 +4,11 @@
 // pointer goes; it slows to a stop when the pointer does. On top, the
 // headline and the download; in the middle, the footer of the system with
 // the way to every other page; at the bottom, the name across the width.
-import { ultimaVersion } from '../lib/release'
 import { GITHUB, url } from '../lib/sitio'
 import Flor from './Flor.astro'
 import Icono from './Icono.astro'
 import Titular from './Titular.astro'
 
-const version = await ultimaVersion()
 const letras = [...'OrchidLights']
 const enlaces = [
   { href: url('/como-funciona/'), texto: 'Cómo funciona' },
@@ -22,6 +20,7 @@ const enlaces = [
 
 <div class="pantalla" data-portada>
   <div class="fondo" aria-hidden="true">
+    <div class="encuadre">
     <video
       data-video
       muted
@@ -37,6 +36,7 @@ const enlaces = [
       <source src={url('/video/orquidea.webm')} type='video/webm; codecs="vp9"' />
       <source src={url('/video/orquidea.mp4')} type="video/mp4" />
     </video>
+    </div>
   </div>
 
   <section class="arriba" aria-labelledby="titulo-portada">
@@ -51,7 +51,6 @@ const enlaces = [
       <span data-cta-texto>Descargar OrchidLights</span>
       <span class="ol-dot"></span>
     </a>
-    <p class="ficha data">Gratis · Código abierto · v{version.numero} · Abre tus shows de QLC+</p>
     <p class="aviso caption" data-aviso hidden></p>
   </section>
 
@@ -106,6 +105,17 @@ const enlaces = [
       aviso.textContent = `Aún no hay instalador para ${sistema}: se instala en un equipo con Linux y se maneja desde tu navegador.`
       aviso.hidden = false
     }
+
+    // Where the lead ends, so the flower's tip can stop just under it,
+    // whatever size the headline came out and however many lines it took.
+    const lead = portada.querySelector<HTMLElement>('.ol-lead')!
+    const marcaCima = () => {
+      const fin = lead.getBoundingClientRect().bottom - portada.getBoundingClientRect().top
+      portada.style.setProperty('--cima', `${Math.round(fin + 16)}px`)
+    }
+    marcaCima()
+    window.addEventListener('resize', marcaCima)
+    document.fonts?.ready.then(marcaCima)
 
     const video = portada.querySelector<HTMLVideoElement>('[data-video]')!
     const conPuntero = window.matchMedia('(hover: hover) and (pointer: fine)')
@@ -186,30 +196,55 @@ const enlaces = [
     pointer-events: none;
   }
 
-  /* Wide enough to cover the screen, and low enough that the flower opens
-     below the headline: its top edge starts a quarter of the way down. */
-  .fondo video {
+  /* The frame is placed by the flower, not by its edges. The stem meets the
+     rock 58% of the way down the video, and that point sits at --base, a
+     little below the middle of the screen, so the flower rises from the
+     links towards the headline. Its tip, which sways between 16% and 20%
+     of the way down, never goes above --cima, just under the lead (the
+     script measures it; without the script, an estimate): on a short
+     screen the flower comes down as far as that takes. 170svh wide is what
+     it takes for the rocks to still reach the bottom edge. */
+  .encuadre {
+    --ancho: max(100vw, 170svh);
+    --alto: calc(var(--ancho) * 9 / 16);
+    --base: 62svh;
     position: absolute;
     left: 50%;
-    top: 26%;
     translate: -50% 0;
-    width: max(100%, 160svh);
-    max-width: none;
-    height: auto;
+    top: max(
+      var(--base) - var(--alto) * 0.58,
+      var(--cima, calc(6svh + 11rem)) - var(--alto) * 0.15
+    );
+    width: var(--ancho);
     aspect-ratio: 16 / 9;
+  }
+
+  .encuadre video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
     object-fit: cover;
   }
 
-  /* The video's top edge melts into the black room above it. */
-  .fondo::before {
+  /* The frame's edges melt into the black room around it. */
+  .encuadre::before,
+  .encuadre::after {
     content: '';
     position: absolute;
     z-index: 1;
-    inset: 0 0 auto;
-    height: 48%;
-    background:
-      linear-gradient(var(--ground-deep) 44%, transparent),
-      radial-gradient(70% 100% at 50% 0%, var(--ground-deep) 50%, transparent);
+    inset-inline: 0;
+    height: 12%;
+  }
+
+  .encuadre::before {
+    top: 0;
+    background: linear-gradient(var(--ground-deep), transparent);
+  }
+
+  .encuadre::after {
+    bottom: 0;
+    background: linear-gradient(transparent, var(--ground-deep));
   }
 
   /* --- Top: headline and download ---------------------------------------- */
@@ -226,18 +261,16 @@ const enlaces = [
     padding-top: 6svh;
   }
 
-  .arriba :global(.ol-headline) {
-    text-shadow: 0 4px 30px rgb(0 0 0 / 50%);
+  /* The top petals reach up behind the lead and the button. */
+  .arriba {
+    text-shadow:
+      0 1px 3px rgb(0 0 0 / 60%),
+      0 4px 30px rgb(0 0 0 / 50%);
   }
 
   .arriba .ol-lead {
     margin: var(--space-3) 0 var(--space-7);
     color: var(--ink-muted);
-  }
-
-  .ficha {
-    margin: var(--space-4) 0 0;
-    color: var(--ink-faint);
   }
 
   .aviso {
@@ -274,23 +307,11 @@ const enlaces = [
     margin-bottom: 20px;
   }
 
-  /* Short screens lose the small print first. */
-  @media (max-height: 46rem) {
-    .ficha {
-      display: none;
-    }
-  }
-
   @media (max-width: 45rem) {
-    /* On a phone the video is anchored to the bottom, rocks and all. */
-    .fondo video {
-      top: auto;
-      bottom: -4%;
-      width: max(100%, 125svh);
-    }
-
-    .fondo::before {
-      height: 62%;
+    /* On a phone a frame tall enough to reach the bottom would be too wide
+       for the flower, so the rocks end above the name and melt into black. */
+    .encuadre {
+      --ancho: max(100vw, 125svh);
     }
 
     .arriba .ol-lead {
@@ -319,10 +340,6 @@ const enlaces = [
 
     .centro .ol-footer__copy {
       color: var(--ink-muted);
-    }
-
-    .ficha {
-      display: none;
     }
   }
 

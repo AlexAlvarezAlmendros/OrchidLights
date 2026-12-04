@@ -103,6 +103,10 @@ hasta quedarse quieto. Encima, el titular y la descarga; en el centro, el pie
 del sistema con los enlaces a las demás páginas; abajo, el nombre a sangre.
 No lleva la cabecera ni el pie de las demás páginas (`<Base pantalla>`).
 
+- El vídeo se coloca por la flor, no por sus bordes: el tallo un poco por
+  debajo del centro de la pantalla, y la punta de la flor nunca por encima de
+  la frase del producto (la página mide dónde acaba). En una pantalla baja,
+  la flor baja lo que haga falta.
 - En una pantalla táctil, que no tiene cursor, el vídeo se reproduce solo.
 - Con movimiento reducido se queda en su primer fotograma.
 - Solo una pantalla demasiado baja para las tres franjas (un móvil tumbado)
