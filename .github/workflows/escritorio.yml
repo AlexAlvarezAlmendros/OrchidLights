@@ -1,0 +1,322 @@
+name: escritorio
+
+# The desktop application for Windows and macOS: the same Tauri shell as the
+# Linux .deb and AppImage, wrapping the same daemon, built natively on each
+# system and smoke-tested there before it is uploaded. Linux keeps its own
+# jobs in build.yml.
+#
+# Qt is 6.4, the series Ubuntu 24.04 ships and the daemon is written against:
+# QHttpServer changed shape after it, and three Qt versions for one daemon is
+# three daemons.
+
+on:
+  push:
+    branches: [main, multiplataforma]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: "6.4.3"
+  QT_MODULES: "qthttpserver qtwebsockets qtmultimedia qtserialport"
+
+jobs:
+  windows:
+    name: Windows (MinGW, Qt 6.4)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            web/pnpm-lock.yaml
+            mcp/pnpm-lock.yaml
+
+      - name: Build the web interface
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Bundle the agent package
+        working-directory: mcp
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm bundle
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_mingw
+          dir: ${{ github.workspace }}/qt
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+
+      # The toolchain and the libraries the plugins link: QLC+ builds its
+      # Windows releases the same way.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          path-type: inherit
+          install: >-
+            wget
+            unzip
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-libmad
+            mingw-w64-x86_64-libsndfile
+            mingw-w64-x86_64-flac
+            mingw-w64-x86_64-fftw
+            mingw-w64-x86_64-libusb
+            mingw-w64-x86_64-ntldd
+
+      # The DMX USB plugin talks to FTDI interfaces (Enttec and friends)
+      # through FTDI's own D2XX driver on Windows. Only its import library is
+      # linked here; the DLL comes with the driver Windows installs.
+      - name: D2XX SDK
+        shell: msys2 {0}
+        run: |
+          mkdir -p /c/projects/D2XXSDK
+          cd /c/projects/D2XXSDK
+          wget -q https://qlcplus.org/misc/CDM-v2.12.36.20-WHQL-Certified.zip -O cdm.zip
+          unzip -q cdm.zip
+          cd amd64
+          gendef - ftd2xx64.dll > ftd2xx.def
+          dlltool -k --input-def ftd2xx.def --dllname ftd2xx64.dll --output-lib libftd2xx.a
+
+      - name: Build the daemon
+        shell: msys2 {0}
+        run: |
+          QTDIR=$(cygpath -u "$GITHUB_WORKSPACE")/qt/Qt/$QT_VERSION/mingw_64
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dserver=ON \
+                -DCMAKE_PREFIX_PATH="$QTDIR/lib/cmake"
+          cmake --build build
+          cmake --install build
+
+      - name: Stage the sidecar
+        shell: msys2 {0}
+        run: |
+          export QTDIR=$(cygpath -u "$GITHUB_WORKSPACE")/qt/Qt/$QT_VERSION/mingw_64
+          ./desktop/scripts/collect-sidecar-windows.sh /c/orchidlights
+
+      # From the sidecar alone, with NOTHING else on the PATH: a DLL the
+      # staging missed fails here, not on somebody's laptop at a venue.
+      - name: Smoke the staged daemon
+        shell: pwsh
+        run: |
+          # Git's usr\bin bash: the one in Git\bin prepends its own mingw64\bin,
+          # whose DLLs would cover for one the staging forgot.
+          $env:PATH = "C:\Windows\System32;C:\Windows;C:\Program Files\Git\usr\bin"
+          & "C:\Program Files\Git\usr\bin\bash.exe" desktop/test/sidecar-smoke.sh `
+            desktop/src-tauri/resources/sidecar/orchidlightsd.exe
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Lint the shell
+        working-directory: desktop/src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Build the installer
+        working-directory: desktop/src-tauri
+        run: pnpm dlx @tauri-apps/cli@^2 build --bundles nsis --verbose
+
+      # Installed for real, silently and for the current user, then launched:
+      # the shell must find its sidecar, the daemon must come up with the
+      # fixtures, and the desk must answer on the URL the shell publishes.
+      - name: Install and smoke the application
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Write-Host "installer: $($setup.Name) ($([math]::Round($setup.Length / 1MB)) MB)"
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+          $dir = Join-Path $env:LOCALAPPDATA 'OrchidLights'
+          $exe = Get-ChildItem $dir -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          if (-not $exe) { Get-ChildItem -Recurse $dir | Select-Object -First 40; throw 'the installer left no application' }
+          Write-Host "application: $($exe.FullName)"
+          $app = Start-Process -FilePath $exe.FullName -PassThru
+
+          $home_ = Join-Path $env:USERPROFILE '.orchidlights'
+          $url = $null
+          for ($i = 0; $i -lt 120 -and -not $url; $i++) {
+            Start-Sleep -Milliseconds 500
+            $file = Join-Path $home_ 'desktop-url'
+            if (Test-Path $file) { $url = (Get-Content $file -Raw).Trim() }
+          }
+          if (-not $url) {
+            Get-Content (Join-Path $home_ 'daemon.log') -ErrorAction SilentlyContinue
+            throw 'the shell never published its URL'
+          }
+          $token = (Get-Content (Join-Path $home_ 'api-token') -Raw).Trim()
+          $status = Invoke-RestMethod -Uri "$url/api/v1/status" -Headers @{ Authorization = "Bearer $token" }
+          $status | ConvertTo-Json -Depth 3 | Select-Object -First 30
+          if (-not $status.manufacturers) { throw 'the installed daemon has no fixture library' }
+
+          $ctl = & $exe.FullName --ctl status 2>&1
+          Write-Host "--ctl: $ctl"
+
+          # Closed the way a person closes it: the daemon must die with its
+          # window, and the rig with it.
+          $app.Refresh()
+          if (-not $app.CloseMainWindow()) { throw 'the shell has no window to close' }
+          for ($i = 0; $i -lt 40; $i++) {
+            if (-not (Get-Process orchidlightsd -ErrorAction SilentlyContinue)) { exit 0 }
+            Start-Sleep -Milliseconds 250
+          }
+          Stop-Process -Name orchidlightsd -Force
+          throw 'the daemon outlived its window'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrchidLights-desktop-windows
+          path: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+  macos:
+    name: macOS (Apple silicon, Qt 6.4)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            web/pnpm-lock.yaml
+            mcp/pnpm-lock.yaml
+
+      - name: Build the web interface
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Bundle the agent package
+        working-directory: mcp
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm bundle
+
+      - name: Install dependencies
+        run: brew install ninja pkgconf fftw libsndfile mad libftdi libusb
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          dir: ${{ github.workspace }}/qt
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+
+      - name: Build the daemon
+        run: |
+          QTDIR="$GITHUB_WORKSPACE/qt/Qt/$QT_VERSION/macos"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dserver=ON \
+                -DCMAKE_PREFIX_PATH="$QTDIR/lib/cmake" \
+                -DCMAKE_OSX_ARCHITECTURES=arm64 \
+                -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+          cmake --build build
+          cmake --install build
+
+      - name: Stage the sidecar
+        run: |
+          python3 desktop/scripts/collect-sidecar-macos.py \
+            "$HOME/OrchidLights.app/Contents" \
+            --qt "$GITHUB_WORKSPACE/qt/Qt/$QT_VERSION/macos"
+
+      # With Qt and Homebrew out of reach: a library the staging missed fails
+      # here, not on somebody's laptop at a venue.
+      - name: Smoke the staged daemon
+        run: |
+          mv "$GITHUB_WORKSPACE/qt" "$RUNNER_TEMP/qt-hidden"
+          sudo mv /opt/homebrew/lib /opt/homebrew/lib-hidden
+          sudo mv /opt/homebrew/opt /opt/homebrew/opt-hidden
+          restore() {
+            sudo mv /opt/homebrew/lib-hidden /opt/homebrew/lib
+            sudo mv /opt/homebrew/opt-hidden /opt/homebrew/opt
+            mv "$RUNNER_TEMP/qt-hidden" "$GITHUB_WORKSPACE/qt"
+          }
+          trap restore EXIT
+          QT_PLUGIN_PATH="$PWD/desktop/src-tauri/resources/sidecar/PlugIns" \
+            desktop/test/sidecar-smoke.sh desktop/src-tauri/resources/sidecar/MacOS/orchidlightsd
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Lint the shell
+        working-directory: desktop/src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Build the application and the disk image
+        working-directory: desktop/src-tauri
+        run: pnpm dlx @tauri-apps/cli@^2 build --bundles app,dmg --verbose
+
+      # The application from the disk image, launched for real: the shell must
+      # find its sidecar inside Contents/Resources, the daemon must come up
+      # with the fixtures, and the desk must answer on the URL it publishes.
+      - name: Smoke the application
+        run: |
+          set -eu
+          DMG=$(ls desktop/src-tauri/target/release/bundle/dmg/*.dmg | head -1)
+          echo "disk image: $DMG ($(du -h "$DMG" | cut -f1))"
+          MNT=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG"
+          cp -R "$MNT"/*.app "$RUNNER_TEMP/"
+          hdiutil detach "$MNT"
+          APP=$(ls -d "$RUNNER_TEMP"/*.app | head -1)
+          codesign --verify --verbose "$APP" || true
+          "$APP/Contents/MacOS/"* > "$RUNNER_TEMP/shell.log" 2>&1 &
+          SHELL_PID=$!
+          URL=""
+          for _ in $(seq 1 120); do
+            URL=$(cat "$HOME/.orchidlights/desktop-url" 2>/dev/null || true)
+            [ -n "$URL" ] && break
+            sleep 0.5
+          done
+          [ -n "$URL" ] || { cat "$RUNNER_TEMP/shell.log"; cat "$HOME/.orchidlights/daemon.log" || true; exit 1; }
+          TOKEN=$(cat "$HOME/.orchidlights/api-token")
+          STATUS=$(curl -sf -H "Authorization: Bearer $TOKEN" "$URL/api/v1/status")
+          echo "$STATUS" | head -c 400; echo
+          echo "$STATUS" | grep -q '"manufacturers"' || { echo "::error::no fixture library"; exit 1; }
+          "$APP/Contents/MacOS/"* --ctl status || echo "--ctl failed (Node missing?)"
+          kill -TERM $SHELL_PID
+          for _ in $(seq 1 40); do
+            pgrep -x orchidlightsd > /dev/null || exit 0
+            sleep 0.25
+          done
+          echo "::error::the daemon outlived its shell"; exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrchidLights-desktop-macos
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error

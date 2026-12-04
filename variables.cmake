@@ -19,7 +19,7 @@ endif()
 
 if(server)
     add_definitions(-DORCHID_SERVER)
-    set(APPVERSION "0.2.0 GIT")
+    set(APPVERSION "0.3.0 GIT")
 elseif(qmlui)
     add_definitions(-DQMLUI)
     set(APPVERSION "5.3.0 GIT")
@@ -137,6 +137,14 @@ endif ()
 if (ANDROID)
     set(USERDATADIR ".orchidlights")
 elseif (IOS)
+    set(USERDATADIR ".orchidlights")
+endif ()
+
+# The daemon keeps its token, its settings and its log in ~/.orchidlights on
+# every system: the desktop shell, orchidctl and the MCP server all look for
+# them there, and a second spelling per platform is a desk the agents cannot
+# find.
+if (server)
     set(USERDATADIR ".orchidlights")
 endif ()
 

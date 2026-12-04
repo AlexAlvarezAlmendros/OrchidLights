@@ -2,9 +2,13 @@
 //!
 //! Two worlds:
 //!
-//!  - **Installed**: everything sits in the bundle's resource directory,
-//!    mirroring the AppImage layout the project already ships (`bin/`,
+//!  - **Installed**: everything sits in the bundle's resource directory. On
+//!    Linux it mirrors the AppImage layout the project already ships (`bin/`,
 //!    `lib/`, `qtplugins/`, `plugins/orchidlights/`, `share/orchidlights/`).
+//!    On Windows and macOS it keeps QLC+'s own layouts, the ones the engine's
+//!    compiled-in relative paths expect: flat next to `orchidlightsd.exe` on
+//!    Windows, and `MacOS/`, `Frameworks/`, `PlugIns/`, `Resources/` on
+//!    macOS.
 //!  - **Development**: nothing is installed, so nothing is guessed. The
 //!    `ORCHID_SIDECAR` environment variable names the daemon binary and the
 //!    data directories are derived from the repository around it, with
@@ -22,20 +26,64 @@ pub fn resolve(resource_dir: Option<PathBuf>) -> Result<Layout, String> {
     }
 
     if let Some(resources) = resource_dir {
-        let root = resources.join("sidecar");
-        if root.join("bin/orchidlightsd").exists() {
-            return Ok(Layout {
-                daemon: root.join("bin/orchidlightsd"),
-                fixtures: root.join("share/orchidlights/fixtures"),
-                plugins: root.join("plugins/orchidlights"),
-                web: root.join("share/orchidlights/web"),
-                lib_dir: Some(root.join("lib")),
-                qt_plugin_dir: Some(root.join("qtplugins")),
-            });
+        let layout = installed(&resources.join("sidecar"));
+        if layout.daemon.exists() {
+            return Ok(layout);
         }
     }
 
     Err("no hay daemon: ni recursos empaquetados ni ORCHID_SIDECAR apuntando a un build".into())
+}
+
+#[cfg(target_os = "windows")]
+fn installed(root: &Path) -> Layout {
+    // The DLLs and Qt's own plugins sit next to the executable, where Windows
+    // and Qt look first: nothing to point at.
+    Layout {
+        daemon: root.join("orchidlightsd.exe"),
+        fixtures: root.join("Fixtures"),
+        plugins: root.join("Plugins"),
+        web: root.join("web"),
+        lib_dir: None,
+        qt_plugin_dir: None,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn installed(root: &Path) -> Layout {
+    // The libraries are found through the install names the staging script
+    // rewrote; Qt's plugins share PlugIns/ with ours, one level down.
+    Layout {
+        daemon: root.join("MacOS/orchidlightsd"),
+        fixtures: root.join("Resources/Fixtures"),
+        plugins: root.join("PlugIns"),
+        web: root.join("Resources/web"),
+        lib_dir: None,
+        qt_plugin_dir: Some(root.join("PlugIns")),
+    }
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn installed(root: &Path) -> Layout {
+    Layout {
+        daemon: root.join("bin/orchidlightsd"),
+        fixtures: root.join("share/orchidlights/fixtures"),
+        plugins: root.join("plugins/orchidlights"),
+        web: root.join("share/orchidlights/web"),
+        lib_dir: Some(root.join("lib")),
+        qt_plugin_dir: Some(root.join("qtplugins")),
+    }
+}
+
+/// Where the MCP server and the CLI travel inside the sidecar, as one `.mjs`
+/// file each. (Linux reaches them through its shell launcher instead.)
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub fn agent_dir(root: &Path) -> PathBuf {
+    if cfg!(target_os = "windows") {
+        root.join("mcp")
+    } else {
+        root.join("Resources/mcp")
+    }
 }
 
 /// The uninstalled world: daemon from the build tree, data from the repo.
@@ -102,8 +150,9 @@ fn env_dir(name: &str, fallback: PathBuf) -> Result<PathBuf, String> {
 /// writes the daemon's log next to it. One directory for both programs, so
 /// "where do I look" has one answer.
 pub fn user_dir() -> Result<PathBuf, String> {
-    let home = std::env::var("HOME").map_err(|_| "sin HOME")?;
-    let dir = PathBuf::from(home).join(".orchidlights");
+    let dir = home()
+        .ok_or("sin directorio de usuario")?
+        .join(".orchidlights");
     std::fs::create_dir_all(&dir).map_err(|e| format!("no puedo crear {}: {e}", dir.display()))?;
     Ok(dir)
 }
@@ -113,4 +162,19 @@ pub fn read_token(user_dir: &Path) -> Option<String> {
         .ok()
         .map(|token| token.trim().to_string())
         .filter(|token| !token.is_empty())
+}
+
+/// The user's home, where the daemon (through Qt) keeps `.orchidlights` too.
+/// Windows has no HOME of its own; its profile is USERPROFILE, which is what
+/// Qt and Node read there as well.
+pub fn home() -> Option<PathBuf> {
+    let names: &[&str] = if cfg!(windows) {
+        &["USERPROFILE", "HOME"]
+    } else {
+        &["HOME"]
+    };
+    names
+        .iter()
+        .find_map(|name| std::env::var_os(name).filter(|value| !value.is_empty()))
+        .map(PathBuf::from)
 }

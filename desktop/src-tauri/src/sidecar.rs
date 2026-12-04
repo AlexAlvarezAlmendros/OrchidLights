@@ -110,6 +110,15 @@ impl Sidecar {
         if let Some(path) = project {
             command.arg(path);
         }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // A console program started from a windowed one gets a console
+            // window of its own unless told otherwise: a black box over the
+            // desk that, if someone closes it, takes the engine with it.
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
 
         let mut child = command.spawn()?;
 
@@ -263,6 +272,7 @@ impl Sidecar {
         *guard = None;
     }
 
+    #[cfg(unix)]
     fn pid(&self) -> Option<u32> {
         let guard = self.child.lock().expect("sidecar lock");
         guard.as_ref().map(|c| c.id())
