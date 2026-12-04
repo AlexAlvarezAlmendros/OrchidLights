@@ -1,6 +1,6 @@
 ---
 title: "Instalar OrchidLights y abrir el show de demostración"
-description: "Tendrás OrchidLights instalado en tu ordenador con Linux y el show de demostración «Sala Orquídea» abierto, listo para probar sus botones sin encender ningún foco."
+description: "Tendrás OrchidLights instalado en tu ordenador, con Windows, macOS o Linux, y el show de demostración «Sala Orquídea» abierto, listo para probar sus botones sin encender ningún foco."
 order: 1
 duration: "15 min"
 level: "Básico"
@@ -8,13 +8,15 @@ manual: ["01-primeros-pasos", "02-barra-del-show", "03-patch", "07-planta-y-esce
 cover: "img/01-ventana.png"
 ---
 
-Este tutorial explica cómo instalar OrchidLights en un ordenador con Linux y cómo abrir el show de demostración, llamado «Sala Orquídea». Sirve para tener el programa funcionando y ver un show completo antes de montar el tuyo: por ejemplo, para pulsar sus botones y ver en pantalla de qué color se pone cada foco, sin tener ningún foco conectado.
+Este tutorial explica cómo instalar OrchidLights en un ordenador con Windows, macOS o Linux, y cómo abrir el show de demostración, llamado «Sala Orquídea». Sirve para tener el programa funcionando y ver un show completo antes de montar el tuyo: por ejemplo, para pulsar sus botones y ver en pantalla de qué color se pone cada foco, sin tener ningún foco conectado.
 
 ## Qué necesitas
 
-- Un ordenador con Linux de 64 bits para procesadores Intel o AMD. En las descargas, este tipo de ordenador se indica como `x86_64` o `amd64`. OrchidLights no tiene versiones para Windows ni para macOS.
-- Una terminal: la ventana donde se escriben órdenes. Los pasos se indican con órdenes para que puedas copiarlas.
-- Permiso de administrador (`sudo`), solo si instalas el paquete `.deb`.
+- Un ordenador con uno de estos sistemas:
+  - Windows 10 u 11 de 64 bits.
+  - Un Mac con Apple silicon (M1 o posterior) y macOS 15 Sequoia o posterior. Los Mac con procesador Intel todavía no tienen versión.
+  - Linux de 64 bits para procesadores Intel o AMD. En las descargas, este tipo de ordenador se indica como `x86_64` o `amd64`.
+- En Linux, una terminal: la ventana donde se escriben órdenes. Los pasos se indican con órdenes para que puedas copiarlas. Y permiso de administrador (`sudo`), solo si instalas el paquete `.deb`.
 - Ningún foco. Todo este tutorial funciona sin aparatos conectados.
 
 ## Antes de elegir: las dos partes del programa
@@ -28,30 +30,54 @@ La interfaz se ve en una ventana propia, si usas la aplicación de escritorio, o
 
 ## Paso 1: elige qué descargar
 
-Ve a la página [Descargas](/descargas/). Hay tres archivos, y solo necesitas uno:
+Ve a la página [Descargas](/descargas/). Hay un archivo para Windows, uno para macOS y tres para Linux, y solo necesitas uno:
 
 | Archivo | Qué es | Cuándo elegirlo |
 |---|---|---|
+| `OrchidLights_<versión>_x64-setup.exe` | El instalador de la aplicación de escritorio para Windows. Se instala para tu usuario, sin permisos de administrador. | Si usas Windows. |
+| `OrchidLights_<versión>_aarch64.dmg` | La aplicación de escritorio para macOS, dentro de una imagen de disco: un archivo que se abre como si fuera una carpeta. | Si usas un Mac con Apple silicon. |
 | `OrchidLights_<versión>_amd64.deb` | La aplicación de escritorio, como paquete de instalación de Debian y Ubuntu. Queda en el menú de aplicaciones y abre los archivos de show con doble clic. | Si usas Debian o Ubuntu. Es la opción recomendada. |
 | `OrchidLights_<versión>_amd64.AppImage` | La misma aplicación de escritorio, en un único archivo que se ejecuta sin instalar nada. Necesita que el sistema tenga WebKitGTK 2.38 o posterior, una librería que dibuja la ventana. | Si usas otra distribución de Linux, o si quieres probar sin instalar. |
 | `OrchidLights-daemon-x86_64.AppImage` | Solo el motor, sin ventana. La interfaz se abre en el navegador de ese ordenador o de otro. | Para un ordenador fijo en una sala que funciona sin pantalla, o si prefieres usar el navegador. |
 
 Un **AppImage** es un archivo que contiene el programa entero. No se instala: se le da permiso para ejecutarse y se abre.
 
-Junto a los tres archivos está `SHA256SUMS.txt`. Sirve para comprobar que la descarga ha llegado completa y sin cambios. Es opcional. Si lo has descargado en la misma carpeta, escribe:
+Junto a los archivos está `SHA256SUMS.txt`. Sirve para comprobar que la descarga ha llegado completa y sin cambios. Es opcional. Si lo has descargado en la misma carpeta, en Linux escribe:
 
 ```bash
 cd ~/Descargas
 sha256sum -c --ignore-missing SHA256SUMS.txt
 ```
 
-La orden revisa los archivos que tengas descargados. Si alguno no coincide, lo marca como fallido: en ese caso, vuelve a descargarlo.
+En macOS la orden es `shasum -a 256 -c --ignore-missing SHA256SUMS.txt`, en la Terminal. Revisa los archivos que tengas descargados, y si alguno no coincide lo marca como fallido: en ese caso, vuelve a descargarlo. En Windows, `Get-FileHash` en PowerShell da la suma del instalador, que tiene que ser igual a la que enseña la página de descargas.
 
 ## Paso 2: instala o prepara el programa
 
 Sigue solo el apartado del archivo que hayas elegido.
 
-### Aplicación de escritorio, paquete `.deb`
+### Windows
+
+1. Abre el archivo `OrchidLights_<versión>_x64-setup.exe`.
+2. Si aparece la ventana «Windows protegió su PC», pulsa *Más información* y después *Ejecutar de todas formas*. El aviso sale porque el instalador todavía no está firmado con un certificado de editor, que es como Windows reconoce a quien publica un programa.
+3. Sigue el instalador. OrchidLights se instala para tu usuario, sin pedir permisos de administrador, y aparece en el menú Inicio.
+4. Ábrelo desde el menú Inicio. La primera vez, el Firewall de Windows pregunta si OrchidLights puede usar la red: permítelo en redes privadas. Por ahí entran los móviles y las tabletas que manejan la mesa.
+
+Si usas un adaptador USB a DMX con chip FTDI, como los de Enttec, Windows instala su controlador la primera vez que lo conectas. Si no lo hace, es el controlador D2XX de la web de FTDI.
+
+### macOS
+
+1. Abre el archivo `OrchidLights_<versión>_aarch64.dmg`. Se abre una ventana con la aplicación.
+2. Arrastra **OrchidLights** a la carpeta *Aplicaciones*.
+3. Ábrelo desde *Aplicaciones*. La primera vez, macOS no lo abre porque la aplicación todavía no está firmada por Apple, y muestra un aviso: pulsa *Hecho*. Después ve a *Ajustes del Sistema › Privacidad y seguridad*, baja hasta el mensaje sobre OrchidLights y pulsa *Abrir igualmente*. Solo hace falta la primera vez.
+4. Acepta el permiso de **red local** que pide al arrancar. Sin él, la señal no sale a los focos de red ni entran los móviles. Si usas el audio para seguir el tempo de la música, también pedirá el micrófono.
+
+Si macOS dice que la aplicación «está dañada y no se puede abrir», no lo está: es la marca que pone macOS a lo descargado de internet. Quítala escribiendo esto en la Terminal, y ábrela otra vez:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/OrchidLights.app
+```
+
+### Linux: aplicación de escritorio, paquete `.deb`
 
 1. Abre una terminal en la carpeta de la descarga e instala el paquete. Cambia `<versión>` por el número que tenga tu archivo, por ejemplo `0.2.0`:
 
@@ -70,7 +96,7 @@ Sigue solo el apartado del archivo que hayas elegido.
 
 El paquete instala también dos órdenes para usuarios avanzados: `orchidctl`, para manejar el programa desde la terminal, y `orchidlights-mcp`, para conectarlo a un agente de inteligencia artificial. Las dos necesitan Node.js 18 o posterior. El resto del programa no lo necesita.
 
-### Aplicación de escritorio, AppImage
+### Linux: aplicación de escritorio, AppImage
 
 1. Dale permiso de ejecución y ábrelo:
 
@@ -84,7 +110,7 @@ El paquete instala también dos órdenes para usuarios avanzados: `orchidctl`, p
 
 El AppImage no se añade al menú de aplicaciones ni abre los archivos de show con doble clic. La orden `orchidctl` se usa así: `./OrchidLights_<versión>_amd64.AppImage --ctl status`.
 
-### Solo el motor, AppImage del motor
+### Linux: solo el motor, AppImage del motor
 
 1. Dale permiso de ejecución y arráncalo con la opción `--open`, que abre la interfaz en el navegador:
 
@@ -126,7 +152,7 @@ Los archivos `.qxw` son proyectos de OrchidLights. Es el mismo formato que usa Q
 1. Pulsa el nombre del proyecto, arriba a la izquierda. Se abre el menú del proyecto.
 2. Pulsa *Abrir…* y elige el archivo `sala-orquidea.qxw`.
 
-Si instalaste el `.deb`, también puedes abrirlo con doble clic en el archivo, o con la orden `orchidlights-desktop ~/Descargas/sala-orquidea.qxw`.
+Si instalaste el `.deb` en Linux, también puedes abrirlo con doble clic en el archivo, o con la orden `orchidlights-desktop ~/Descargas/sala-orquidea.qxw`. En Windows y macOS, ábrelo desde el menú del proyecto.
 
 **Con el motor solo:** para el motor si estaba en marcha (`Ctrl+C`) y arráncalo con el archivo al final:
 
@@ -170,7 +196,7 @@ La aplicación de escritorio arranca el motor abierto a la red, para que puedas 
 
 ## Dejarlo funcionando como servicio
 
-Un servicio es un programa que funciona en segundo plano, sin ventana. Sirve para que el motor siga funcionando aunque cierres la sesión del ordenador, por ejemplo en un equipo fijo de una sala.
+Un servicio es un programa que funciona en segundo plano, sin ventana. Sirve para que el motor siga funcionando aunque cierres la sesión del ordenador, por ejemplo en un equipo fijo de una sala. Solo está disponible en Linux.
 
 El servicio de OrchidLights se instala cuando compilas el programa desde su código fuente y lo instalas en el sistema. El paquete `.deb` y los AppImage no lo traen. Con esa instalación, se activa así:
 
@@ -183,6 +209,10 @@ La primera orden arranca el motor y hace que arranque solo cada vez que inicias 
 
 ## Si algo no funciona
 
+- **Windows no deja abrir el instalador.** Si en la ventana «Windows protegió su PC» no aparece *Ejecutar de todas formas*, pulsa antes *Más información*. Si tu equipo es de una empresa, puede que su configuración no permita instalar programas sin firma: pregunta a quien lo administra.
+- **En Windows, los móviles no consiguen entrar.** El Firewall de Windows puede haber bloqueado OrchidLights. En *Seguridad de Windows › Firewall y protección de red › Permitir una aplicación a través del firewall*, marca OrchidLights en redes privadas.
+- **macOS no abre la aplicación.** Si el aviso solo deja *Trasladar a la papelera* o dice que está dañada, sigue los pasos de [macOS](#macos) de este tutorial: *Abrir igualmente* en *Privacidad y seguridad*, o la orden `xattr`.
+- **En macOS no sale la señal a los focos de red.** Comprueba que OrchidLights tiene permiso en *Ajustes del Sistema › Privacidad y seguridad › Red local*.
 - **El AppImage no se abre y el mensaje habla de FUSE.** FUSE es un componente de Linux que usan los AppImage para abrirse, y a tu sistema le falta. Arráncalo con `APPIMAGE_EXTRACT_AND_RUN=1` delante, por ejemplo `APPIMAGE_EXTRACT_AND_RUN=1 ./OrchidLights-daemon-x86_64.AppImage --open`. Así lo arrancan las pruebas automáticas del proyecto, que funcionan sin FUSE. La otra solución habitual es instalar la versión 2 de FUSE de tu distribución; en Ubuntu 24.04 el paquete se llama `libfuse2t64`.
 - **El AppImage de escritorio no arranca.** Una causa posible es que al sistema le falte WebKitGTK 2.38 o posterior, que este AppImage necesita. Si usas Debian o Ubuntu, instala el paquete `.deb`: `apt` instala lo que falte.
 - **El motor se cierra al arrancar y dice `Could not listen on 127.0.0.1:9998`.** Otro programa ya usa ese puerto, normalmente otra copia de OrchidLights o la aplicación de escritorio. Ciérralo, o arranca el motor con `--port 9999` y entra en `http://127.0.0.1:9999`.

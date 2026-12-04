@@ -9,7 +9,7 @@
 // The screens move: the console is a video and the rest are GIFs, all filmed
 // on a real desk by capturas/animadas.mjs. Each GIF has its first frame as a
 // still, which is what a visitor who asked for reduced motion gets.
-import { ultimaVersion } from '../lib/release'
+import { sistemas, ultimaVersion } from '../lib/release'
 import { url } from '../lib/sitio'
 import Icono from './Icono.astro'
 import Titular from './Titular.astro'
@@ -251,7 +251,7 @@ const conexiones = [
     <div class="envoltura cabeza centrada">
       <Titular id="titulo-cierre" class="grande" texto="Enciende *la sala*" />
       <p class="lead entradilla sube" data-revela>
-        Gratis y libre. La versión {version.numero}, para Linux.
+        Gratis y libre. La versión {version.numero}, para {sistemas(version)}.
       </p>
       <div class="acciones sube" data-revela>
         <a class="ol-btn button" href={url('/descargas/')} data-cta>
