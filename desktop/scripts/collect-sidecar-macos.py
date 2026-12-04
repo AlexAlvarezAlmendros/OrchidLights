@@ -71,11 +71,25 @@ def own_id(path):
 def dependencies(path):
     me = own_id(path)
     deps = []
-    for line in run("otool", "-L", str(path)).splitlines()[1:]:
+    # A universal binary prints one "file (architecture x):" header per
+    # architecture; the references are the indented lines under them.
+    for line in run("otool", "-L", str(path)).splitlines():
+        if not line[:1].isspace():
+            continue
         dep = line.strip().split(" (compatibility")[0].strip()
-        if dep and dep != me:
+        if dep and dep != me and dep not in deps:
             deps.append(dep)
     return deps
+
+
+def thin(path):
+    """Qt ships universal binaries; the package is for Apple silicon only,
+    and the Intel half would double Qt's weight in it for nothing."""
+    archs = run("lipo", "-archs", str(path)).split()
+    if len(archs) > 1 and "arm64" in archs:
+        slim = path.with_name(path.name + ".arm64")
+        run("lipo", "-thin", "arm64", str(path), "-output", str(slim))
+        os.replace(slim, path)
 
 
 def rpaths(path):
@@ -163,6 +177,7 @@ def main():
             continue
         done.add(path)
         path.chmod(path.stat().st_mode | stat.S_IWUSR)
+        thin(path)
         if path.parent == OUT / "Frameworks":
             run("install_name_tool", "-id", f"{FRAMEWORKS}/{path.name}", str(path))
         for dep in dependencies(path):
