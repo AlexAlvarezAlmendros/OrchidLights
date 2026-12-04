@@ -210,7 +210,10 @@ dentro):
 
 La opción `-Dserver=ON` excluye del build las dos interfaces de escritorio
 heredadas y el `webaccess` antiguo. Sin ella, el árbol sigue compilando QLC+ tal
-cual venía de upstream, lo que resulta útil para comparar comportamientos.
+cual venía de upstream, lo que resulta útil para comparar comportamientos. Esa
+compilación se usa desde el árbol (`cmake --build build --target run`): el
+empaquetado de QLC+ (`debian/`, los `create-*.sh`, los instaladores de Windows
+y macOS) se ha retirado, porque OrchidLights hace sus propios paquetes.
 
 ## La librería de fixtures
 
@@ -609,6 +612,15 @@ pierde nada del show, y el documento de `orchidctl export` lleva las dos cosas.
 
 Apache License 2.0, heredada de QLC+. Consulta [`NOTICE`](NOTICE) para la
 atribución completa y la declaración de cambios.
+
+Los paquetes llevan además las bibliotecas sobre las que corre la mesa: Qt,
+ICU, FFTW y, en el AppImage de escritorio, GTK y WebKit. Dos de ellas son GPL
+(Qt HTTP Server y FFTW), así que los programas empaquetados se distribuyen, en
+conjunto, bajo la GPL-3, con su código en este repositorio; el código de
+OrchidLights sigue bajo la Apache 2.0. Cada paquete trae `COPYING`, `NOTICE` y
+`THIRD-PARTY-NOTICES.txt`, con la licencia, el copyright y el código fuente de
+cada biblioteca. Los escribe `platforms/linux/avisos-terceros.mjs` al
+empaquetar, a partir de lo que el paquete lleva de verdad.
 
 OrchidLights **no está afiliado ni respaldado por el proyecto QLC+**. Si
 encuentras un fallo aquí, repórtalo aquí — no en el repositorio de upstream.

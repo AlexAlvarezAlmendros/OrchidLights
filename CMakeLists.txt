@@ -260,15 +260,21 @@ if(NOT TARGET uninstall)
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake)
 endif()
 
-SET(CPACK_GENERATOR "DEB")
+# CPack packages the OrchidLights build only; the legacy QLC+ build is for
+# comparing behaviour from the build tree, not for distribution.
 if(server)
+    SET(CPACK_GENERATOR "DEB")
     set(CPACK_PACKAGE_NAME "orchidlights")
     SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "Alex Alvarez") #required
-else()
-    set(CPACK_PACKAGE_NAME "qlcplus")
-    SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "Massimo Callegari") #required
+    INCLUDE(CPack)
 endif()
-INCLUDE(CPack)
+
+# The licence and the NOTICE travel with every install (Apache License 2.0,
+# sections 4(a) and 4(d)). The headless AppImage and the desktop sidecar are
+# both made from this install, so this one rule covers every package; the
+# third-party notices are written next to them when a bundle is assembled
+# (platforms/linux/avisos-terceros.mjs).
+install(FILES COPYING NOTICE DESTINATION ${INSTALLROOT}/${DATADIR})
 
 # Leave this on the last row of this file
 add_subdirectory(platforms)

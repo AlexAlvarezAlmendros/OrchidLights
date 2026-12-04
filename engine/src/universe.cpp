@@ -4,6 +4,11 @@
 
   Copyright (c) Massimo Callegari
 
+  Changed by OrchidLights in 2026:
+  slotGMValueChanged() recomputes every channel, so switching the
+  grand master from all channels to intensity puts the other channels back.
+  See NOTICE for every change made by OrchidLights.
+
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
   You may obtain a copy of the License at
