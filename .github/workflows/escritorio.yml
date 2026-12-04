@@ -290,13 +290,14 @@ jobs:
           cmake --build build
           cmake --install build
 
-      # Where it was built, against the real Qt: a crash here is the daemon's
-      # or Qt's, not the staging's. On a crash, lldb says where.
+      # In the build tree, whose rpath still points at the real Qt (the
+      # installed copy has lost it): a crash here is the daemon's or Qt's, not
+      # the staging's. On a crash, lldb says where.
       - name: Run the daemon where it was built
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          DAEMON="$HOME/OrchidLights.app/Contents/MacOS/orchidlightsd"
+          DAEMON=build/server/src/orchidlightsd
           "$DAEMON" --version || {
             lldb --batch -o run -k "bt 40" -k "image list" -- "$DAEMON" --version || true
             exit 1
@@ -357,6 +358,7 @@ jobs:
           hdiutil detach "$MNT"
           APP=$(ls -d "$RUNNER_TEMP"/*.app | head -1)
           codesign --verify --verbose "$APP" || true
+          echo "application: $(ls "$APP/Contents/MacOS")"
           "$APP/Contents/MacOS/"* > "$RUNNER_TEMP/shell.log" 2>&1 &
           SHELL_PID=$!
           URL=""

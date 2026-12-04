@@ -56,6 +56,23 @@ claude mcp add orchidlights -- /ruta/a/OrchidLights_amd64.AppImage --mcp
 La ruta del AppImage es la que se queda fija; el puerto se descubre igual que
 con el `.deb`.
 
+En Windows y en macOS tampoco queda nada en el PATH, y la aplicación responde
+igual. En Windows, `orchidctl` desde una terminal es el `orchidctl.cmd` de la
+instalación: una terminal no espera a un programa con ventana, y la aplicación
+lo es. Un cliente MCP sí espera, y habla con ella por tubos.
+
+```powershell
+# Windows
+claude mcp add orchidlights -- "$env:LOCALAPPDATA\OrchidLights\orchidlights-desktop.exe" --mcp
+& "$env:LOCALAPPDATA\OrchidLights\sidecar\orchidctl.cmd" status
+```
+
+```bash
+# macOS
+claude mcp add orchidlights -- /Applications/OrchidLights.app/Contents/MacOS/orchidlights-desktop --mcp
+/Applications/OrchidLights.app/Contents/MacOS/orchidlights-desktop --ctl status
+```
+
 > **Node no viaja en el paquete.** El servidor MCP entero cabe en un fichero de
 > 1 MB, pero el runtime son 119 MB y doblarían el peso del bundle por algo que
 > muchos no usarán. El `.deb` recomienda `nodejs`, así que un `apt install`
