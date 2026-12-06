@@ -192,6 +192,18 @@ The demo show is already set up for practice. Its universe “Escenario” (Stag
 
 > **Before you connect real lights**, check which output each universe has. If a universe sends over the network, the lights connected to that network turn on as soon as you press a button.
 
+## If you use an ENTTEC USB interface
+
+ENTTEC's USB to DMX interfaces connect the computer to the lights through a USB cable. When you plug one in, it appears by name in the *Salida* (Output) and *Entrada* (Input) lists of each universe, in *Build › Patch › Universos*. This is what each one can do:
+
+| Interface | What it can do |
+|---|---|
+| **Open DMX USB** (70303) | One universe of output. It cannot receive DMX. |
+| **DMX USB Pro** (70304) | One universe, either output or input, but not both at once. If you choose the same Pro as both the input and the output, the program uses it in only one of the two directions. |
+| **DMX USB Pro Mk2** (70314) | Two ports. Port 1 is output or input; port 2 is output or MIDI. |
+
+To use the MIDI of the Pro Mk2 you need ENTTEC's MIDI breakout accessory, which is sold separately. While MIDI is in use, port 2 does not send DMX.
+
 ## Open it from a phone
 
 The desktop app starts the engine open to the network, so that you can connect from a phone or a tablet. With the engine only, you have to start it with `--listen-all`. In both cases, each phone needs to be registered in *Settings › Devices*. This is explained in [Control the lights from your phone](/en/tutorials/control-from-phone/).
