@@ -49,6 +49,22 @@ muevan sus faders motorizados cuando algo cambia en el programa.
 > **Si la lista de salidas está vacía**, el programa se arrancó con la opción
 > `--no-output`, que desactiva las salidas. Arráncalo sin esa opción.
 
+### Adaptadores USB de ENTTEC
+
+Los adaptadores USB a DMX de ENTTEC conectan el ordenador con los focos por un
+cable USB. Al enchufar uno, aparece con su nombre en las listas *Salida* y
+*Entrada* de cada universo. Esto es lo que puede hacer cada uno:
+
+| Adaptador | Qué puede hacer |
+|---|---|
+| **Open DMX USB** (70303) | Un universo de salida. No recibe DMX. |
+| **DMX USB Pro** (70304) | Un universo, de salida o de entrada, pero no las dos cosas a la vez. Si eliges el mismo Pro como entrada y como salida, el programa solo lo usa en una de las dos direcciones. |
+| **DMX USB Pro Mk2** (70314) | Dos puertos. El 1 es de salida o de entrada; el 2, de salida o MIDI. |
+
+Para usar el MIDI del Pro Mk2 hace falta el accesorio de MIDI de ENTTEC
+(*MIDI breakout*), que se vende aparte. Mientras el MIDI está en uso, el
+puerto 2 no envía DMX.
+
 ### El mapa del universo
 
 El mapa del universo es un dibujo de los 512 canales que muestra cuáles están

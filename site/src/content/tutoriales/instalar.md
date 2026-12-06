@@ -191,6 +191,18 @@ El show de demostración ya está preparado para practicar. Su universo «Escena
 
 > **Antes de conectar focos de verdad**, comprueba qué salida tiene cada universo. Si un universo envía por la red, los focos conectados a esa red se encienden en cuanto pulses un botón.
 
+## Si usas un adaptador USB de ENTTEC
+
+Los adaptadores USB a DMX de ENTTEC conectan el ordenador con los focos por un cable USB. Al enchufar uno, aparece con su nombre en las listas *Salida* y *Entrada* de cada universo, en *Montaje › Patch › Universos*. Esto es lo que puede hacer cada uno:
+
+| Adaptador | Qué puede hacer |
+|---|---|
+| **Open DMX USB** (70303) | Un universo de salida. No recibe DMX. |
+| **DMX USB Pro** (70304) | Un universo, de salida o de entrada, pero no las dos cosas a la vez. Si eliges el mismo Pro como entrada y como salida, el programa solo lo usa en una de las dos direcciones. |
+| **DMX USB Pro Mk2** (70314) | Dos puertos. El 1 es de salida o de entrada; el 2, de salida o MIDI. |
+
+Para usar el MIDI del Pro Mk2 hace falta el accesorio de MIDI de ENTTEC (*MIDI breakout*), que se vende aparte. Mientras el MIDI está en uso, el puerto 2 no envía DMX.
+
 ## Abrirlo desde un móvil
 
 La aplicación de escritorio arranca el motor abierto a la red, para que puedas entrar desde un móvil o una tableta. Con el motor solo, hay que arrancarlo con `--listen-all`. En los dos casos, cada móvil necesita darse de alta en *Ajustes › Dispositivos*. Se explica en [Manejar las luces desde el móvil](/tutoriales/movil/).
