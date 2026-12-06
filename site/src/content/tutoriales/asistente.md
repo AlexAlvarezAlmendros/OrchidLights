@@ -6,6 +6,7 @@ duration: "15 min"
 level: "Básico"
 manual: ["09-asistente", "11-ajustes-y-atajos", "02-barra-del-show"]
 cover: "img/10-asistente.png"
+seoTitle: "Asistente de IA para iluminación DMX: monta un show hablando"
 ---
 
 El Asistente es un chat con una inteligencia artificial (IA) que crea y cambia el proyecto por ti. Sirve para montar un show escribiendo lo que quieres con tus palabras, en lugar de hacerlo pantalla a pantalla: por ejemplo, escribes «añade seis focos PAR LED en el universo 1 y una escena azul», y el Asistente crea los focos y la escena.

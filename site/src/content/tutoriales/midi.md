@@ -6,6 +6,7 @@ duration: "20 min"
 level: "Intermedio"
 manual: ["03-patch", "05-consola", "02-barra-del-show", "12-escritorio-y-agentes"]
 cover: "img/03-perfiles-entrada.png"
+seoTitle: "Controlar luces DMX con un controlador MIDI"
 ---
 
 Un controlador MIDI es un aparato con botones, faders (controles deslizantes) y ruedas físicos que se conecta al ordenador, normalmente por USB. MIDI es el sistema de conexión que usan estos aparatos. Conectarlo a OrchidLights sirve para manejar el show con las manos, sin mirar la pantalla: por ejemplo, subir la luz de sala con un fader de verdad o encender un color con un botón. Este tutorial lo hace en cuatro pasos: conectar el controlador a un universo, elegir su perfil de entrada, activar el feedback y asignar cada mando a un control de la consola.

@@ -1,0 +1,21 @@
+---
+// The English home: the same landing as /, in English.
+import Portada from '../../components/Portada.astro'
+import Resumen from '../../components/Resumen.astro'
+import Base from '../../layouts/Base.astro'
+import { aplicacion, sitioWeb } from '../../lib/datos'
+import { ultimaVersion } from '../../lib/release'
+
+const version = await ultimaVersion()
+---
+
+<Base
+  titulo="OrchidLights"
+  tituloSeo="Free DMX software for Windows, Mac and Linux · OrchidLights"
+  descripcion="Free, open-source DMX lighting software: control moving heads and LED lights from your computer, tablet or phone. Sound-to-light autopilot for DJs. Opens QLC+ shows."
+  datos={[sitioWeb(Astro.site!, 'en'), aplicacion(Astro.site!, 'en', version)]}
+  pantalla
+>
+  <Portada />
+  <Resumen />
+</Base>

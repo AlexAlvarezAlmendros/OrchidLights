@@ -1,0 +1,429 @@
+---
+// OrchidLights and QLC+: what stays the same, what it adds, and when QLC+ is
+// still the better choice. For the people who search for QLC+ (and its
+// alternatives): an honest page, because they know QLC+ well and would see
+// through anything else. OrchidLights is not affiliated with or endorsed by
+// the QLC+ project, and the page says so.
+import Icono from '../components/Icono.astro'
+import Preguntas from '../components/Preguntas.astro'
+import Titular from '../components/Titular.astro'
+import Base from '../layouts/Base.astro'
+import { aplicacion, migas, preguntas as datosPreguntas } from '../lib/datos'
+import { RUTAS, idiomaDe, tutorial } from '../lib/idioma'
+import { sistemas, ultimaVersion } from '../lib/release'
+import { url } from '../lib/sitio'
+
+const idioma = idiomaDe(Astro.url.pathname)
+const r = RUTAS[idioma]
+const version = await ultimaVersion()
+const gif = (nombre: string) => url(`/capturas/${nombre}.gif`)
+const quieta = (nombre: string) => url(`/capturas/${nombre}.webp`)
+
+const textos = {
+  es: {
+    titulo: 'OrchidLights y QLC+',
+    tituloSeo: 'Alternativa a QLC+ que abre tus shows .qxw · OrchidLights',
+    descripcion:
+      'Fork libre de QLC+ que abre y guarda tus shows .qxw, con el mismo motor y librería de focos, más interfaz para el móvil, escenario 3D y piloto automático.',
+    titular: 'Tus shows de QLC+ en *cualquier pantalla*',
+    lead: 'OrchidLights es un fork de QLC+, la mesa de luces libre: usa su motor, sus salidas y su librería de más de 1.700 focos, y abre tus archivos .qxw tal cual. Delante pone una interfaz nueva, pensada para el ordenador, la tableta y el móvil.',
+    aviso: 'OrchidLights no está afiliado ni respaldado por el proyecto QLC+.',
+    tutorial: 'Traer tus shows de QLC+',
+    descargar: 'Descargar gratis',
+    capturaAlt: 'El escenario 3D de OrchidLights: cabezas móviles y PAR LED con sus haces, girando la vista',
+    igualTitular: 'Lo que es igual *que en QLC+*',
+    igual: [
+      'El motor de tiempo real y el formato .qxw: un show va y vuelve entre los dos programas.',
+      'Las salidas: Art-Net, sACN (E1.31), adaptadores USB a DMX como los de ENTTEC, uDMX y Peperoni, MIDI, OSC, HID y OS2L.',
+      'La librería de más de 1.700 focos, y los perfiles .qxf que hiciste en QLC+, que OrchidLights lee de su carpeta.',
+      'Los perfiles de entrada de tus controladores MIDI.',
+      'Las funciones: escenas, chasers, secuencias, EFX, matrices RGB, colecciones, scripts y shows.',
+      'La consola virtual, que aquí se llama Consola, y la Simple Desk, que aquí se llama Mesa.',
+    ],
+    anadeTitular: 'Lo que *añade* OrchidLights',
+    anade: [
+      { nombre: 'Cada pantalla', que: 'La misma mesa en el portátil, la tableta y el móvil, colocada para cada uno y sin instalar nada en ellos.' },
+      { nombre: 'Llaves y roles', que: 'Cada dispositivo entra con su código QR y su rol, de operador o de diseño, y se le quita el acceso cuando quieras.' },
+      { nombre: 'Escenario 3D', que: 'Los focos con su haz y su color, dibujados con los mismos valores que salen por DMX.' },
+      { nombre: 'Piloto automático', que: 'Cambia looks, colores y posiciones en los compases de la música, con las reglas que tú le das.' },
+      { nombre: 'Asistente y MCP', que: 'Un agente de IA que monta el proyecto, y un servidor MCP y orchidctl para manejar la mesa desde Claude Code u otros.' },
+      { nombre: 'Deshacer', que: 'Unas 200 entradas, y un cambio grande, como un proyecto aplicado entero, se deshace de una vez.' },
+    ],
+    documentacion: 'Y un manual completo y nueve tutoriales en español, que QLC+ no tiene.',
+    quedarteTitular: 'Cuándo seguir *con QLC+*',
+    quedarteLead: 'Hay casos en los que QLC+ te sirve mejor hoy:',
+    quedarte: [
+      'Si necesitas una Raspberry Pi o un Mac con procesador Intel: OrchidLights todavía no tiene versión para ellos.',
+      'Si tienes que crear perfiles de focos: OrchidLights aún no trae editor de .qxf. Se hacen con el editor de QLC+ y se copian.',
+      'Si quieres la interfaz en otro idioma: OrchidLights está en español, con el inglés a medias.',
+    ],
+    volver:
+      'Si vuelves a QLC+ y guardas desde allí, se pierden tres añadidos de OrchidLights: el orden de la consola, las reglas del piloto y los botones Override, que pasan a ser botones normales. Las funciones y los focos se conservan, y orchidctl export guarda una copia con todo.',
+    pasosTitular: 'Pasar un show en *cuatro pasos*',
+    pasos: [
+      { nombre: 'Revisa', que: 'Con --check ves los focos y las funciones del show, y si falta algún perfil, sin encender nada.' },
+      { nombre: 'Perfiles', que: 'Si hiciste perfiles .qxf en otro ordenador, cópialos a la carpeta de OrchidLights.' },
+      { nombre: 'Abre', que: 'Abre el .qxw desde el menú del proyecto, o con doble clic si instalaste el .deb.' },
+      { nombre: 'Guarda', que: 'Si el show es de QLC+ 4, asigna los identificadores de la consola; después, Guardar como.' },
+    ],
+    graciasTitular: 'Todo esto es gracias *a QLC+*',
+    gracias: [
+      'OrchidLights existe porque existe QLC+, de Massimo Callegari y su comunidad, que continúa Q Light Controller, de Heikki Junnila. Su motor, sus plugins y su librería de focos son años de trabajo de mucha gente.',
+      'Si QLC+ te es útil, apóyalo también.',
+    ],
+    qlcEnlace: 'qlcplus.org',
+    preguntasTitular: 'Preguntas de quien *viene de QLC+*',
+    preguntas: [
+      {
+        p: '¿OrchidLights es QLC+?',
+        r: 'Es un fork: parte del código de QLC+ (el motor, los plugins y la librería de focos) y le pone una interfaz y un servidor nuevos. No está afiliado ni respaldado por el proyecto QLC+.',
+      },
+      {
+        p: '¿Se abren mis shows de QLC+?',
+        r: 'Sí, los .qxw de QLC+ 4 y de QLC+ 5. Los de QLC+ 4 necesitan, una sola vez, «Asignar identificadores» en la consola para poder editarla; no cambia nada más del show.',
+      },
+      {
+        p: '¿Puedo volver a QLC+?',
+        r: 'Sí. Lo que guardas en OrchidLights se abre en QLC+. Si guardas desde QLC+, se pierden el orden de la consola, las reglas del piloto y los botones Override; para no perderlos, haz antes una copia con orchidctl export.',
+      },
+      {
+        p: '¿Sirven mis perfiles de focos y de controladores?',
+        r: 'Sí. OrchidLights lee los perfiles .qxf de ~/.qlcplus/fixtures y los perfiles de entrada de ~/.qlcplus/inputprofiles. Si el show viene de otro ordenador, copia los .qxf a ~/.orchidlights/fixtures.',
+      },
+      {
+        p: '¿Cuánto cuesta?',
+        r: 'Nada. Como QLC+, se publica con licencia Apache 2.0, y el código está en GitHub.',
+      },
+      {
+        p: '¿Necesito internet?',
+        r: 'No. Todo pasa en tu equipo y en tu red local; solo el asistente de IA necesita conexión.',
+      },
+    ],
+    cierreTitular: 'Abre tu show *en OrchidLights*',
+    cierreLead: `Gratis y libre. La versión ${version.numero}, para ${sistemas(version, 'es')}.`,
+  },
+  en: {
+    titulo: 'OrchidLights and QLC+',
+    tituloSeo: 'A QLC+ alternative that opens your .qxw shows · OrchidLights',
+    descripcion:
+      'A free fork of QLC+ that opens and saves your .qxw shows, with the same engine and fixture library, plus a phone-ready interface, a 3D stage and an autopilot.',
+    titular: 'Your QLC+ shows on *any screen*',
+    lead: 'OrchidLights is a fork of QLC+, the free lighting desk: it uses its engine, its outputs and its library of more than 1,700 fixtures, and opens your .qxw files as they are. In front it puts a new interface, made for the computer, the tablet and the phone.',
+    aviso: 'OrchidLights is not affiliated with or endorsed by the QLC+ project.',
+    tutorial: 'Open your QLC+ shows',
+    descargar: 'Download free',
+    capturaAlt: 'The OrchidLights 3D stage: moving heads and LED PARs with their beams, as the view turns',
+    igualTitular: 'What is the same *as in QLC+*',
+    igual: [
+      'The real-time engine and the .qxw format: a show goes back and forth between the two programs.',
+      'The outputs: Art-Net, sACN (E1.31), USB-to-DMX interfaces such as ENTTEC, uDMX and Peperoni, MIDI, OSC, HID and OS2L.',
+      'The library of more than 1,700 fixtures, and the .qxf profiles you made in QLC+, which OrchidLights reads from its folder.',
+      'The input profiles of your MIDI controllers.',
+      'The functions: scenes, chasers, sequences, EFX, RGB matrices, collections, scripts and shows.',
+      'The Virtual Console, called the Console here, and the Simple Desk, called the Desk here.',
+    ],
+    anadeTitular: 'What OrchidLights adds *on top*',
+    anade: [
+      { nombre: 'Every screen', que: 'The same desk on the laptop, the tablet and the phone, laid out for each one, with nothing to install on them.' },
+      { nombre: 'Keys and roles', que: 'Each device joins with its QR code and a role, operator or design, and you can revoke it whenever you want.' },
+      { nombre: '3D stage', que: 'Fixtures with their beam and colour, drawn from the same values that go out over DMX.' },
+      { nombre: 'Autopilot', que: 'Changes looks, colours and positions on the bars of the music, with the rules you give it.' },
+      { nombre: 'Assistant and MCP', que: 'An AI agent that builds the project, plus an MCP server and orchidctl to run the desk from Claude Code and others.' },
+      { nombre: 'Undo', que: 'About 200 steps, and a big change, such as a whole project applied at once, is undone in one go.' },
+    ],
+    documentacion: 'Plus tutorials in English and Spanish, and a full user manual in Spanish.',
+    quedarteTitular: 'When to stay *with QLC+*',
+    quedarteLead: 'There are cases where QLC+ serves you better today:',
+    quedarte: [
+      'If you need a Raspberry Pi or an Intel Mac: OrchidLights has no version for them yet.',
+      'If you need to create fixture profiles: OrchidLights has no .qxf editor yet. You make them with the QLC+ editor and copy them over.',
+      'If you want the interface in another language: OrchidLights is in Spanish, with English partly done.',
+    ],
+    volver:
+      'If you go back to QLC+ and save from there, three OrchidLights additions are lost: the console order, the autopilot rules and Override buttons, which become normal buttons. Functions and fixtures are kept, and orchidctl export saves a copy with everything.',
+    pasosTitular: 'Move a show over in *four steps*',
+    pasos: [
+      { nombre: 'Check', que: 'With --check you see the fixtures and functions of the show, and whether a profile is missing, without lighting anything.' },
+      { nombre: 'Profiles', que: 'If you made .qxf profiles on another computer, copy them to the OrchidLights folder.' },
+      { nombre: 'Open', que: 'Open the .qxw from the project menu, or with a double click if you installed the .deb.' },
+      { nombre: 'Save', que: 'If the show comes from QLC+ 4, assign the console identifiers; then Save as.' },
+    ],
+    graciasTitular: 'All of this is thanks *to QLC+*',
+    gracias: [
+      'OrchidLights exists because QLC+ exists, by Massimo Callegari and its community, which continues Q Light Controller, by Heikki Junnila. Its engine, plugins and fixture library are years of work by many people.',
+      'If QLC+ is useful to you, support it too.',
+    ],
+    qlcEnlace: 'qlcplus.org',
+    preguntasTitular: 'Questions from *QLC+ users*',
+    preguntas: [
+      {
+        p: 'Is OrchidLights QLC+?',
+        r: 'It is a fork: it starts from QLC+ code (the engine, the plugins and the fixture library) and adds a new interface and server. It is not affiliated with or endorsed by the QLC+ project.',
+      },
+      {
+        p: 'Will my QLC+ shows open?',
+        r: 'Yes, .qxw files from QLC+ 4 and QLC+ 5. QLC+ 4 shows need «Assign identifiers» on the console once before it can be edited; nothing else in the show changes.',
+      },
+      {
+        p: 'Can I go back to QLC+?',
+        r: 'Yes. What you save in OrchidLights opens in QLC+. If you save from QLC+, the console order, the autopilot rules and Override buttons are lost; to keep them, make a copy with orchidctl export first.',
+      },
+      {
+        p: 'Do my fixture and controller profiles work?',
+        r: 'Yes. OrchidLights reads .qxf profiles from ~/.qlcplus/fixtures and input profiles from ~/.qlcplus/inputprofiles. If the show comes from another computer, copy the .qxf files to ~/.orchidlights/fixtures.',
+      },
+      {
+        p: 'How much does it cost?',
+        r: 'Nothing. Like QLC+, it is released under the Apache 2.0 licence, and the code is on GitHub.',
+      },
+      {
+        p: 'Do I need internet?',
+        r: 'No. Everything happens on your computer and your local network; only the AI assistant needs a connection.',
+      },
+    ],
+    cierreTitular: 'Open your show *in OrchidLights*',
+    cierreLead: `Free and open source. Version ${version.numero}, for ${sistemas(version, 'en')}.`,
+  },
+}[idioma]
+---
+
+<Base
+  titulo={textos.titulo}
+  tituloSeo={textos.tituloSeo}
+  descripcion={textos.descripcion}
+  imagen="/capturas/escenario.webp"
+  datos={[
+    aplicacion(Astro.site!, idioma, version),
+    datosPreguntas(textos.preguntas),
+    migas(Astro.site!, [
+      { nombre: 'OrchidLights', ruta: r.inicio },
+      { nombre: textos.titulo, ruta: r.qlcplus },
+    ]),
+  ]}
+>
+  <section class="seccion arranque">
+    <div class="envoltura dos">
+      <div class="cabeza-seccion">
+        <Titular nivel="h1" entrada="carga" texto={textos.titular} />
+        <p class="lead entradilla">{textos.lead}</p>
+        <div class="acciones">
+          <a class="ol-btn button" href={url(r.descargas)}>
+            <span>{textos.descargar}</span>
+            <span class="ol-dot"></span>
+          </a>
+          <a class="enlace-flecha" href={url(tutorial(idioma, 'qlcplus'))}>
+            {textos.tutorial} <Icono nombre="flecha" />
+          </a>
+        </div>
+        <p class="aviso caption">{textos.aviso}</p>
+      </div>
+      <figure class="captura">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset={quieta('escenario')} />
+          <img src={gif('escenario')} alt={textos.capturaAlt} width="860" height="560" decoding="async" />
+        </picture>
+      </figure>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-igual">
+    <div class="envoltura estrecha">
+      <div class="cabeza-seccion">
+        <Titular id="titulo-igual" texto={textos.igualTitular} />
+      </div>
+      <ul class="lista-puntos">
+        {textos.igual.map((p) => <li>{p}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-anade">
+    <div class="envoltura">
+      <div class="cabeza-seccion centrada">
+        <Titular id="titulo-anade" texto={textos.anadeTitular} />
+      </div>
+      <ul class="placas">
+        {
+          textos.anade.map((c) => (
+            <li class="tarjeta">
+              <strong>{c.nombre}</strong>
+              <span>{c.que}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mas">{textos.documentacion}</p>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-quedarte">
+    <div class="envoltura estrecha">
+      <div class="cabeza-seccion">
+        <Titular id="titulo-quedarte" texto={textos.quedarteTitular} />
+        <p class="entradilla">{textos.quedarteLead}</p>
+      </div>
+      <ul class="lista-puntos">
+        {textos.quedarte.map((p) => <li>{p}</li>)}
+      </ul>
+      <p class="parrafo">{textos.volver}</p>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-pasos">
+    <div class="envoltura">
+      <div class="cabeza-seccion centrada">
+        <Titular id="titulo-pasos" texto={textos.pasosTitular} />
+      </div>
+      <ol class="pasos">
+        {
+          textos.pasos.map((p, i) => (
+            <li class="tarjeta">
+              <span class="numero data" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="title">{p.nombre}</h3>
+              <p>{p.que}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="mas">
+        <a class="enlace-flecha" href={url(tutorial(idioma, 'qlcplus'))}>
+          {textos.tutorial} <Icono nombre="flecha" />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-gracias">
+    <div class="envoltura estrecha">
+      <div class="cabeza-seccion">
+        <Titular id="titulo-gracias" texto={textos.graciasTitular} />
+      </div>
+      <p class="parrafo">{textos.gracias[0]}</p>
+      <p class="parrafo">
+        {textos.gracias[1]}
+        <a class="enlace-flecha" href="https://www.qlcplus.org/">{textos.qlcEnlace} <Icono nombre="flecha" /></a>
+      </p>
+    </div>
+  </section>
+
+  <Preguntas titular={textos.preguntasTitular} lista={textos.preguntas} />
+
+  <section class="seccion cierre" aria-labelledby="titulo-cierre">
+    <div class="envoltura cabeza-seccion centrada">
+      <Titular id="titulo-cierre" texto={textos.cierreTitular} />
+      <p class="lead entradilla">{textos.cierreLead}</p>
+      <a class="ol-btn button" href={url(r.descargas)}>
+        <span>{textos.descargar}</span>
+        <span class="ol-dot"></span>
+      </a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .arranque {
+    margin-top: var(--space-9);
+  }
+
+  .dos {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: clamp(var(--space-7), 1rem + 4vw, var(--space-9));
+    align-items: center;
+  }
+
+  .dos .cabeza-seccion {
+    margin-bottom: 0;
+  }
+
+  .estrecha {
+    max-width: 48rem;
+  }
+
+  .estrecha .cabeza-seccion {
+    margin-bottom: var(--space-6);
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-3);
+  }
+
+  .aviso {
+    color: var(--ink-faint);
+  }
+
+  .placas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+  }
+
+  .placas li {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    padding: var(--space-5);
+  }
+
+  .placas span,
+  .pasos p,
+  .parrafo {
+    color: var(--ink-muted);
+  }
+
+  .parrafo {
+    max-width: 65ch;
+  }
+
+  .pasos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
+  }
+
+  .pasos li {
+    padding: var(--space-5);
+  }
+
+  .numero {
+    color: var(--orchid-text);
+  }
+
+  .pasos h3 {
+    margin: var(--space-2) 0 var(--space-2);
+  }
+
+  .mas {
+    margin-top: var(--space-7);
+    text-align: center;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 64rem) {
+    .dos {
+      grid-template-columns: 1fr;
+    }
+
+    .placas,
+    .pasos {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .placas,
+    .pasos {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

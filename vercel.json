@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "orchidlights.vercel.app" }],
+      "destination": "https://www.orchidlights.org/:path*",
+      "permanent": true
+    }
+  ]
+}

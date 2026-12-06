@@ -2,11 +2,17 @@
 import Portada from '../components/Portada.astro'
 import Resumen from '../components/Resumen.astro'
 import Base from '../layouts/Base.astro'
+import { aplicacion, sitioWeb } from '../lib/datos'
+import { ultimaVersion } from '../lib/release'
+
+const version = await ultimaVersion()
 ---
 
 <Base
   titulo="OrchidLights"
-  descripcion="Mesa de luces DMX desde el navegador, gratis y de código abierto. Controla focos, cabezas móviles y LED desde el ordenador, la tableta o el móvil, y abre tus shows de QLC+."
+  tituloSeo="Software DMX gratis para Windows, Mac y Linux · OrchidLights"
+  descripcion="Mesa de luces DMX gratis y libre: controla focos, cabezas móviles y LED desde el ordenador, la tableta o el móvil. Piloto automático para DJ y shows de QLC+."
+  datos={[sitioWeb(Astro.site!, 'es'), aplicacion(Astro.site!, 'es', version)]}
   pantalla
 >
   <Portada />

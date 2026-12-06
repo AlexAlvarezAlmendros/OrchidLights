@@ -1,0 +1,21 @@
+---
+import { type CollectionEntry, getCollection } from 'astro:content'
+import PaginaTutorial from '../../../vistas/PaginaTutorial.astro'
+
+export async function getStaticPaths() {
+  const todos = (await getCollection('tutorials')).sort((a, b) => a.data.order - b.data.order)
+  return todos.map((tutorial, i) => ({
+    params: { slug: tutorial.id },
+    props: { tutorial, todos, anterior: todos[i - 1], siguiente: todos[i + 1] },
+  }))
+}
+
+interface Props {
+  tutorial: CollectionEntry<'tutorials'>
+  todos: CollectionEntry<'tutorials'>[]
+  anterior?: CollectionEntry<'tutorials'>
+  siguiente?: CollectionEntry<'tutorials'>
+}
+---
+
+<PaginaTutorial {...Astro.props} />

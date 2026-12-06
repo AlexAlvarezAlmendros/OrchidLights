@@ -6,6 +6,7 @@ duration: "10 min"
 level: "Básico"
 manual: ["10-dispositivos-y-acceso", "01-primeros-pasos", "12-escritorio-y-agentes"]
 cover: "img/01-movil-consola.png"
+seoTitle: "Controlar luces DMX desde el móvil o la tableta, sin app"
 ---
 
 Este tutorial explica cómo usar OrchidLights desde un móvil o una tableta. Sirve para manejar las luces sin estar delante del ordenador: por ejemplo, para que otra persona encienda los colores desde el escenario con su móvil, sin poder borrar ni cambiar el show. El móvil no necesita ninguna aplicación: usa su navegador web.

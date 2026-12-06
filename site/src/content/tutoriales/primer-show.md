@@ -6,6 +6,7 @@ duration: "30 min"
 level: "Básico"
 manual: ["01-primeros-pasos", "02-barra-del-show", "03-patch", "04-funciones", "05-consola", "06-mesa", "07-planta-y-escenario", "13-problemas-y-glosario"]
 cover: "img/01-mesa-vacia.png"
+seoTitle: "Tutorial de software DMX: tu primer show en cuatro pasos"
 ---
 
 Este tutorial explica cómo montar un show desde un proyecto vacío. Sirve para aprender el orden en que se prepara cualquier show: primero le dices al programa qué focos tienes, después creas lo que van a hacer, luego pones eso en botones y por último lo manejas en directo. Por ejemplo, al terminar tendrás un botón «AZUL» que pone tus focos en azul con un toque.

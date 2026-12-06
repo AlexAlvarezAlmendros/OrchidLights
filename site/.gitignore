@@ -4,3 +4,5 @@ dist/
 # Copied from the repository when the site starts (astro.config.mjs).
 public/manual/
 public/orchidlights.svg
+public/logo.png
+public/apple-touch-icon.png

@@ -1,0 +1,81 @@
+---
+// Questions and answers, folded: the question is the summary, the answer
+// opens under it. The same look as the questions of /como-funciona/. The page
+// that uses it also passes the list to lib/datos.ts (preguntas), so the
+// structured data says exactly what the page shows.
+import Titular from './Titular.astro'
+
+interface Props {
+  titular: string
+  id?: string
+  lista: { p: string; r: string }[]
+}
+
+const { titular, id = 'preguntas', lista } = Astro.props
+---
+
+<section class="seccion preguntas" aria-labelledby={`titulo-${id}`}>
+  <div class="envoltura estrecha">
+    <div class="cabeza-seccion centrada">
+      <Titular id={`titulo-${id}`} texto={titular} />
+    </div>
+    {
+      lista.map((q) => (
+        <details class="tarjeta">
+          <summary>{q.p}</summary>
+          <p>{q.r}</p>
+        </details>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .estrecha {
+    max-width: 48rem;
+  }
+
+  details + details {
+    margin-top: var(--space-2);
+  }
+
+  summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: 3.6rem;
+    padding: var(--space-3) var(--space-5);
+    font-weight: 500;
+    font-size: 1.0625rem;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The plus: two 2px strokes, turning into a cross when open. */
+  summary::after {
+    content: '';
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background:
+      linear-gradient(var(--orchid-text), var(--orchid-text)) center / 100% 2px no-repeat,
+      linear-gradient(var(--orchid-text), var(--orchid-text)) center / 2px 100% no-repeat;
+    transition: rotate 0.3s var(--toca);
+  }
+
+  details[open] summary::after {
+    rotate: 45deg;
+  }
+
+  details p {
+    color: var(--ink-muted);
+    padding: 0 var(--space-5) var(--space-4);
+    margin: 0;
+    max-width: 65ch;
+  }
+</style>

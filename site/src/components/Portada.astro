@@ -4,7 +4,8 @@
 // slows to a stop when the pointer does. On top, the headline and the
 // download; in the middle, the footer of the system with the way to every
 // other page; at the bottom, the name across the width.
-import { para, ultimaVersion } from '../lib/release'
+import { IDIOMAS, NOMBRE_IDIOMA, RUTAS, idiomaDe } from '../lib/idioma'
+import { para, sistemas, ultimaVersion } from '../lib/release'
 import { GITHUB, url } from '../lib/sitio'
 import Flor from './Flor.astro'
 import Icono from './Icono.astro'
@@ -15,15 +16,66 @@ const letras = [...'OrchidLights']
 // names the visitor's system either way, and says it has none yet if so.
 const version = await ultimaVersion()
 const conInstalador = (['linux', 'windows', 'macos'] as const).filter((s) => para(version, s).length > 0)
-const enlaces = [
-  { href: url('/como-funciona/'), texto: 'Cómo funciona' },
-  { href: url('/descargas/'), texto: 'Descargas' },
-  { href: url('/tutoriales/'), texto: 'Tutoriales' },
-  { href: url('/manual/'), texto: 'Manual' },
-]
+const idioma = idiomaDe(Astro.url.pathname)
+const r = RUTAS[idioma]
+const otro = IDIOMAS.find((i) => i !== idioma)!
+const textos = {
+  es: {
+    enlaces: [
+      { href: url(r.comoFunciona), texto: 'Cómo funciona' },
+      { href: url(r.descargas), texto: 'Descargas' },
+      { href: url(r.tutoriales), texto: 'Tutoriales' },
+      { href: url(r.manual), texto: 'Manual' },
+    ],
+    titular: 'Enciende la sala desde / *cualquier pantalla*',
+    // What a search engine and a first-time visitor need to read first:
+    // what it is, that it is free, and where it runs.
+    lead: `Software DMX gratis para ${sistemas(version, 'es')}.`,
+    descargar: 'Descargar',
+    lema: 'Monta. Programa. Ilumina.',
+    github: 'OrchidLights en GitHub',
+    nav: 'Principal',
+    hecho: 'Diseñado y desarrollado por',
+  },
+  en: {
+    enlaces: [
+      { href: url(r.comoFunciona), texto: 'How it works' },
+      { href: url(r.descargas), texto: 'Download' },
+      { href: url(r.tutoriales), texto: 'Tutorials' },
+      { href: url(r.dj), texto: 'DJ lighting' },
+    ],
+    titular: 'Light up the room from / *any screen*',
+    lead: `Free DMX lighting software for ${sistemas(version, 'en')}.`,
+    descargar: 'Download',
+    lema: 'Build. Program. Light.',
+    github: 'OrchidLights on GitHub',
+    nav: 'Main',
+    hecho: 'Designed and built by',
+  },
+}[idioma]
+const enlaces = textos.enlaces
+// What the script says once it knows the visitor's system.
+const rotulos = {
+  es: {
+    descargar: 'Descargar',
+    windows: 'Descarga para Windows',
+    mac: 'Descarga para Mac',
+    linux: 'Descarga para Linux',
+    movil: 'Se instala en un ordenador; tu móvil se conecta a él por la red, desde el navegador.',
+    sinInstalador: 'Aún no hay instalador para {sistema}: se instala en un equipo con Linux y se maneja desde tu navegador.',
+  },
+  en: {
+    descargar: 'Download',
+    windows: 'Download for Windows',
+    mac: 'Download for Mac',
+    linux: 'Download for Linux',
+    movil: 'It installs on a computer; your phone connects to it over the network, in its browser.',
+    sinInstalador: 'There is no installer for {sistema} yet: install it on a Linux machine and run it from your browser.',
+  },
+}[idioma]
 ---
 
-<div class="pantalla" data-portada data-instaladores={conInstalador.join(' ')}>
+<div class="pantalla" data-portada data-instaladores={conInstalador.join(' ')} data-rotulos={JSON.stringify(rotulos)}>
   <div class="fondo" aria-hidden="true">
     <div class="encuadre">
     <video
@@ -49,11 +101,11 @@ const enlaces = [
       nivel="h1"
       id="titulo-portada"
       entrada="carga"
-      texto="Enciende la sala desde / *cualquier pantalla*"
+      texto={textos.titular}
     />
-    <p class="ol-lead lead">Mesa de luces DMX de última generación.</p>
-    <a class="ol-btn button" href={url('/descargas/')} data-cta>
-      <span data-cta-texto>Descargar</span>
+    <p class="ol-lead lead">{textos.lead}</p>
+    <a class="ol-btn button" href={url(r.descargas)} data-cta>
+      <span data-cta-texto>{textos.descargar}</span>
       <span class="ol-dot"></span>
     </a>
     <p class="aviso caption" data-aviso hidden></p>
@@ -62,19 +114,20 @@ const enlaces = [
   <div class="centro ol-footer" data-cabecera-tras>
     <div class="ol-footer__top">
       <p class="ol-lockup lockup"><Flor /><span>OrchidLights</span></p>
-      <p class="title">Monta. Programa. Ilumina.</p>
+      <p class="title">{textos.lema}</p>
     </div>
     <hr class="ol-footer__rule" />
     <div class="ol-footer__bottom">
       <div class="ol-footer__social">
-        <a href={GITHUB} aria-label="OrchidLights en GitHub"><Icono nombre="github" tamano={20} /></a>
+        <a href={GITHUB} aria-label={textos.github}><Icono nombre="github" tamano={20} /></a>
+        <a href={url(RUTAS[otro].inicio)} hreflang={otro} lang={otro} class="link">{NOMBRE_IDIOMA[otro]}</a>
       </div>
-      <nav class="ol-footer__nav link" aria-label="Principal">
+      <nav class="ol-footer__nav link" aria-label={textos.nav}>
         <div class="lado">{enlaces.slice(0, 2).map((e) => <a href={e.href}>{e.texto}</a>)}</div>
         <div class="lado">{enlaces.slice(2).map((e) => <a href={e.href}>{e.texto}</a>)}</div>
       </nav>
       <div class="ol-footer__copy link">
-        Diseñado y desarrollado por <a href="https://alexalvarez.dev">alexalvarez.dev</a>
+        {textos.hecho} <a href="https://alexalvarez.dev">alexalvarez.dev</a>
       </div>
     </div>
   </div>
@@ -114,24 +167,19 @@ const enlaces = [
       navigator.platform ??
       ''
     const instaladores = (portada.dataset.instaladores ?? '').split(' ')
+    const t = JSON.parse(portada.dataset.rotulos ?? '{}') as Record<string, string>
     const sinInstalador = (id: string, nombre: string) =>
-      instaladores.includes(id)
-        ? undefined
-        : `Aún no hay instalador para ${nombre}: se instala en un equipo con Linux y se maneja desde tu navegador.`
+      instaladores.includes(id) ? undefined : t.sinInstalador.replace('{sistema}', nombre)
     // A phone first: Android says Linux too, and an iPad says Mac.
     const movil = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(plataforma) && navigator.maxTouchPoints > 1)
     if (movil) {
-      rotula(
-        'Descargar',
-        undefined,
-        'Se instala en un ordenador; tu móvil se conecta a él por la red, desde el navegador.',
-      )
+      rotula(t.descargar, undefined, t.movil)
     } else if (/Win/i.test(plataforma)) {
-      rotula('Descarga para Windows', 'windows', sinInstalador('windows', 'Windows'))
+      rotula(t.windows, 'windows', sinInstalador('windows', 'Windows'))
     } else if (/Mac/i.test(plataforma)) {
-      rotula('Descarga para Mac', 'macos', sinInstalador('macos', 'macOS'))
+      rotula(t.mac, 'macos', sinInstalador('macos', 'macOS'))
     } else if (/Linux/i.test(plataforma) || /Linux/i.test(ua)) {
-      rotula('Descarga para Linux', 'linux', sinInstalador('linux', 'Linux'))
+      rotula(t.linux, 'linux', sinInstalador('linux', 'Linux'))
     }
 
     // Where the lead ends, so the flower's tip can stop just under it,

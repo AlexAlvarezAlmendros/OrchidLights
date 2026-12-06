@@ -2,6 +2,7 @@
 // One card per system, each listing what the latest release carries for it.
 // A system the release has nothing for says what works for those visitors
 // today instead of pretending.
+import { idiomaDe, tutorial } from '../lib/idioma'
 import { type Archivo, type Version, para, tamano } from '../lib/release'
 import { RELEASES, url } from '../lib/sitio'
 import Icono from './Icono.astro'
@@ -14,31 +15,96 @@ interface Props {
 
 const { version, detalle = false } = Astro.props
 
-const textos: Record<Archivo['clase'], { titulo: string; para: string }> = {
-  deb: {
-    titulo: 'Paquete .deb',
-    para: 'Para Ubuntu, Debian y derivadas. Queda en el menú de aplicaciones, abre los .qxw con doble clic y trae orchidctl y el servidor MCP.',
+const idioma = idiomaDe(Astro.url.pathname)
+const clases: Record<'es' | 'en', Record<Archivo['clase'], { titulo: string; para: string }>> = {
+  es: {
+    deb: {
+      titulo: 'Paquete .deb',
+      para: 'Para Ubuntu, Debian y derivadas. Queda en el menú de aplicaciones, abre los .qxw con doble clic y trae orchidctl y el servidor MCP.',
+    },
+    appimage: {
+      titulo: 'AppImage de escritorio',
+      para: 'Para cualquier distribución. No se instala: le das permiso de ejecución y lo abres.',
+    },
+    motor: {
+      titulo: 'Solo el motor',
+      para: 'Sin ventana: la interfaz se abre en el navegador de ese equipo o de otro. Para un ordenador fijo de la sala.',
+    },
+    rpm: { titulo: 'Paquete .rpm', para: 'Para Fedora, openSUSE y derivadas.' },
+    instalador: {
+      titulo: 'Instalador',
+      para: 'Para Windows 10 y 11 de 64 bits. Se instala para tu usuario, sin permisos de administrador, y queda en el menú Inicio.',
+    },
+    dmg: {
+      titulo: 'Imagen de disco',
+      para: 'Para Mac con Apple silicon (M1 o posterior) y macOS 15 o posterior. Arrastras la aplicación a Aplicaciones.',
+    },
+    sumas: { titulo: 'Sumas SHA-256', para: 'Para comprobar que la descarga ha llegado entera.' },
+    otro: { titulo: 'Archivo', para: '' },
   },
-  appimage: {
-    titulo: 'AppImage de escritorio',
-    para: 'Para cualquier distribución. No se instala: le das permiso de ejecución y lo abres.',
+  en: {
+    deb: {
+      titulo: '.deb package',
+      para: 'For Ubuntu, Debian and derivatives. It goes in the applications menu, opens .qxw files with a double click and includes orchidctl and the MCP server.',
+    },
+    appimage: {
+      titulo: 'Desktop AppImage',
+      para: 'For any distribution. Nothing to install: make it executable and open it.',
+    },
+    motor: {
+      titulo: 'Engine only',
+      para: 'No window: the interface opens in the browser of that computer or another one. For a computer that stays in the venue.',
+    },
+    rpm: { titulo: '.rpm package', para: 'For Fedora, openSUSE and derivatives.' },
+    instalador: {
+      titulo: 'Installer',
+      para: 'For 64-bit Windows 10 and 11. Installs for your user, without administrator rights, and goes in the Start menu.',
+    },
+    dmg: {
+      titulo: 'Disk image',
+      para: 'For Macs with Apple silicon (M1 or later) and macOS 15 or later. Drag the app to Applications.',
+    },
+    sumas: { titulo: 'SHA-256 checksums', para: 'To check the download arrived complete.' },
+    otro: { titulo: 'File', para: '' },
   },
-  motor: {
-    titulo: 'Solo el motor',
-    para: 'Sin ventana: la interfaz se abre en el navegador de ese equipo o de otro. Para un ordenador fijo de la sala.',
-  },
-  rpm: { titulo: 'Paquete .rpm', para: 'Para Fedora, openSUSE y derivadas.' },
-  instalador: {
-    titulo: 'Instalador',
-    para: 'Para Windows 10 y 11 de 64 bits. Se instala para tu usuario, sin permisos de administrador, y queda en el menú Inicio.',
-  },
-  dmg: {
-    titulo: 'Imagen de disco',
-    para: 'Para Mac con Apple silicon (M1 o posterior) y macOS 15 o posterior. Arrastras la aplicación a Aplicaciones.',
-  },
-  sumas: { titulo: 'Sumas SHA-256', para: 'Para comprobar que la descarga ha llegado entera.' },
-  otro: { titulo: 'Archivo', para: '' },
 }
+const textos = clases[idioma]
+const t = {
+  es: {
+    version: 'Versión',
+    todaviaNo: 'Todavía no',
+    sinPaquete: (nombre: string, equipo: string) =>
+      `Aún no hay instalador para ${nombre}. Mientras tanto, instala OrchidLights en un ordenador con Linux de la sala y maneja la mesa desde el navegador de tu ${equipo}: es la misma aplicación.`,
+    seguir: 'Seguir las versiones en GitHub',
+    movil: 'Móvil y tableta',
+    sinInstalar: 'Sin instalar nada',
+    movilTexto:
+      'El móvil y la tableta no instalan nada: abren la mesa en su navegador. Das de alta cada dispositivo con un código QR y decides qué puede tocar.',
+    movilEnlace: 'Cómo conectar un móvil',
+    sumas: 'tiene la suma de cada archivo.',
+    queTrae: 'Qué trae la versión',
+    anteriores: 'Versiones anteriores',
+    respaldo: 'Esta lista es la copia guardada al construir la web y puede no ser la última.',
+    enGithub: 'Las versiones, en GitHub',
+  },
+  en: {
+    version: 'Version',
+    todaviaNo: 'Not yet',
+    sinPaquete: (nombre: string, equipo: string) =>
+      `There is no installer for ${nombre} yet. Meanwhile, install OrchidLights on a Linux computer in the venue and run the desk from your ${equipo}'s browser: it is the same application.`,
+    seguir: 'Follow the releases on GitHub',
+    movil: 'Phone and tablet',
+    sinInstalar: 'Nothing to install',
+    movilTexto:
+      'Phones and tablets install nothing: they open the desk in their browser. You add each device with a QR code and decide what it can touch.',
+    movilEnlace: 'How to connect a phone',
+    sumas: 'has the checksum of every file.',
+    queTrae: "What's in version",
+    anteriores: 'Earlier versions',
+    respaldo: 'This list is the copy saved when the site was built and may not be the latest.',
+    enGithub: 'The releases, on GitHub',
+  },
+}[idioma]
 
 const sistemas = [
   { id: 'linux', nombre: 'Linux', archivos: para(version, 'linux') },
@@ -56,9 +122,9 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
         <header>
           <h3>{s.nombre}</h3>
           {s.archivos.length > 0 ? (
-            <span class="estado data listo">Versión {version.numero}</span>
+            <span class="estado data listo">{t.version} {version.numero}</span>
           ) : (
-            <span class="estado data">Todavía no</span>
+            <span class="estado data">{t.todaviaNo}</span>
           )}
         </header>
 
@@ -95,12 +161,8 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
           </ul>
         ) : (
           <div class="sin-paquete">
-            <p>
-              Aún no hay instalador para {s.nombre}. Mientras tanto, instala OrchidLights en un
-              ordenador con Linux de la sala y maneja la mesa desde el navegador de tu{' '}
-              {s.id === 'windows' ? 'PC' : 'Mac'}: es la misma aplicación.
-            </p>
-            <a href={RELEASES}>Seguir las versiones en GitHub</a>
+            <p>{t.sinPaquete(s.nombre, s.id === 'windows' ? 'PC' : 'Mac')}</p>
+            <a href={RELEASES}>{t.seguir}</a>
           </div>
         )}
       </article>
@@ -109,15 +171,12 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
 
   <article class="sistema tarjeta" id="movil">
     <header>
-      <h3>Móvil y tableta</h3>
-      <span class="estado data listo">Sin instalar nada</span>
+      <h3>{t.movil}</h3>
+      <span class="estado data listo">{t.sinInstalar}</span>
     </header>
     <div class="sin-paquete">
-      <p>
-        El móvil y la tableta no instalan nada: abren la mesa en su navegador. Das de alta cada
-        dispositivo con un código QR y decides qué puede tocar.
-      </p>
-      <a href={url('/tutoriales/movil/')}>Cómo conectar un móvil</a>
+      <p>{t.movilTexto}</p>
+      <a href={url(tutorial(idioma, 'movil'))}>{t.movilEnlace}</a>
     </div>
   </article>
 </div>
@@ -125,17 +184,17 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
 {
   detalle && sumas && (
     <p class="pie-descargas caption">
-      <a href={sumas.url}>SHA256SUMS.txt</a> tiene la suma de cada archivo. ·{' '}
-      <a href={version.url}>Qué trae la versión {version.numero}</a> ·{' '}
-      <a href={RELEASES}>Versiones anteriores</a>
+      <a href={sumas.url}>SHA256SUMS.txt</a> {t.sumas} ·{' '}
+      <a href={version.url}>{t.queTrae} {version.numero}</a> ·{' '}
+      <a href={RELEASES}>{t.anteriores}</a>
     </p>
   )
 }
 {
   version.deRespaldo && (
     <p class="pie-descargas caption">
-      Esta lista es la copia guardada al construir la web y puede no ser la última.{' '}
-      <a href={RELEASES}>Las versiones, en GitHub</a>.
+      {t.respaldo}{' '}
+      <a href={RELEASES}>{t.enGithub}</a>.
     </p>
   )
 }

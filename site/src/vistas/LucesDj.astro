@@ -1,0 +1,451 @@
+---
+// Lighting for DJs: what the autopilot does, in the words a DJ searches with
+// (automatic lights, sound to light, lights that follow the music). Every
+// claim is one the autopilot tutorial and AGENTS.md make; the comparison with
+// other ways of doing it names what they are, not what they cost, because
+// prices change and this page would go stale with them.
+import Icono from '../components/Icono.astro'
+import Preguntas from '../components/Preguntas.astro'
+import Titular from '../components/Titular.astro'
+import Base from '../layouts/Base.astro'
+import { aplicacion, migas, preguntas as datosPreguntas } from '../lib/datos'
+import { RUTAS, idiomaDe, tutorial } from '../lib/idioma'
+import { sistemas, ultimaVersion } from '../lib/release'
+import { url } from '../lib/sitio'
+
+const idioma = idiomaDe(Astro.url.pathname)
+const r = RUTAS[idioma]
+const version = await ultimaVersion()
+const gif = (nombre: string) => url(`/capturas/${nombre}.gif`)
+const quieta = (nombre: string) => url(`/capturas/${nombre}.webp`)
+
+const textos = {
+  es: {
+    titulo: 'Luces para DJ',
+    tituloSeo: 'Luces para DJ que siguen la música, gratis · OrchidLights',
+    descripcion:
+      'Luces automáticas para DJ, bodas y fiestas: el piloto de OrchidLights cambia looks, colores y posiciones de tus focos DMX al ritmo de la música. Gratis para Windows, Mac y Linux.',
+    titular: 'Luces para DJ que siguen *la música*',
+    lead: `El piloto automático de OrchidLights cambia los looks, los colores, las posiciones y el tempo de tus focos DMX en los compases de la música, sin nadie en la mesa. Gratis, para ${sistemas(version, 'es')}.`,
+    descargar: 'Descargar gratis',
+    tutorial: 'Ver el tutorial',
+    gifAlt:
+      'El piloto automático armado: en cada compás cambia el look, el color o la posición, y su botón se enciende en la consola',
+    decideTitular: 'Tú preparas los looks, / *él elige*',
+    decideLead:
+      'El piloto es un modo de la mesa que cambia las luces solo, siguiendo el ritmo. No inventa luces: elige entre las escenas y secuencias a las que tú diste una regla, y las ordena en cuatro capas y el tempo. En cada capa suena una sola cosa a la vez.',
+    capasLista: 'Las capas del piloto',
+    capas: [
+      { nombre: 'Look', que: 'El aspecto general: escenas, chasers, efectos de movimiento y de color.' },
+      { nombre: 'Color', que: 'Escenas de solo color, que se ponen encima del look sin pararlo.' },
+      { nombre: 'Posición', que: 'Dónde apuntan las cabezas móviles: solo giro e inclinación.' },
+      { nombre: 'Acento', que: 'Un estrobo o un cegador, unos pocos compases, si tú lo marcas.' },
+      { nombre: 'Tempo', que: 'Los diales de velocidad, al BPM de la música.' },
+    ],
+    cuandoTitular: 'Cambia en los compases, / *no a lo loco*',
+    cuandoLead:
+      'Cada función dice cuándo puede entrar: en cualquier compás, al empezar una frase, cuando cambia la energía, solo en el drop o solo en el bajón. La energía (baja, media o alta) se mide comparando la música con la de los últimos minutos, así que no depende del volumen de la entrada.',
+    cuandoPuntos: [
+      'El chaser más movido, solo en el drop',
+      'Las escenas tranquilas, con energía baja y media',
+      'El estrobo, un compás y solo si le das esa regla',
+      'En silencio, deja encendida la luz que elijas',
+    ],
+    mandoTitular: 'Tú sigues teniendo *el mando*',
+    mandoPuntos: [
+      'Si pulsas un botón, el piloto respeta esa capa unos compases (16, si no lo cambias).',
+      'Puedes quitarle una capa: tú llevas los looks y él los colores y las posiciones.',
+      'STOP lo para todo y lo desarma, y ningún proyecto se abre con el piloto encendido.',
+      'Sin micrófono, el ritmo lo marcas con TAP o con el metrónomo; con micrófono, lo saca del sonido.',
+    ],
+    comparaTitular: 'Frente a SoundSwitch o *un controlador*',
+    compara: [
+      'Hay otras formas de tener luces automáticas. SoundSwitch prepara la luz de cada tema a partir de tu software de DJ, y aparatos como Wolfmix son una caja que se conecta a los focos y ya trae sus programas.',
+      'OrchidLights es otra cosa: un programa gratis y libre que se instala en tu ordenador, escucha la sala o sigue un tempo, y elige entre los looks que tú has preparado para tus focos. Funciona con cualquier adaptador USB a DMX o nodo Art-Net o sACN, y con cualquiera de los más de 1.700 focos de su librería.',
+    ],
+    necesitasTitular: 'Lo que *necesitas* para empezar',
+    necesitas: [
+      `Un ordenador con ${sistemas(version, 'es')}.`,
+      'Un adaptador USB a DMX o un nodo Art-Net o sACN, y tus focos: cabezas móviles, PAR LED, barras, estrobos.',
+      'Opcional: un micrófono o una entrada de línea desde la mesa de sonido, para medir el ritmo y la energía.',
+      'Opcional: un móvil o una tableta para manejarlo desde la cabina, sin instalar nada en ellos.',
+    ],
+    calculadora: '¿Dudas con las direcciones DMX? Usa la calculadora',
+    pasosTitular: 'De cero a la pista en *cuatro pasos*',
+    pasos: [
+      { nombre: 'Patch', que: 'Das de alta tus focos con su dirección DMX.' },
+      { nombre: 'Looks', que: 'Creas escenas, chasers, colores y posiciones, o se los pides al asistente.' },
+      { nombre: 'Reglas', que: 'Marcas qué puede usar el piloto y cuándo; «Proponer» lo hace por ti.' },
+      { nombre: 'AUTO', que: 'Pulsas AUTO, pones música y marcas el «uno» con Uno aquí.' },
+    ],
+    preguntasTitular: 'Preguntas antes de *la sesión*',
+    preguntas: [
+      {
+        p: '¿Cuánto cuesta?',
+        r: 'Nada. OrchidLights es software libre con licencia Apache 2.0, sin suscripción ni versiones de pago. Puedes usarlo en tus bolos, bodas y fiestas.',
+      },
+      {
+        p: '¿Necesito un micrófono?',
+        r: 'No. Sin entrada de audio, el ritmo lo marcas con TAP o escribes los BPM, y la energía la fijas tú (baja, media o alta). Con un micrófono o una entrada de línea, el piloto saca el ritmo del sonido y mide la energía solo.',
+      },
+      {
+        p: '¿Se conecta con VirtualDJ, rekordbox o Serato?',
+        r: 'El piloto no lee tu software de DJ: escucha el sonido o sigue el metrónomo. Trae el plugin OS2L de QLC+, con el que VirtualDJ puede mandar sus botones y el beat como entradas para la consola, y entiende controladores MIDI.',
+      },
+      {
+        p: '¿Va a llenar la boda de estrobos?',
+        r: 'Solo si tú se lo pides. El piloto solo usa las funciones a las que diste una regla, y los acentos (estrobo, cegador) duran los compases que marques. Sin una regla de acento, no hay estrobo.',
+      },
+      {
+        p: '¿Puedo tocar yo mientras está encendido?',
+        r: 'Sí. Lo que pulsas a mano manda sobre el piloto en esa capa durante unos compases, puedes quitarle capas enteras y STOP lo desarma.',
+      },
+      {
+        p: '¿Qué focos funcionan?',
+        r: 'Cualquier foco DMX. La librería trae más de 1.700 modelos, la misma que QLC+, y si el tuyo no está puedes usar un perfil hecho para QLC+.',
+      },
+    ],
+    cierreTitular: 'Enciende *la pista*',
+    cierreLead: `Gratis y libre. La versión ${version.numero}, para ${sistemas(version, 'es')}.`,
+    inicio: 'Inicio',
+  },
+  en: {
+    titulo: 'DJ lighting',
+    tituloSeo: 'Free sound-to-light DJ lighting software · OrchidLights',
+    descripcion:
+      'Automatic lighting for DJs, weddings and parties: the OrchidLights autopilot changes looks, colours and positions of your DMX lights to the music. Free for Windows, Mac and Linux.',
+    titular: 'DJ lighting that follows *the music*',
+    lead: `The OrchidLights autopilot changes the looks, colours, positions and tempo of your DMX lights on the bars of the music, with nobody at the desk. Free, for ${sistemas(version, 'en')}.`,
+    descargar: 'Download free',
+    tutorial: 'See the tutorial',
+    gifAlt:
+      'The autopilot armed: on every bar it changes the look, the colour or the position, and its button lights up on the console',
+    decideTitular: 'You build the looks, / *it picks*',
+    decideLead:
+      'The autopilot is a mode of the desk that changes the lights on its own, following the beat. It makes no lights up: it picks among the scenes and sequences you gave a rule, and sorts them into four layers plus the tempo. Each layer plays one thing at a time.',
+    capasLista: 'The autopilot layers',
+    capas: [
+      { nombre: 'Look', que: 'The overall look: scenes, chasers, movement and colour effects.' },
+      { nombre: 'Colour', que: 'Colour-only scenes, laid on top of the look without stopping it.' },
+      { nombre: 'Position', que: 'Where the moving heads point: pan and tilt only.' },
+      { nombre: 'Accent', que: 'A strobe or a blinder, for a few bars, if you mark one.' },
+      { nombre: 'Tempo', que: 'The speed dials, at the BPM of the music.' },
+    ],
+    cuandoTitular: 'It changes on the bar, / *not at random*',
+    cuandoLead:
+      'Each function says when it may come in: on any bar, at the start of a phrase, when the energy changes, only on the drop or only on the breakdown. The energy (low, mid or high) is measured against the music of the last few minutes, so it does not depend on the input volume.',
+    cuandoPuntos: [
+      'The busiest chaser, only on the drop',
+      'The calm scenes, at low and mid energy',
+      'The strobe, one bar, and only if you give it that rule',
+      'In silence, it leaves on the light you choose',
+    ],
+    mandoTitular: 'You stay *in control*',
+    mandoPuntos: [
+      'Press a button and the autopilot leaves that layer alone for a few bars (16, unless you change it).',
+      'You can take a layer away from it: you run the looks, it runs colours and positions.',
+      'STOP stops everything and disarms it, and no project ever opens with the autopilot on.',
+      'Without a microphone you set the beat with TAP or the metronome; with one, it takes it from the sound.',
+    ],
+    comparaTitular: 'Compared with SoundSwitch or *a controller*',
+    compara: [
+      'There are other ways to get automatic lights. SoundSwitch prepares the lighting for each track from your DJ software, and boxes such as Wolfmix plug into the fixtures with their own programs built in.',
+      'OrchidLights is something else: a free, open-source program you install on your computer. It listens to the room or follows a tempo, and picks among the looks you prepared for your fixtures. It works with any USB-to-DMX interface or Art-Net or sACN node, and with any of the more than 1,700 fixtures in its library.',
+    ],
+    necesitasTitular: 'What you need *to start*',
+    necesitas: [
+      `A computer with ${sistemas(version, 'en')}.`,
+      'A USB-to-DMX interface or an Art-Net or sACN node, and your fixtures: moving heads, LED PARs, bars, strobes.',
+      'Optional: a microphone or a line input from the sound desk, to measure the beat and the energy.',
+      'Optional: a phone or tablet to run it from the booth, with nothing to install on them.',
+    ],
+    calculadora: 'Not sure about DMX addresses? Use the calculator',
+    pasosTitular: 'From zero to the dance floor in *four steps*',
+    pasos: [
+      { nombre: 'Patch', que: 'Add your fixtures with their DMX address.' },
+      { nombre: 'Looks', que: 'Create scenes, chasers, colours and positions, or ask the assistant for them.' },
+      { nombre: 'Rules', que: 'Mark what the autopilot may use and when; «Proponer» (Suggest) does it for you.' },
+      { nombre: 'AUTO', que: 'Press AUTO, play music and mark the downbeat with «Uno aquí» (One here).' },
+    ],
+    preguntasTitular: 'Questions before *the set*',
+    preguntas: [
+      {
+        p: 'How much does it cost?',
+        r: 'Nothing. OrchidLights is free software under the Apache 2.0 licence, with no subscription and no paid tiers. Use it at your gigs, weddings and parties.',
+      },
+      {
+        p: 'Do I need a microphone?',
+        r: 'No. Without an audio input you set the beat with TAP or type the BPM, and you set the energy yourself (low, mid or high). With a microphone or a line input, the autopilot takes the beat from the sound and measures the energy on its own.',
+      },
+      {
+        p: 'Does it connect to VirtualDJ, rekordbox or Serato?',
+        r: 'The autopilot does not read your DJ software: it listens to the sound or follows the metronome. It includes the OS2L plugin from QLC+, which lets VirtualDJ send its buttons and the beat as inputs for the console, and it understands MIDI controllers.',
+      },
+      {
+        p: 'Will it fill the wedding with strobes?',
+        r: 'Only if you ask it to. The autopilot only uses the functions you gave a rule, and accents (strobe, blinder) last the bars you set. Without an accent rule, there is no strobe.',
+      },
+      {
+        p: 'Can I play along while it is on?',
+        r: 'Yes. What you press by hand overrides the autopilot on that layer for a few bars, you can take whole layers away from it, and STOP disarms it.',
+      },
+      {
+        p: 'Which fixtures work?',
+        r: 'Any DMX fixture. The library has more than 1,700 models, the same as QLC+, and if yours is missing you can use a profile made for QLC+.',
+      },
+    ],
+    cierreTitular: 'Light up *the dance floor*',
+    cierreLead: `Free and open source. Version ${version.numero}, for ${sistemas(version, 'en')}.`,
+    inicio: 'Home',
+  },
+}[idioma]
+---
+
+<Base
+  titulo={textos.titulo}
+  tituloSeo={textos.tituloSeo}
+  descripcion={textos.descripcion}
+  imagen="/capturas/piloto.webp"
+  datos={[
+    aplicacion(Astro.site!, idioma, version),
+    datosPreguntas(textos.preguntas),
+    migas(Astro.site!, [
+      { nombre: 'OrchidLights', ruta: r.inicio },
+      { nombre: textos.titulo, ruta: r.dj },
+    ]),
+  ]}
+>
+  <section class="seccion arranque">
+    <div class="envoltura dos">
+      <div class="cabeza-seccion">
+        <Titular nivel="h1" entrada="carga" texto={textos.titular} />
+        <p class="lead entradilla">{textos.lead}</p>
+        <div class="acciones">
+          <a class="ol-btn button" href={url(r.descargas)}>
+            <span>{textos.descargar}</span>
+            <span class="ol-dot"></span>
+          </a>
+          <a class="enlace-flecha" href={url(tutorial(idioma, 'piloto'))}>
+            {textos.tutorial} <Icono nombre="flecha" />
+          </a>
+        </div>
+      </div>
+      <figure class="captura">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset={quieta('piloto')} />
+          <img src={gif('piloto')} alt={textos.gifAlt} width="900" height="520" decoding="async" />
+        </picture>
+      </figure>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-decide">
+    <div class="envoltura dos">
+      <div class="cabeza-seccion">
+        <Titular id="titulo-decide" texto={textos.decideTitular} />
+        <p class="entradilla">{textos.decideLead}</p>
+      </div>
+      <ul class="placas" aria-label={textos.capasLista}>
+        {
+          textos.capas.map((c) => (
+            <li class="tarjeta">
+              <strong>{c.nombre}</strong>
+              <span>{c.que}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-cuando">
+    <div class="envoltura dos">
+      <div class="cabeza-seccion">
+        <Titular id="titulo-cuando" texto={textos.cuandoTitular} />
+        <p class="entradilla">{textos.cuandoLead}</p>
+      </div>
+      <ul class="lista-puntos">
+        {textos.cuandoPuntos.map((p) => <li>{p}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-mando">
+    <div class="envoltura estrecha">
+      <div class="cabeza-seccion">
+        <Titular id="titulo-mando" texto={textos.mandoTitular} />
+      </div>
+      <ul class="lista-puntos">
+        {textos.mandoPuntos.map((p) => <li>{p}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-pasos">
+    <div class="envoltura">
+      <div class="cabeza-seccion centrada">
+        <Titular id="titulo-pasos" texto={textos.pasosTitular} />
+      </div>
+      <ol class="pasos">
+        {
+          textos.pasos.map((p, i) => (
+            <li class="tarjeta">
+              <span class="numero data" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="title">{p.nombre}</h3>
+              <p>{p.que}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="mas">
+        <a class="enlace-flecha" href={url(tutorial(idioma, 'piloto'))}>
+          {textos.tutorial} <Icono nombre="flecha" />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-compara">
+    <div class="envoltura estrecha">
+      <div class="cabeza-seccion">
+        <Titular id="titulo-compara" texto={textos.comparaTitular} />
+      </div>
+      {textos.compara.map((p) => <p class="parrafo">{p}</p>)}
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-necesitas">
+    <div class="envoltura estrecha">
+      <div class="cabeza-seccion">
+        <Titular id="titulo-necesitas" texto={textos.necesitasTitular} />
+      </div>
+      <ul class="lista-puntos">
+        {textos.necesitas.map((p) => <li>{p}</li>)}
+      </ul>
+      <a class="enlace-flecha" href={url(r.calculadora)}>
+        {textos.calculadora} <Icono nombre="flecha" />
+      </a>
+    </div>
+  </section>
+
+  <Preguntas titular={textos.preguntasTitular} lista={textos.preguntas} />
+
+  <section class="seccion cierre" aria-labelledby="titulo-cierre">
+    <div class="envoltura cabeza-seccion centrada">
+      <Titular id="titulo-cierre" texto={textos.cierreTitular} />
+      <p class="lead entradilla">{textos.cierreLead}</p>
+      <a class="ol-btn button" href={url(r.descargas)}>
+        <span>{textos.descargar}</span>
+        <span class="ol-dot"></span>
+      </a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .arranque {
+    margin-top: var(--space-9);
+  }
+
+  .dos {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: clamp(var(--space-7), 1rem + 4vw, var(--space-9));
+    align-items: center;
+  }
+
+  .dos .cabeza-seccion {
+    margin-bottom: 0;
+  }
+
+  .estrecha {
+    max-width: 48rem;
+  }
+
+  .estrecha .cabeza-seccion {
+    margin-bottom: var(--space-6);
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-3);
+  }
+
+  .placas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+
+  .placas li {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-5);
+  }
+
+  .placas li:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .placas span {
+    color: var(--ink-muted);
+  }
+
+  .pasos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
+  }
+
+  .pasos li {
+    padding: var(--space-5);
+  }
+
+  .numero {
+    color: var(--orchid-text);
+  }
+
+  .pasos h3 {
+    margin: var(--space-2) 0 var(--space-2);
+  }
+
+  .pasos p,
+  .parrafo {
+    color: var(--ink-muted);
+  }
+
+  .parrafo {
+    max-width: 65ch;
+  }
+
+  .mas {
+    margin-top: var(--space-7);
+    text-align: center;
+  }
+
+  @media (max-width: 64rem) {
+    .dos {
+      grid-template-columns: 1fr;
+    }
+
+    .pasos {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .placas,
+    .pasos {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

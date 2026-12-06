@@ -6,6 +6,8 @@ import '../styles/global.css'
 import Cabecera from '../components/Cabecera.astro'
 import FlorDefs from '../components/FlorDefs.astro'
 import Pie from '../components/Pie.astro'
+import { jsonLd, organizacion } from '../lib/datos'
+import { type Idioma, IDIOMAS, LOCALE, type Traducciones, idiomaDe, traduccionesDe } from '../lib/idioma'
 import { url } from '../lib/sitio'
 
 export type Tema = 'noche' | 'dia'
@@ -13,6 +15,10 @@ export type Tema = 'noche' | 'dia'
 interface Props {
   titulo: string
   descripcion: string
+  /** The <title> a search result shows, when it should say more than the
+      page's own heading: «Software DMX gratis… · OrchidLights». Without it,
+      «titulo · OrchidLights». */
+  tituloSeo?: string
   imagen?: string
   /** Noche is the brand; día is for documentation and long reading. */
   tema?: Tema
@@ -20,51 +26,80 @@ interface Props {
       out (the landing): the header only floats in once that screen's links
       have scrolled away, and the black of that screen goes all the way down. */
   pantalla?: boolean
+  /** The page in each language, as paths without the base. Without it, the
+      pairs in lib/idioma.ts, or just this page. */
+  traducciones?: Traducciones
+  /** Structured data for this page (lib/datos.ts). The organisation goes on
+      every page by itself. */
+  datos?: Record<string, unknown>[]
+  /** The day the page last changed in substance (YYYY-MM-DD), when it knows. */
+  modificada?: string
+  /** og:type: an article for the tutorials and the manual. */
+  tipo?: 'website' | 'article'
 }
 
 const {
   titulo,
   descripcion,
+  tituloSeo,
   imagen = '/capturas/compartir.png',
   tema = 'noche',
   pantalla = false,
+  datos = [],
+  modificada,
+  tipo = 'website',
 } = Astro.props
+const idioma: Idioma = idiomaDe(Astro.url.pathname)
+const traducciones: Traducciones = Astro.props.traducciones ?? traduccionesDe(Astro.url.pathname)
+const absoluta = (ruta: string) => new URL(url(ruta), Astro.site).href
 const canonica = new URL(Astro.url.pathname, Astro.site)
-const tituloCompleto = titulo === 'OrchidLights' ? titulo : `${titulo} · OrchidLights`
+const tituloCompleto = tituloSeo ?? (titulo === 'OrchidLights' ? titulo : `${titulo} · OrchidLights`)
+const alternativas = IDIOMAS.filter((i) => traducciones[i]).map((i) => ({ idioma: i, href: absoluta(traducciones[i]!) }))
+// For a visitor whose language is neither, English serves better than Spanish.
+const porDefecto = traducciones.en ?? traducciones.es
+const otroIdioma = IDIOMAS.find((i) => i !== idioma && traducciones[i])
+const grafo = jsonLd([organizacion(Astro.site!), ...datos])
 ---
 
 <!doctype html>
-<html lang="es" data-tema={tema === 'dia' ? 'dia' : undefined} data-pantalla={pantalla ? '' : undefined}>
+<html lang={idioma} data-tema={tema === 'dia' ? 'dia' : undefined} data-pantalla={pantalla ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{tituloCompleto}</title>
     <meta name="description" content={descripcion} />
     <link rel="canonical" href={canonica} />
+    {alternativas.length > 1 && alternativas.map((a) => <link rel="alternate" hreflang={a.idioma} href={a.href} />)}
+    {alternativas.length > 1 && porDefecto && <link rel="alternate" hreflang="x-default" href={absoluta(porDefecto)} />}
     <link rel="icon" href={url('/orchidlights.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
+    <link rel="sitemap" type="application/xml" href={url('/sitemap.xml')} />
     <meta name="theme-color" content={tema === 'dia' ? '#f2f2f7' : pantalla ? '#000000' : '#0b0a12'} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={tipo} />
     <meta property="og:site_name" content="OrchidLights" />
     <meta property="og:title" content={tituloCompleto} />
     <meta property="og:description" content={descripcion} />
     <meta property="og:url" content={canonica} />
     <meta property="og:image" content={new URL(url(imagen), Astro.site)} />
-    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale" content={LOCALE[idioma]} />
+    {otroIdioma && <meta property="og:locale:alternate" content={LOCALE[otroIdioma]} />}
+    {modificada && <meta property="article:modified_time" content={modificada} />}
     <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={grafo} />
     <script is:inline>
       // Headlines further down wait for their entrance only when there is
       // JavaScript to give it to them.
       document.documentElement.classList.add('js')
     </script>
   </head>
-  <body>
+<body>
     <FlorDefs />
-    <a class="saltar" href="#contenido">Saltar al contenido</a>
-    <Cabecera tema={tema} flotante={pantalla} />
+    <a class="saltar" href="#contenido">{idioma === 'en' ? 'Skip to content' : 'Saltar al contenido'}</a>
+    <Cabecera tema={tema} flotante={pantalla} traducciones={traducciones} />
     <main id="contenido">
       <slot />
     </main>
-    <Pie tema={tema} />
+    <Pie tema={tema} traducciones={traducciones} />
   </body>
 </html>
 

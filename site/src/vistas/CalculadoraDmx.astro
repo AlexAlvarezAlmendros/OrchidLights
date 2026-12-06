@@ -1,0 +1,659 @@
+---
+// A DMX address calculator: address to DIP switches and back, a planner that
+// lays out the addresses of several fixtures in a row, and the full chart of
+// the 512 addresses, which is plain HTML and works without JavaScript. A free
+// tool for anyone patching lights, whatever desk they use: people search for
+// exactly this, and it is where OrchidLights can be useful before it is
+// installed.
+//
+// It counts like the DIP calculator in the app's Patch (web/src/setup.tsx):
+// ten switches, the tenth worth 512, and a toggle for the fixtures where all
+// switches OFF is address 1. Here the toggle starts off, because the fixture
+// manuals people arrive with (address = sum of the switches ON) mostly count
+// that way.
+import Icono from '../components/Icono.astro'
+import Preguntas from '../components/Preguntas.astro'
+import Titular from '../components/Titular.astro'
+import Base from '../layouts/Base.astro'
+import { migas, preguntas as datosPreguntas } from '../lib/datos'
+import { RUTAS, idiomaDe, tutorial } from '../lib/idioma'
+import { url } from '../lib/sitio'
+
+const idioma = idiomaDe(Astro.url.pathname)
+const r = RUTAS[idioma]
+const valores = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+const enOn = (direccion: number) => valores.map((v, i) => ((direccion & v) !== 0 ? i + 1 : 0)).filter(Boolean)
+
+const textos = {
+  es: {
+    titulo: 'Calculadora de direcciones DMX',
+    tituloSeo: 'Calculadora DMX: dirección e interruptores DIP · OrchidLights',
+    descripcion:
+      'Calculadora gratis de direcciones DMX: pasa una dirección a interruptores DIP y al revés, reparte las direcciones de varios focos y consulta la tabla de las 512 direcciones.',
+    titular: 'Calculadora de direcciones *DMX*',
+    lead: 'Esta calculadora convierte una dirección DMX en la posición de los interruptores DIP de un foco, y al revés. También reparte las direcciones de varios focos seguidos, para que no se pisen ni se salgan del universo.',
+    dipTitular: 'De la dirección *a los interruptores*',
+    dipLead:
+      'Escribe la dirección o pulsa los interruptores: lo otro se calcula solo. Cada interruptor vale el doble que el anterior, y la dirección es la suma de los que están en ON. Si en tu foco todo en OFF es la dirección 1, marca la casilla.',
+    direccion: 'Dirección DMX',
+    interruptores: 'Interruptores DIP',
+    interruptor: 'Interruptor',
+    vale: 'vale',
+    on: 'ON',
+    off: 'OFF',
+    desplazado: 'Todo en OFF es la dirección 1 (los interruptores suman la dirección − 1)',
+    resultadoOn: 'En ON:',
+    ninguno: 'ninguno',
+    fueraDeRango: 'Una dirección DMX va de 1 a 512.',
+    sinJs: 'La calculadora necesita JavaScript. La tabla de abajo funciona sin él.',
+    repartoTitular: 'Reparte las direcciones de *varios focos*',
+    repartoLead:
+      'Di cuántos focos tienes, cuántos canales usa cada uno (lo dice el modo del foco, en su manual) y desde qué dirección empiezas. Si un foco no cabe entero en el universo, pasa al siguiente.',
+    cantidad: 'Focos',
+    canales: 'Canales por foco',
+    inicio: 'Primera dirección',
+    universo: 'Universo',
+    hueco: 'Canales libres entre focos',
+    tabla: ['Foco', 'Universo', 'Direcciones', 'Interruptores en ON'],
+    resumen: (focos: string, canales: string, universos: string) =>
+      `${focos} focos, ${canales} canales en total, ${universos} universo(s).`,
+    comoTitular: 'Cómo *se calcula*',
+    como: [
+      'Un universo DMX tiene 512 canales. Cada foco usa unos cuantos seguidos, empezando en su dirección: un foco de 8 canales en la dirección 17 ocupa del 17 al 24, y el siguiente puede empezar en el 25.',
+      'Los interruptores DIP escriben esa dirección en binario. El 1 vale 1, el 2 vale 2, el 3 vale 4, y así hasta el 10, que vale 512. Para la dirección 37 se ponen en ON el 1 (1), el 3 (4) y el 6 (32): 1 + 4 + 32 = 37.',
+      'En algunos focos, sobre todo dimmers y aparatos antiguos, todo en OFF es la dirección 1: los interruptores suman la dirección menos uno, y la 37 se pone como 36. Para ellos está la casilla de la calculadora. Si un foco responde un canal desplazado, es lo primero que hay que mirar en su manual.',
+      'El interruptor 10 solo hace falta para la dirección 512. En algunos focos no forma parte de la dirección, sino que elige un modo; en ellos la dirección llega hasta la 511.',
+    ],
+    chartTitular: 'Tabla de direcciones DMX e *interruptores DIP*',
+    chartLead:
+      'Las 512 direcciones con los interruptores que van en ON, contando la dirección como la suma. Si en tu foco todo en OFF es la dirección 1, mira la fila anterior: para la 37, la 36.',
+    chartAbrir: 'Ver la tabla completa (1–512)',
+    chartCols: ['Dirección', 'Interruptores en ON', '1 2 3 4 5 6 7 8 9 10'],
+    orchidTitular: 'En OrchidLights esto *lo hace el patch*',
+    orchid:
+      'Al dar de alta varios focos iguales, OrchidLights los coloca seguidos con el hueco que digas, y el mapa del universo enseña qué canales quedan libres antes de que dos focos se pisen. Esta misma calculadora DIP está en Montaje › Patch. Es gratis y libre, para Windows, Mac y Linux.',
+    descargar: 'Descargar OrchidLights',
+    primerShow: 'Tu primer show, paso a paso',
+    preguntasTitular: 'Preguntas sobre *direcciones DMX*',
+    preguntas: [
+      {
+        p: '¿Qué es una dirección DMX?',
+        r: 'Es el número del primer canal que escucha un foco dentro de un universo DMX. Si un foco usa 8 canales y está en la dirección 1, escucha los canales del 1 al 8; el siguiente foco debería empezar en el 9.',
+      },
+      {
+        p: '¿Cuántos canales tiene un universo DMX?',
+        r: '512. Cuando no caben más focos, se usa otro universo: otra salida del adaptador, u otro universo de Art-Net o sACN por la red.',
+      },
+      {
+        p: '¿Qué pasa si dos focos tienen la misma dirección?',
+        r: 'Hacen lo mismo a la vez. Puede servir para dos focos iguales que siempre van juntos, pero si son de modelos distintos o quieres manejarlos por separado, cada uno necesita su propia dirección.',
+      },
+      {
+        p: '¿Por qué mi foco no responde en la dirección que he puesto?',
+        r: 'Lo más habitual es que el modo del foco no sea el que crees (el número de canales cambia con el modo), que en el foco todo en OFF sea la dirección 1 y haya que restar uno, o que la dirección se haya puesto en la pantalla del foco y no en los interruptores, o al revés.',
+      },
+      {
+        p: '¿Qué es un universo DMX?',
+        r: 'Un grupo de 512 canales que viaja por un mismo cable DMX o por un mismo flujo de red. Una mesa puede manejar varios universos a la vez.',
+      },
+    ],
+    inicioMiga: 'Inicio',
+    herramientas: 'Herramientas',
+  },
+  en: {
+    titulo: 'DMX address calculator',
+    tituloSeo: 'DMX address and DIP switch calculator · OrchidLights',
+    descripcion:
+      'Free DMX address calculator: turn an address into DIP switch settings and back, lay out the addresses of several fixtures, and check the chart of all 512 addresses.',
+    titular: 'DMX address and DIP *switch calculator*',
+    lead: 'This calculator turns a DMX address into the DIP switch settings of a fixture, and back. It also lays out the addresses of several fixtures in a row, so they neither overlap nor run past the end of the universe.',
+    dipTitular: 'From the address *to the switches*',
+    dipLead:
+      'Type the address or press the switches: the other side is worked out for you. Each switch is worth twice the one before, and the address is the sum of the switches that are ON. If all OFF is address 1 on your fixture, tick the box.',
+    direccion: 'DMX address',
+    interruptores: 'DIP switches',
+    interruptor: 'Switch',
+    vale: 'worth',
+    on: 'ON',
+    off: 'OFF',
+    desplazado: 'All OFF is address 1 (the switches add up to the address − 1)',
+    resultadoOn: 'ON:',
+    ninguno: 'none',
+    fueraDeRango: 'A DMX address goes from 1 to 512.',
+    sinJs: 'The calculator needs JavaScript. The chart below works without it.',
+    repartoTitular: 'Lay out the addresses of *several fixtures*',
+    repartoLead:
+      'Enter how many fixtures you have, how many channels each one uses (its mode says so, in its manual) and the address you start at. If a fixture does not fit whole in the universe, it moves to the next one.',
+    cantidad: 'Fixtures',
+    canales: 'Channels per fixture',
+    inicio: 'First address',
+    universo: 'Universe',
+    hueco: 'Free channels between fixtures',
+    tabla: ['Fixture', 'Universe', 'Addresses', 'Switches ON'],
+    resumen: (focos: string, canales: string, universos: string) =>
+      `${focos} fixtures, ${canales} channels in total, ${universos} universe(s).`,
+    comoTitular: 'How *it works*',
+    como: [
+      'A DMX universe has 512 channels. Each fixture uses a few in a row, starting at its address: an 8-channel fixture at address 17 takes 17 to 24, and the next one can start at 25.',
+      'DIP switches write that address in binary. Switch 1 is worth 1, switch 2 is worth 2, switch 3 is worth 4, and so on up to switch 10, worth 512. For address 37, switches 1 (1), 3 (4) and 6 (32) go ON: 1 + 4 + 32 = 37.',
+      'On some fixtures, mostly dimmers and older units, all OFF is address 1: the switches add up to the address minus one, and 37 is set as 36. That is what the box in the calculator is for. If a fixture responds one channel off, this is the first thing to check in its manual.',
+      'Switch 10 is only needed for address 512. On some fixtures it is not part of the address but selects a mode; on those the address goes up to 511.',
+    ],
+    chartTitular: 'DMX address and *DIP switch chart*',
+    chartLead:
+      'All 512 addresses with the switches that go ON, counting the address as the sum. If all OFF is address 1 on your fixture, look at the row before: for 37, row 36.',
+    chartAbrir: 'Show the full chart (1–512)',
+    chartCols: ['Address', 'Switches ON', '1 2 3 4 5 6 7 8 9 10'],
+    orchidTitular: 'In OrchidLights *the patch does this*',
+    orchid:
+      'When you add several identical fixtures, OrchidLights places them in a row with the gap you choose, and the universe map shows which channels are still free before two fixtures overlap. The same DIP calculator is in Setup › Patch. It is free and open source, for Windows, Mac and Linux.',
+    descargar: 'Download OrchidLights',
+    primerShow: 'Your first show, step by step',
+    preguntasTitular: 'Questions about *DMX addresses*',
+    preguntas: [
+      {
+        p: 'What is a DMX address?',
+        r: 'It is the number of the first channel a fixture listens to within a DMX universe. If a fixture uses 8 channels and sits at address 1, it listens to channels 1 to 8; the next fixture should start at 9.',
+      },
+      {
+        p: 'How many channels does a DMX universe have?',
+        r: '512. When no more fixtures fit, you use another universe: another output of the interface, or another Art-Net or sACN universe over the network.',
+      },
+      {
+        p: 'What happens if two fixtures have the same address?',
+        r: 'They do the same thing at the same time. That can be useful for two identical fixtures that always go together, but if they are different models or you want to control them separately, each needs its own address.',
+      },
+      {
+        p: 'Why does my fixture not respond at the address I set?',
+        r: 'Most often the fixture is in a different mode than you think (the channel count changes with the mode), all OFF is address 1 on the fixture and you need to subtract one, or the address was set on the fixture display rather than the switches, or the other way round.',
+      },
+      {
+        p: 'What is a DMX universe?',
+        r: 'A group of 512 channels that travels down one DMX cable or one network stream. A desk can run several universes at once.',
+      },
+    ],
+    inicioMiga: 'Home',
+    herramientas: 'Tools',
+  },
+}[idioma]
+
+const filas = Array.from({ length: 512 }, (_, i) => i + 1)
+const textosScript = {
+  ninguno: textos.ninguno,
+  fuera: textos.fueraDeRango,
+  resumen: textos.resumen('{f}', '{c}', '{u}'),
+  on: textos.on,
+  off: textos.off,
+}
+---
+
+<Base
+  titulo={textos.titulo}
+  tituloSeo={textos.tituloSeo}
+  descripcion={textos.descripcion}
+  datos={[
+    {
+      '@type': 'WebApplication',
+      name: textos.titulo,
+      url: new URL(url(r.calculadora), Astro.site).href,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires JavaScript',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      inLanguage: idioma,
+    },
+    datosPreguntas(textos.preguntas),
+    migas(Astro.site!, [
+      { nombre: 'OrchidLights', ruta: r.inicio },
+      { nombre: textos.titulo, ruta: r.calculadora },
+    ]),
+  ]}
+>
+  <div class="calculadora" data-calculadora data-textos={JSON.stringify(textosScript)}>
+    <section class="seccion arranque">
+      <div class="envoltura cabeza-seccion centrada">
+        <Titular nivel="h1" entrada="carga" texto={textos.titular} />
+        <p class="lead entradilla">{textos.lead}</p>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-dip">
+      <div class="envoltura estrecha">
+        <div class="cabeza-seccion">
+          <Titular id="titulo-dip" texto={textos.dipTitular} />
+          <p class="entradilla">{textos.dipLead}</p>
+        </div>
+        <div class="tarjeta panel">
+          <label class="campo">
+            <span>{textos.direccion}</span>
+            <input type="number" min="1" max="512" value="1" inputmode="numeric" data-direccion />
+          </label>
+          <label class="casilla">
+            <input type="checkbox" data-desplazado />
+            <span>{textos.desplazado}</span>
+          </label>
+          <div class="dip" role="group" aria-label={textos.interruptores}>
+            {
+              valores.map((v, i) => (
+                <button
+                  type="button"
+                  class="palanca"
+                  data-valor={v}
+                  aria-pressed={i === 0 ? 'true' : 'false'}
+                  aria-label={`${textos.interruptor} ${i + 1}, ${textos.vale} ${v}`}
+                >
+                  <span class="mando" aria-hidden="true" />
+                  <span class="n data">{i + 1}</span>
+                  <span class="v data">{v}</span>
+                </button>
+              ))
+            }
+          </div>
+          <p class="salida" aria-live="polite">
+            <span class="data">{textos.resultadoOn}</span> <strong data-en-on>1</strong>
+          </p>
+          <p class="aviso caption" data-aviso hidden></p>
+          <noscript><p class="caption">{textos.sinJs}</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-reparto">
+      <div class="envoltura estrecha">
+        <div class="cabeza-seccion">
+          <Titular id="titulo-reparto" texto={textos.repartoTitular} />
+          <p class="entradilla">{textos.repartoLead}</p>
+        </div>
+        <div class="tarjeta panel">
+          <div class="campos">
+            <label class="campo">
+              <span>{textos.cantidad}</span>
+              <input type="number" min="1" max="512" value="8" inputmode="numeric" data-cantidad />
+            </label>
+            <label class="campo">
+              <span>{textos.canales}</span>
+              <input type="number" min="1" max="512" value="8" inputmode="numeric" data-canales />
+            </label>
+            <label class="campo">
+              <span>{textos.inicio}</span>
+              <input type="number" min="1" max="512" value="1" inputmode="numeric" data-inicio />
+            </label>
+            <label class="campo">
+              <span>{textos.universo}</span>
+              <input type="number" min="1" max="999" value="1" inputmode="numeric" data-universo />
+            </label>
+            <label class="campo">
+              <span>{textos.hueco}</span>
+              <input type="number" min="0" max="511" value="0" inputmode="numeric" data-hueco />
+            </label>
+          </div>
+          <p class="salida" aria-live="polite" data-resumen></p>
+          <div class="desliza">
+            <table class="reparto">
+              <thead>
+                <tr>{textos.tabla.map((c) => <th scope="col">{c}</th>)}</tr>
+              </thead>
+              <tbody data-filas></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-como">
+      <div class="envoltura estrecha">
+        <div class="cabeza-seccion">
+          <Titular id="titulo-como" texto={textos.comoTitular} />
+        </div>
+        {textos.como.map((p) => <p class="parrafo">{p}</p>)}
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-chart">
+      <div class="envoltura estrecha">
+        <div class="cabeza-seccion">
+          <Titular id="titulo-chart" texto={textos.chartTitular} />
+          <p class="entradilla">{textos.chartLead}</p>
+        </div>
+        <details class="tarjeta chart">
+          <summary>{textos.chartAbrir}</summary>
+          <div class="desliza">
+            <table class="tabla-chart">
+              <thead>
+                <tr>{textos.chartCols.map((c) => <th scope="col">{c}</th>)}</tr>
+              </thead>
+              <tbody>
+                {
+                  filas.map((d) => (
+                    <tr>
+                      <th scope="row">{d}</th>
+                      <td>{enOn(d).join(', ')}</td>
+                      <td class="data bits" aria-hidden="true">
+                        {valores.map((v) => ((d & v) !== 0 ? '●' : '○')).join(' ')}
+                      </td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-orchid">
+      <div class="envoltura cabeza-seccion centrada">
+        <Titular id="titulo-orchid" texto={textos.orchidTitular} />
+        <p class="lead entradilla">{textos.orchid}</p>
+        <div class="acciones">
+          <a class="ol-btn button" href={url(r.descargas)}>
+            <span>{textos.descargar}</span>
+            <span class="ol-dot"></span>
+          </a>
+          <a class="enlace-flecha" href={url(tutorial(idioma, 'primer-show'))}>
+            {textos.primerShow} <Icono nombre="flecha" />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <Preguntas titular={textos.preguntasTitular} lista={textos.preguntas} />
+  </div>
+</Base>
+
+<script>
+  // Everything the visitor types is read as a number and clamped; the output
+  // is built with textContent, never as HTML.
+  const raiz = document.querySelector<HTMLElement>('[data-calculadora]')
+  if (raiz) {
+    const t = JSON.parse(raiz.dataset.textos ?? '{}') as Record<string, string>
+    const VALORES = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+    const entero = (el: HTMLInputElement, min: number, max: number, defecto: number) => {
+      const n = Math.round(Number(el.value))
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : defecto
+    }
+    // With the toggle on, all OFF is address 1: the switches hold address - 1.
+    const desplazado = raiz.querySelector<HTMLInputElement>('[data-desplazado]')!
+    const bits = (d: number) => (desplazado.checked ? d - 1 : d)
+    const enOn = (d: number) =>
+      VALORES.map((v, i) => ((bits(d) & v) !== 0 ? i + 1 : 0))
+        .filter(Boolean)
+        .join(', ') || t.ninguno
+
+    // Address <-> switches.
+    const direccion = raiz.querySelector<HTMLInputElement>('[data-direccion]')!
+    const palancas = [...raiz.querySelectorAll<HTMLButtonElement>('.palanca')]
+    const salidaOn = raiz.querySelector<HTMLElement>('[data-en-on]')!
+    const aviso = raiz.querySelector<HTMLElement>('[data-aviso]')!
+    const pintaDip = (d: number) => {
+      for (const p of palancas) p.setAttribute('aria-pressed', String((bits(d) & Number(p.dataset.valor)) !== 0))
+      salidaOn.textContent = enOn(d)
+    }
+    const leeDireccion = () => {
+      const bruto = Math.round(Number(direccion.value))
+      aviso.hidden = !(bruto > 512 || bruto < 1)
+      aviso.textContent = t.fuera
+      pintaDip(entero(direccion, 1, 512, 1))
+    }
+    direccion.addEventListener('input', leeDireccion)
+    for (const p of palancas) {
+      p.addEventListener('click', () => {
+        const valor = bits(entero(direccion, 1, 512, 1)) ^ Number(p.dataset.valor)
+        const d = Math.min(512, Math.max(1, desplazado.checked ? valor + 1 : valor))
+        direccion.value = String(d)
+        aviso.hidden = true
+        pintaDip(d)
+      })
+    }
+
+    // The planner.
+    const campo = (nombre: string) => raiz.querySelector<HTMLInputElement>(`[data-${nombre}]`)!
+    const cantidad = campo('cantidad')
+    const canales = campo('canales')
+    const inicio = campo('inicio')
+    const universo = campo('universo')
+    const hueco = campo('hueco')
+    const cuerpo = raiz.querySelector<HTMLElement>('[data-filas]')!
+    const resumen = raiz.querySelector<HTMLElement>('[data-resumen]')!
+    const reparte = () => {
+      const n = entero(cantidad, 1, 512, 1)
+      const c = entero(canales, 1, 512, 1)
+      const g = entero(hueco, 0, 511, 0)
+      let u = entero(universo, 1, 999, 1)
+      let a = entero(inicio, 1, 512, 1)
+      const primero = u
+      const filas: HTMLTableRowElement[] = []
+      for (let i = 0; i < n; i++) {
+        // A fixture never straddles two universes.
+        if (a + c - 1 > 512) {
+          u += 1
+          a = 1
+        }
+        const fila = document.createElement('tr')
+        const celdas = [String(i + 1), String(u), c === 1 ? String(a) : `${a}–${a + c - 1}`, enOn(a)]
+        celdas.forEach((texto, j) => {
+          const celda = document.createElement(j === 0 ? 'th' : 'td')
+          if (j === 0) celda.setAttribute('scope', 'row')
+          celda.textContent = texto
+          fila.append(celda)
+        })
+        filas.push(fila)
+        a += c + g
+      }
+      cuerpo.replaceChildren(...filas)
+      resumen.textContent = t.resumen
+        .replace('{f}', String(n))
+        .replace('{c}', String(n * c))
+        .replace('{u}', String(u - primero + 1))
+    }
+    for (const el of [cantidad, canales, inicio, universo, hueco]) el.addEventListener('input', reparte)
+    desplazado.addEventListener('change', () => {
+      leeDireccion()
+      reparte()
+    })
+    reparte()
+  }
+</script>
+
+<style>
+  .arranque {
+    margin-top: var(--space-9);
+  }
+
+  .arranque .cabeza-seccion {
+    margin-bottom: 0;
+  }
+
+  .estrecha {
+    max-width: 48rem;
+  }
+
+  .estrecha .cabeza-seccion {
+    margin-bottom: var(--space-6);
+  }
+
+  .panel {
+    padding: var(--space-6);
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--space-4);
+  }
+
+  .campo {
+    display: grid;
+    gap: var(--space-2);
+    color: var(--ink-muted);
+  }
+
+  .campo input {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-s);
+    border: 1px solid var(--glass-edge);
+    background: var(--ground);
+    color: var(--ink);
+    font: inherit;
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+  }
+
+  .campo input:focus-visible {
+    outline: 2px solid var(--orchid-text);
+    outline-offset: 2px;
+  }
+
+  .casilla {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  .casilla input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--orchid-text);
+  }
+
+  /* The DIP block: ten levers, up is ON. */
+  .dip {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: var(--space-2);
+  }
+
+  .palanca {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+    padding: var(--space-2) 0;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-s);
+    background: var(--ground);
+    color: var(--ink-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .mando {
+    width: 18px;
+    height: 44px;
+    border-radius: 4px;
+    background:
+      linear-gradient(var(--ink-faint), var(--ink-faint)) bottom / 100% 45% no-repeat,
+      var(--surface);
+    border: 1px solid var(--glass-edge);
+    transition: background-position 0.2s var(--toca);
+  }
+
+  .palanca[aria-pressed='true'] {
+    color: var(--ink);
+    border-color: var(--orchid-text);
+  }
+
+  .palanca[aria-pressed='true'] .mando {
+    background:
+      linear-gradient(var(--orchid-text), var(--orchid-text)) top / 100% 45% no-repeat,
+      var(--surface);
+  }
+
+  .palanca:focus-visible {
+    outline: 2px solid var(--orchid-text);
+    outline-offset: 2px;
+  }
+
+  .v {
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+  }
+
+  .salida {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .aviso {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  .desliza {
+    overflow-x: auto;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--glass-edge);
+  }
+
+  thead th {
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .reparto {
+    max-height: 28rem;
+  }
+
+  .chart summary {
+    cursor: pointer;
+    min-height: 3.6rem;
+    display: flex;
+    align-items: center;
+    padding: var(--space-3) var(--space-5);
+    font-weight: 500;
+  }
+
+  .chart .desliza {
+    max-height: 32rem;
+    overflow-y: auto;
+    padding: 0 var(--space-5) var(--space-5);
+  }
+
+  .bits {
+    color: var(--orchid-text);
+    white-space: nowrap;
+    letter-spacing: 0.05em;
+  }
+
+  .parrafo {
+    color: var(--ink-muted);
+    max-width: 65ch;
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+  }
+
+  @media (max-width: 40rem) {
+    .dip {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .mando {
+      width: 14px;
+    }
+  }
+</style>
