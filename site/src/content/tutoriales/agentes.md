@@ -14,8 +14,8 @@ Se parece al [Asistente](/tutoriales/asistente/), con una diferencia: el Asisten
 
 ## Qué necesitas
 
-- Un equipo con Linux de 64 bits (x86_64) y OrchidLights instalado con el paquete `.deb` o con el AppImage. Están en [Descargas](/descargas/), y la instalación se explica en [Instalar OrchidLights](/tutoriales/instalar/).
-- Node 18 o más nuevo. Node es el programa que ejecuta el servidor MCP y `orchidctl`, y no viene dentro de OrchidLights. El paquete `.deb` lo recomienda, así que una instalación normal con `apt` suele traerlo.
+- OrchidLights instalado: en Windows o macOS, con su instalador; en Linux, con el paquete `.deb` o con el AppImage. Están en [Descargas](/descargas/), y la instalación se explica en [Instalar OrchidLights](/tutoriales/instalar/).
+- Node 18 o más nuevo. Node es el programa que ejecuta el servidor MCP y `orchidctl`, y no viene dentro de OrchidLights. En Linux, el paquete `.deb` lo recomienda, así que una instalación normal con `apt` suele traerlo; en Windows y macOS se descarga de [nodejs.org](https://nodejs.org).
 - Claude Code u OpenCode instalado.
 - OrchidLights en marcha: la aplicación de escritorio abierta, o el motor arrancado desde una terminal.
 - Saber usar una terminal.
@@ -59,6 +59,22 @@ claude mcp add orchidlights -- /ruta/a/OrchidLights_amd64.AppImage --mcp
 
 Cambia `/ruta/a/OrchidLights_amd64.AppImage` por la ruta y el nombre de tu archivo; el nombre suele llevar el número de versión. Esa ruta es lo que queda registrado: si mueves el archivo, vuelve a registrarlo.
 
+### Claude Code, en Windows
+
+En Windows tampoco queda ningún programa en el PATH, así que es la propia aplicación la que hace de servidor MCP, con la opción `--mcp`. En PowerShell:
+
+```powershell
+claude mcp add orchidlights -- "$env:LOCALAPPDATA\OrchidLights\orchidlights-desktop.exe" --mcp
+```
+
+### Claude Code, en macOS
+
+Igual que en Windows, con la aplicación que está dentro de *Aplicaciones*:
+
+```bash
+claude mcp add orchidlights -- /Applications/OrchidLights.app/Contents/MacOS/orchidlights-desktop --mcp
+```
+
 ### OpenCode
 
 Añade esto a tu archivo `opencode.json`:
@@ -98,6 +114,20 @@ Tres cosas que conviene saber:
 orchidctl status
 /ruta/a/OrchidLights_amd64.AppImage --ctl status
 ```
+
+En Windows, `orchidctl` está dentro de la instalación, en la carpeta `sidecar`. En PowerShell:
+
+```powershell
+& "$env:LOCALAPPDATA\OrchidLights\sidecar\orchidctl.cmd" status
+```
+
+En macOS es la aplicación seguida de `--ctl`. En la Terminal:
+
+```bash
+/Applications/OrchidLights.app/Contents/MacOS/orchidlights-desktop --ctl status
+```
+
+En los ejemplos que siguen se escribe `orchidctl`: cámbialo por lo que corresponda a tu sistema.
 
 Las órdenes básicas:
 
@@ -195,8 +225,8 @@ Si dice `universo 1: a oscuras` con una función encendida, algo falla en el cam
 
 ## Si algo no funciona
 
-- **Aparece «hace falta Node 18 o más nuevo y no lo encuentro».** Causa: Node no está instalado, o es una versión antigua. Solución: instálalo con `sudo apt install nodejs`. Si lo tienes en una carpeta poco habitual, indícala así: `ORCHID_NODE=/ruta/a/node orchidctl status`.
-- **La terminal dice que no encuentra `orchidctl` ni `orchidlights-mcp`.** Causa: usas el AppImage, que no deja nada en el PATH. Solución: usa el archivo AppImage con `--ctl` o con `--mcp`, como en los pasos 2 y 4.
+- **Aparece «hace falta Node 18 o más nuevo y no lo encuentro».** Causa: Node no está instalado, o es una versión antigua. Solución: en Linux, instálalo con `sudo apt install nodejs`; en Windows y macOS, desde [nodejs.org](https://nodejs.org). Si lo tienes en una carpeta poco habitual, indícala así: `ORCHID_NODE=/ruta/a/node orchidctl status`.
+- **La terminal dice que no encuentra `orchidctl` ni `orchidlights-mcp`.** Causa: usas el AppImage, Windows o macOS, donde no queda nada en el PATH. Solución: usa las órdenes de los pasos 2 y 4 para tu sistema.
 - **`orchidctl` o el agente no consiguen conectar con la mesa.** Causa: OrchidLights no está en marcha. Solución: abre la aplicación de escritorio o arranca el motor desde una terminal, y prueba con `orchidctl status`.
 - **`orchidctl apply` rechaza el archivo y no cambia nada.** Causa: el archivo tiene algún error, por ejemplo un foco o un modo que no existen. Solución: corrige los problemas de la lista y vuelve a probar con `orchidctl diff`.
 - **Quitaste algo del archivo, pero sigue en el proyecto.** Causa: aplicar no borra lo que el archivo no menciona. Solución: bórralo en la ventana, o aplica con `--prune` después de revisar el `diff`.

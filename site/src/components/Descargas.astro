@@ -1,7 +1,7 @@
 ---
-// One card per system. Linux lists what the latest release carries; Windows
-// and macOS list theirs the day a release has them, and until then say what
-// works for those visitors today instead of pretending.
+// One card per system, each listing what the latest release carries for it.
+// A system the release has nothing for says what works for those visitors
+// today instead of pretending.
 import { type Archivo, type Version, para, tamano } from '../lib/release'
 import { RELEASES, url } from '../lib/sitio'
 import Icono from './Icono.astro'
@@ -28,8 +28,14 @@ const textos: Record<Archivo['clase'], { titulo: string; para: string }> = {
     para: 'Sin ventana: la interfaz se abre en el navegador de ese equipo o de otro. Para un ordenador fijo de la sala.',
   },
   rpm: { titulo: 'Paquete .rpm', para: 'Para Fedora, openSUSE y derivadas.' },
-  instalador: { titulo: 'Instalador', para: 'La aplicación de escritorio para Windows.' },
-  dmg: { titulo: 'Imagen de disco', para: 'La aplicación de escritorio para macOS.' },
+  instalador: {
+    titulo: 'Instalador',
+    para: 'Para Windows 10 y 11 de 64 bits. Se instala para tu usuario, sin permisos de administrador, y queda en el menú Inicio.',
+  },
+  dmg: {
+    titulo: 'Imagen de disco',
+    para: 'Para Mac con Apple silicon (M1 o posterior) y macOS 15 o posterior. Arrastras la aplicación a Aplicaciones.',
+  },
   sumas: { titulo: 'Sumas SHA-256', para: 'Para comprobar que la descarga ha llegado entera.' },
   otro: { titulo: 'Archivo', para: '' },
 }
@@ -63,7 +69,7 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
                 <div class="que">
                   <strong>
                     {textos[a.clase].titulo}
-                    {a.arquitectura === 'arm64' && ' · ARM'}
+                    {a.arquitectura === 'arm64' && (a.sistema === 'macos' ? ' · Apple silicon' : ' · ARM')}
                   </strong>
                   <span>{textos[a.clase].para}</span>
                   {detalle && a.sha256 && (
