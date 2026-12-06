@@ -12,7 +12,7 @@ SOURCE_DIR=$(cd "$(dirname "$0")" && pwd)
 TARGET_DIR=${TARGET_DIR:-$HOME/orchidlights.AppDir}
 BUILD_DIR=$SOURCE_DIR/build-appimage
 
-for tool in chrpath wget; do
+for tool in chrpath wget node pnpm dpkg-query; do
     if ! command -v $tool >/dev/null 2>&1; then
         echo "$tool could not be found. Install it before running this script"
         exit 1
@@ -54,6 +54,22 @@ cp -v "$SOURCE_DIR/platforms/linux/orchidlights.desktop" "$TARGET_DIR/"
 strip "$TARGET_DIR/usr/bin/orchidlightsd"
 find "$TARGET_DIR/usr/lib/" -name 'libqlcplusengine.so*' -exec strip -v {} \;
 chrpath -r "../lib" "$TARGET_DIR/usr/bin/orchidlightsd" || true
+
+# The third-party notices, next to the COPYING and NOTICE the install put in
+# share/orchidlights: every library this AppDir carries, its licence and where
+# its source is. Read from the AppDir itself, so a new dependency brings its
+# notice along. The web's packages are bundled into web/dist, so they count.
+node "$SOURCE_DIR/platforms/linux/avisos-terceros.mjs" \
+    --salida "$TARGET_DIR/share/orchidlights" \
+    --elf "$TARGET_DIR" \
+    --npm "$SOURCE_DIR/web"
+
+for f in COPYING NOTICE THIRD-PARTY-NOTICES.txt; do
+    if [ ! -f "$TARGET_DIR/share/orchidlights/$f" ]; then
+        echo "ERROR: $f is not in the AppDir: the bundle cannot be distributed without it"
+        exit 1
+    fi
+done
 
 # Our own AppRun, not the AppImageKit one: see the comment inside it for why.
 cp -v "$SOURCE_DIR/platforms/linux/AppRun" "$TARGET_DIR/AppRun"

@@ -5,6 +5,11 @@
   Copyright (C) Heikki Junnila
                 Massimo Callegari
 
+  Changed by OrchidLights in 2026:
+  declares the start() that fixes a deadlock on a quick
+  start and stop (see mastertimer-unix.cpp).
+  See NOTICE for every change made by OrchidLights.
+
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
   You may obtain a copy of the License at

@@ -1,0 +1,51 @@
+---
+// The brand's headline: sans, medium and tight, entering word by word. The words are
+// split here, at build time, so nothing flashes before the entrance.
+//
+// texto: the sentence. *word* goes in orchid script (Meie Script), and a lone «/»
+// breaks the line: «Enciende la sala desde / *cualquier pantalla*». An
+// acronym among the orchid words (QLC+, DMX) stays in the sans: a script's
+// capitals are flourishes, and a row of them can't be read.
+interface Props {
+  texto: string
+  nivel?: 'h1' | 'h2'
+  id?: string
+  class?: string
+  /** 'carga' enters on load (the hero); 'vista' when it scrolls into view. */
+  entrada?: 'carga' | 'vista' | 'no'
+}
+
+const { texto, nivel = 'h2', id, class: clase, entrada = 'vista' } = Astro.props
+const Etiqueta = nivel
+
+const escapa = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+let i = 0
+const html = texto
+  .split('*')
+  .map((trozo, n) => {
+    const palabras = trozo
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((p) => {
+        if (p === '/') return '<br>'
+        const sigla = n % 2 === 1 && !/[a-záéíóúüñ]/.test(p) && /[A-ZÁÉÍÓÚÑ]{2,}/.test(p)
+        return `<span class="ol-w${sigla ? ' ol-sigla' : ''}"><span style="--i:${i++}">${escapa(p)}</span></span>`
+      })
+      .join(' ')
+      .replace(/ <br> /g, '<br>')
+    if (!palabras) return trozo.startsWith(' ') || trozo.endsWith(' ') ? ' ' : ''
+    const lead = /^\s/.test(trozo) ? ' ' : ''
+    const tail = /\s$/.test(trozo) ? ' ' : ''
+    return n % 2 === 1 ? `${lead}<em>${palabras}</em>${tail}` : `${lead}${palabras}${tail}`
+  })
+  .join('')
+  .trim()
+---
+
+<Etiqueta
+  id={id}
+  class:list={['ol-headline', 'headline', clase, { 'ol-reveal': entrada === 'carga' }]}
+  data-revela={entrada === 'vista' ? '' : undefined}
+  set:html={html}
+/>

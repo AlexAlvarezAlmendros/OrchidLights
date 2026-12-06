@@ -6,6 +6,11 @@
                 Christopher Staite
                 Massimo Callegari
 
+  Changed by OrchidLights in 2026:
+  start() raises the run flag on the caller's thread, which fixes
+  a deadlock when the timer is stopped right after starting it.
+  See NOTICE for every change made by OrchidLights.
+
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
   You may obtain a copy of the License at

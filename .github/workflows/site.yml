@@ -1,0 +1,92 @@
+name: site
+
+# The project's website (site/), served by Vercel at www.orchidlights.org.
+#
+# Vercel builds and publishes it by itself: main goes to the domain, and every
+# pull request gets a preview (the build settings live in the Vercel project;
+# see site/README.md). This workflow is the check
+# beside it: it builds the site and checks its links when the site or the
+# manual changes, so a broken link shows up in the pull request and not on the
+# domain.
+#
+# A published release asks Vercel to rebuild: the download buttons list that
+# release's files, read from the GitHub API at build time. That needs the
+# VERCEL_DEPLOY_HOOK secret, a deploy hook of the Vercel project for main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - docs/manual/**
+      - resources/icons/svg/orchidlights.svg
+      - .github/workflows/site.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - site/**
+      - docs/manual/**
+      - resources/icons/svg/orchidlights.svg
+      - .github/workflows/site.yml
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Construir
+    if: github.event_name != 'release'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      # Astro 7 asks for Node 22.23.4 or newer.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Instalar
+        working-directory: site
+        run: pnpm install --frozen-lockfile
+
+      - name: Comprobar tipos
+        working-directory: site
+        run: pnpm check
+
+      - name: Construir
+        working-directory: site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RAMA: main
+        run: pnpm build
+
+      - name: Comprobar enlaces
+        working-directory: site
+        run: node scripts/comprobar.mjs
+
+  release:
+    name: Avisar a Vercel
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Reconstruir la web con la release nueva
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Falta el secreto VERCEL_DEPLOY_HOOK: la web no se reconstruye y las descargas siguen en la release anterior."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK"

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.astro/
+# Copied from the repository when the site starts (astro.config.mjs).
+public/manual/
+public/orchidlights.svg
