@@ -5,6 +5,7 @@
 // fill and the play glyph when running), and they behave like a solo frame:
 // one look at a time, pressing the running one stops it, and BLACKOUT wins
 // over whatever is running.
+import { idiomaDe } from '../lib/idioma'
 import Titular from './Titular.astro'
 
 interface Props {
@@ -13,6 +14,34 @@ interface Props {
 }
 
 const { nivel = 'h2' } = Astro.props
+const idioma = idiomaDe(Astro.url.pathname)
+const textos = {
+  es: {
+    titular: 'Prueba la mesa *sin instalar nada*',
+    lead: 'Estos son botones de la consola de OrchidLights: cambia el look, baja el máster o deja la sala a oscuras.',
+    mesa: 'Consola de demostración',
+    looks: ['Orquídea', 'Azul noche', 'Ámbar cálido', 'Rojo intenso', 'Persecución'],
+    // What the status line says; {look} is the running look's name.
+    nota: {
+      enMarcha: 'En marcha: {look}.',
+      nada: 'Nada en marcha. Pulsa un look.',
+      negro: 'BLACKOUT: la salida está a cero.',
+      negroCon: 'BLACKOUT: la salida está a cero, aunque {look} sigue en marcha.',
+    },
+  },
+  en: {
+    titular: 'Try the desk *without installing anything*',
+    lead: 'These are buttons from the OrchidLights console: change the look, pull down the master or black out the room.',
+    mesa: 'Demo console',
+    looks: ['Orchid', 'Night blue', 'Warm amber', 'Deep red', 'Chase'],
+    nota: {
+      enMarcha: 'Running: {look}.',
+      nada: 'Nothing running. Press a look.',
+      negro: 'BLACKOUT: the output is at zero.',
+      negroCon: 'BLACKOUT: the output is at zero, although {look} is still running.',
+    },
+  },
+}[idioma]
 
 const cabezas = [
   { x: 7, desde: -26, hasta: 8, t: 9.5 },
@@ -24,11 +53,11 @@ const cabezas = [
 ]
 
 const looks = [
-  { id: 'orquidea', nombre: 'Orquídea', tinte: '#a07bff' },
-  { id: 'azul', nombre: 'Azul noche', tinte: '#4f7bff' },
-  { id: 'ambar', nombre: 'Ámbar cálido', tinte: '#ff9f2e' },
-  { id: 'rojo', nombre: 'Rojo intenso', tinte: '#ff3b3b' },
-  { id: 'persecucion', nombre: 'Persecución', tinte: '#7c5cff' },
+  { id: 'orquidea', nombre: textos.looks[0], tinte: '#a07bff' },
+  { id: 'azul', nombre: textos.looks[1], tinte: '#4f7bff' },
+  { id: 'ambar', nombre: textos.looks[2], tinte: '#ff9f2e' },
+  { id: 'rojo', nombre: textos.looks[3], tinte: '#ff3b3b' },
+  { id: 'persecucion', nombre: textos.looks[4], tinte: '#7c5cff' },
 ]
 ---
 
@@ -38,15 +67,14 @@ const looks = [
       nivel={nivel}
       id="titulo-demo"
       entrada={nivel === 'h1' ? 'carga' : 'vista'}
-      texto="Prueba la mesa *sin instalar nada*"
+      texto={textos.titular}
     />
     <p class="lead entradilla">
-      Estos son botones de la consola de OrchidLights: cambia el look, baja el máster o deja la sala
-      a oscuras.
+      {textos.lead}
     </p>
   </div>
 
-  <div class="sala" data-sala data-look="orquidea">
+  <div class="sala" data-sala data-look="orquidea" data-notas={JSON.stringify(textos.nota)}>
     <div class="escena" data-escena>
       <div class="techo" aria-hidden="true">
         <div class="vara"></div>
@@ -66,7 +94,7 @@ const looks = [
     </div>
 
     <div class="mesa" role="group" aria-labelledby="titulo-mesa">
-      <p class="mesa-titulo" id="titulo-mesa">Consola de demostración</p>
+      <p class="mesa-titulo" id="titulo-mesa">{textos.mesa}</p>
       <div class="mesa-fila">
         <div class="looks">
           {
@@ -93,7 +121,7 @@ const looks = [
           </button>
         </div>
       </div>
-      <p class="mesa-estado" data-nota aria-live="polite">En marcha: Orquídea.</p>
+      <p class="mesa-estado" data-nota aria-live="polite">{textos.nota.enMarcha.replace('{look}', textos.looks[0])}</p>
     </div>
   </div>
 </section>
@@ -115,6 +143,7 @@ const looks = [
     const gmValor = sala.querySelector<HTMLOutputElement>('[data-gm-valor]')!
     const nota = sala.querySelector<HTMLElement>('[data-nota]')!
     const nombres = Object.fromEntries(teclas.map((t) => [t.dataset.look, t.textContent?.trim()]))
+    const notas = JSON.parse(sala.dataset.notas ?? '{}') as Record<'enMarcha' | 'nada' | 'negro' | 'negroCon', string>
 
     let look: Look | null = 'orquidea'
     let negro = false
@@ -131,11 +160,11 @@ const looks = [
       const enMarcha = look ? nombres[look] : null
       nota.textContent = negro
         ? enMarcha
-          ? `BLACKOUT: la salida está a cero, aunque ${enMarcha} sigue en marcha.`
-          : 'BLACKOUT: la salida está a cero.'
+          ? notas.negroCon.replace('{look}', enMarcha)
+          : notas.negro
         : enMarcha
-          ? `En marcha: ${enMarcha}.`
-          : 'Nada en marcha. Pulsa un look.'
+          ? notas.enMarcha.replace('{look}', enMarcha)
+          : notas.nada
     }
 
     for (const t of teclas) {

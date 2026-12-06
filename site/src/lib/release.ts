@@ -112,8 +112,12 @@ export function tamano(bytes: number): string {
   return `${Math.round(bytes / 1e6)} MB`
 }
 
-export function fecha(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+export function fecha(iso: string, idioma: 'es' | 'en' = 'es'): string {
+  return new Date(iso).toLocaleDateString(idioma === 'en' ? 'en-GB' : 'es-ES', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
 }
 
 const NOMBRES: Record<Sistema, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }
@@ -124,12 +128,13 @@ export function conPaquete(version: Version): Sistema[] {
   return (['windows', 'macos', 'linux'] as const).filter((s) => para(version, s).length > 0)
 }
 
-/** Those systems for a sentence: "Windows, macOS y Linux". */
-export function sistemas(version: Version): string {
+/** Those systems for a sentence: "Windows, macOS y Linux", or "and". */
+export function sistemas(version: Version, idioma: 'es' | 'en' = 'es'): string {
   const nombres = conPaquete(version).map((s) => NOMBRES[s])
   if (nombres.length === 0) return 'Linux'
   if (nombres.length === 1) return nombres[0]
-  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
+  const y = idioma === 'en' ? 'and' : 'y'
+  return `${nombres.slice(0, -1).join(', ')} ${y} ${nombres[nombres.length - 1]}`
 }
 
 /** The files for one system, in the order the page recommends them. */

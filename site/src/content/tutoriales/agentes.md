@@ -6,6 +6,7 @@ duration: "20 min"
 level: "Avanzado"
 manual: ["12-escritorio-y-agentes", "01-primeros-pasos", "13-problemas-y-glosario"]
 cover: "img/03-resumen-rig.png"
+seoTitle: "Controlar luces DMX desde Claude Code u OpenCode con MCP"
 ---
 
 Un agente es un programa de inteligencia artificial que trabaja en una terminal y puede manejar otros programas, como Claude Code u OpenCode. Este tutorial sirve para conectar OrchidLights a uno de ellos, de forma que puedas escribirle, por ejemplo, «añade cuatro focos PAR LED en el universo 1 y crea una escena azul», y él lo haga en la mesa. También explica `orchidctl`, un programa para hacer lo mismo tú, escribiendo órdenes en la terminal.

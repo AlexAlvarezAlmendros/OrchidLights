@@ -6,6 +6,7 @@ duration: "20 min"
 level: "Intermedio"
 manual: ["01-primeros-pasos", "02-barra-del-show", "03-patch", "05-consola", "12-escritorio-y-agentes", "13-problemas-y-glosario"]
 cover: "img/02-menu-proyecto.png"
+seoTitle: "Abrir tus shows de QLC+ en un software DMX gratis"
 ---
 
 Este tutorial explica cómo abrir en OrchidLights los shows que hiciste con QLC+, el programa de control de iluminación del que procede OrchidLights. Sirve para seguir usando tus shows sin rehacerlos: por ejemplo, abrir el proyecto de una gira que montaste en QLC+ y manejarlo desde la tableta, o volver a abrirlo en QLC+ si lo necesitas.

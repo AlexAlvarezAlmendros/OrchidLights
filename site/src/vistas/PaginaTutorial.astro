@@ -1,0 +1,261 @@
+---
+// One tutorial, in either language. /tutoriales/[slug]/ and
+// /en/tutorials/[slug]/ give it the entry, the whole list and its neighbours;
+// the page finds its translation through the English entry's `es` field.
+import { type CollectionEntry, getCollection, render } from 'astro:content'
+import ListaTutoriales from '../components/ListaTutoriales.astro'
+import Documento from '../layouts/Documento.astro'
+import { articulo, migas } from '../lib/datos'
+import { type Traducciones, idiomaDe } from '../lib/idioma'
+import { capitulos } from '../lib/manual'
+import { url } from '../lib/sitio'
+
+type Entrada = CollectionEntry<'tutoriales'> | CollectionEntry<'tutorials'>
+
+interface Props {
+  tutorial: Entrada
+  todos: Entrada[]
+  anterior?: Entrada
+  siguiente?: Entrada
+}
+
+const { tutorial, todos, anterior, siguiente } = Astro.props
+const idioma = idiomaDe(Astro.url.pathname)
+const carpeta = idioma === 'en' ? '/en/tutorials/' : '/tutoriales/'
+const { Content, headings } = await render(tutorial)
+const indice = await capitulos()
+const relacionados = tutorial.data.manual
+  .map((id) => indice.find((c) => c.id === id))
+  .filter((c) => c !== undefined)
+const posicion = todos.indexOf(tutorial) + 1
+
+// The same tutorial in the other language, when it exists.
+const ingleses = await getCollection('tutorials')
+const ingles = 'es' in tutorial.data ? tutorial : ingleses.find((t) => t.data.es === tutorial.id)
+const espanol = 'es' in tutorial.data ? tutorial.data.es : tutorial.id
+const traducciones: Traducciones = {
+  es: `/tutoriales/${espanol}/`,
+  ...(ingles ? { en: `/en/tutorials/${ingles.id}/` } : {}),
+}
+
+const t = {
+  es: {
+    lateral: 'Todos los tutoriales',
+    lista: 'Tutoriales',
+    de: 'de',
+    manual: 'En el manual',
+    anterior: 'Anterior',
+    siguiente: 'Siguiente',
+    otros: 'Otros tutoriales',
+    nivel: tutorial.data.level,
+    aviso: null,
+  },
+  en: {
+    lateral: 'All tutorials',
+    lista: 'Tutorials',
+    de: 'of',
+    manual: 'In the manual (in Spanish)',
+    anterior: 'Previous',
+    siguiente: 'Next',
+    otros: 'Other tutorials',
+    nivel: tutorial.data.level,
+    aviso:
+      'The screenshots show the interface in Spanish. You can switch the app to English in Settings › Language; the translation is still in progress, so some labels stay in Spanish.',
+  },
+}[idioma]
+const ruta = `${carpeta}${tutorial.id}/`
+const titulo = tutorial.data.title
+const imagen = tutorial.data.cover ? `/manual/${tutorial.data.cover}` : undefined
+const datos = [
+  articulo(Astro.site!, {
+    titulo,
+    descripcion: tutorial.data.description,
+    ruta,
+    idioma,
+    imagen,
+    seccion: t.lista,
+  }),
+  migas(Astro.site!, [
+    { nombre: 'OrchidLights', ruta: idioma === 'en' ? '/en/' : '/' },
+    { nombre: t.lista, ruta: carpeta },
+    { nombre: titulo, ruta },
+  ]),
+]
+---
+
+<Documento
+  titulo={titulo}
+  tituloSeo={tutorial.data.seoTitle ? `${tutorial.data.seoTitle} · OrchidLights` : undefined}
+  descripcion={tutorial.data.description}
+  imagen={imagen}
+  encabezados={headings}
+  nombreLateral={t.lateral}
+  traducciones={traducciones}
+  datos={datos}
+>
+  <ListaTutoriales slot="lateral" tutoriales={todos} actual={tutorial.id} titulo={t.lista} compacta />
+
+  <p slot="antes" class="miga link">
+    <a href={url(carpeta)}>{t.lista}</a> · {posicion} {t.de} {todos.length}
+  </p>
+
+  <Fragment slot="meta">
+    <p class="ficha data">
+      <span>{t.nivel}</span>
+      <span>{tutorial.data.duration}</span>
+    </p>
+    {t.aviso && <p class="aviso-idioma caption">{t.aviso}</p>}
+  </Fragment>
+
+  <Content />
+
+  <footer slot="despues" class="cierre">
+    {
+      relacionados.length > 0 && (
+        <section class="relacionados" aria-labelledby="titulo-relacionados">
+          <h2 id="titulo-relacionados">{t.manual}</h2>
+          <ul lang={idioma === 'en' ? 'es' : undefined}>
+            {relacionados.map((c) => (
+              <li>
+                <a href={url(`/manual/${c.id}/`)} hreflang={idioma === 'en' ? 'es' : undefined}>
+                  <span class="n data">{c.numero}</span> {c.nombre}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    <nav class="pasar" aria-label={t.otros}>
+      {
+        anterior ? (
+          <a href={url(`${carpeta}${anterior.id}/`)} class="anterior tarjeta">
+            <span class="caption">{t.anterior}</span>
+            {anterior.data.title}
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        siguiente && (
+          <a href={url(`${carpeta}${siguiente.id}/`)} class="siguiente tarjeta">
+            <span class="caption">{t.siguiente}</span>
+            {siguiente.data.title}
+          </a>
+        )
+      }
+    </nav>
+  </footer>
+</Documento>
+
+<style>
+  .ficha {
+    display: flex;
+    gap: var(--space-2);
+    margin: var(--space-5) 0 0;
+  }
+
+  .ficha span {
+    color: var(--ink-muted);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    padding: 0.25rem 0.8rem;
+  }
+
+  .relacionados h2 {
+    font-size: 1.6rem;
+  }
+
+  .relacionados ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--space-9);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .relacionados a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--glass-edge);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    transition: border-color 0.3s var(--toca);
+  }
+
+  .relacionados a:hover {
+    border-color: var(--orchid);
+  }
+
+  .relacionados .n {
+    color: var(--orchid-text);
+  }
+
+  .miga {
+    color: var(--ink-muted);
+    margin-bottom: var(--space-4);
+  }
+
+  .miga a {
+    color: var(--orchid-text);
+  }
+
+  .cierre {
+    margin-top: var(--space-9);
+  }
+
+  .pasar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .pasar a {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-5) var(--space-6);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    line-height: 1.35;
+    transition: border-color 0.3s var(--toca);
+  }
+
+  .pasar a:hover {
+    border-color: var(--orchid);
+  }
+
+  .pasar span {
+    color: var(--ink-muted);
+  }
+
+  .siguiente {
+    text-align: right;
+    grid-column: 2;
+  }
+
+  @media (max-width: 40rem) {
+    .pasar {
+      grid-template-columns: 1fr;
+    }
+
+    .siguiente {
+      grid-column: 1;
+    }
+  }
+</style>
+
+<style>
+  .aviso-idioma {
+    margin: var(--space-3) 0 0;
+    color: var(--ink-muted);
+  }
+</style>

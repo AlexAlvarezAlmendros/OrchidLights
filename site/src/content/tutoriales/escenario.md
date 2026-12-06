@@ -6,6 +6,7 @@ duration: "15 min"
 level: "Básico"
 manual: ["07-planta-y-escenario", "11-ajustes-y-atajos"]
 cover: "img/08-escenario.png"
+seoTitle: "Visualizador DMX en 3D: coloca tus focos y cabezas móviles"
 ---
 
 El Escenario es una vista en tres dimensiones de tus focos y de la luz que dan en cada momento. Sirve para ver cómo queda el show sin encender los aparatos reales: por ejemplo, para preparar los colores de un concierto en casa, con el portátil, y ver en pantalla lo que harán los focos en la sala. Para que la vista se parezca a la sala, cada foco tiene que estar en su sitio, a su altura y con su giro. Este tutorial explica cómo colocarlos, primero en la **Planta** (el plano del escenario visto desde arriba) y después en la vista 3D.

@@ -3,6 +3,7 @@
 // navigation and copyright, the credits QLC+ is owed, the legal pages, and
 // the name across the whole width to close the page.
 import type { Tema } from '../layouts/Base.astro'
+import { IDIOMAS, NOMBRE_IDIOMA, RUTAS, type Traducciones, idiomaDe } from '../lib/idioma'
 import { ultimaVersion } from '../lib/release'
 import { GITHUB, RELEASES, enRepo, url } from '../lib/sitio'
 import Flor from './Flor.astro'
@@ -10,17 +11,59 @@ import Icono from './Icono.astro'
 
 interface Props {
   tema: Tema
+  traducciones?: Traducciones
 }
 
-const { tema } = Astro.props
+const { tema, traducciones = {} } = Astro.props
 const version = await ultimaVersion()
 const letras = [...'OrchidLights']
+const idioma = idiomaDe(Astro.url.pathname)
+const r = RUTAS[idioma]
+const otro = IDIOMAS.find((i) => i !== idioma)!
+const alOtro = url(traducciones[otro] ?? RUTAS[otro].inicio)
+const textos = {
+  es: {
+    inicio: 'OrchidLights, inicio',
+    lema: 'Monta. Programa. Ilumina.',
+    github: 'OrchidLights en GitHub',
+    nav: 'Pie',
+    enlaces: [
+      { href: url(r.descargas), texto: 'Descargas' },
+      { href: url(r.tutoriales), texto: 'Tutoriales' },
+      { href: url(r.manual), texto: 'Manual' },
+      { href: url(r.dj), texto: 'Luces para DJ' },
+      { href: url(r.qlcplus), texto: 'QLC+' },
+      { href: url(r.calculadora), texto: 'Calculadora DMX' },
+      { href: RELEASES, texto: 'Novedades' },
+      { href: enRepo('CONTRIBUTING.md'), texto: 'Colaborar' },
+    ],
+    hecho: 'Diseñado y desarrollado por',
+    legal: 'Información legal',
+  },
+  en: {
+    inicio: 'OrchidLights, home',
+    lema: 'Build. Program. Light.',
+    github: 'OrchidLights on GitHub',
+    nav: 'Footer',
+    enlaces: [
+      { href: url(r.descargas), texto: 'Download' },
+      { href: url(r.tutoriales), texto: 'Tutorials' },
+      { href: url(r.dj), texto: 'DJ lighting' },
+      { href: url(r.qlcplus), texto: 'QLC+' },
+      { href: url(r.calculadora), texto: 'DMX calculator' },
+      { href: RELEASES, texto: "What's new" },
+      { href: enRepo('CONTRIBUTING.md'), texto: 'Contribute' },
+    ],
+    hecho: 'Designed and built by',
+    legal: 'Legal information',
+  },
+}[idioma]
 ---
 
 <footer class="pie">
   <div class="envoltura ol-footer">
     <div class="ol-footer__top">
-      <a class="ol-lockup lockup" href={url('/')} aria-label="OrchidLights, inicio">
+      <a class="ol-lockup lockup" href={url(r.inicio)} aria-label={textos.inicio}>
         {
           tema === 'dia' ? (
             <span class="ol-tile">
@@ -32,34 +75,46 @@ const letras = [...'OrchidLights']
         }
         <span>OrchidLights</span>
       </a>
-      <p class="title">Monta. Programa. Ilumina.</p>
+      <p class="title">{textos.lema}</p>
     </div>
     <hr class="ol-footer__rule" />
     <div class="ol-footer__bottom">
       <div class="ol-footer__social">
-        <a href={GITHUB} aria-label="OrchidLights en GitHub"><Icono nombre="github" tamano={20} /></a>
+        <a href={GITHUB} aria-label={textos.github}><Icono nombre="github" tamano={20} /></a>
+        <a href={alOtro} hreflang={otro} lang={otro} class="idioma link">{NOMBRE_IDIOMA[otro]}</a>
       </div>
-      <nav class="ol-footer__nav link" aria-label="Pie">
-        <a href={url('/descargas/')}>Descargas</a>
-        <a href={url('/tutoriales/')}>Tutoriales</a>
-        <a href={url('/manual/')}>Manual</a>
-        <a href={RELEASES}>Novedades</a>
-        <a href={enRepo('CONTRIBUTING.md')}>Colaborar</a>
+      <nav class="ol-footer__nav link" aria-label={textos.nav}>
+        {textos.enlaces.map((e) => <a href={e.href}>{e.texto}</a>)}
       </nav>
       <div class="ol-footer__copy link">
-        Diseñado y desarrollado por <a href="https://alexalvarez.dev">alexalvarez.dev</a>
+        {textos.hecho} <a href="https://alexalvarez.dev">alexalvarez.dev</a>
       </div>
     </div>
-    <p class="creditos caption">
-      <span class="data">v{version.numero}</span> · Software libre con <a href={enRepo('COPYING')}
-        >licencia Apache 2.0</a
-      >. El motor de iluminación, los plugins de salida y la librería de focos vienen de
-      <a href="https://www.qlcplus.org/">QLC+</a>, de Massimo Callegari y su comunidad, que continúa Q
-      Light Controller, de Heikki Junnila (<a href={url('/legal/licencias/')}>créditos</a>). ¿Algo
-      falla? <a href={`${GITHUB}/issues`}>Avísalo en GitHub</a>. ¿Te es útil?
-      <a href={url('/apoya/')}>Apóyalo</a>.
-    </p>
-    <nav class="legal caption" aria-label="Información legal">
+    {
+      idioma === 'en' ? (
+        <p class="creditos caption">
+          <span class="data">v{version.numero}</span> · Free software under the <a href={enRepo('COPYING')}
+            >Apache 2.0 licence</a
+          >. The lighting engine, the output plugins and the fixture library come from
+          <a href="https://www.qlcplus.org/">QLC+</a>, by Massimo Callegari and its community, which
+          continues Q Light Controller, by Heikki Junnila (<a href={url('/legal/licencias/')} hreflang="es"
+            >credits, in Spanish</a
+          >). Something broken? <a href={`${GITHUB}/issues`}>Report it on GitHub</a>. Useful to you?
+          <a href={url('/apoya/')} hreflang="es">Support it</a>.
+        </p>
+      ) : (
+        <p class="creditos caption">
+          <span class="data">v{version.numero}</span> · Software libre con <a href={enRepo('COPYING')}
+            >licencia Apache 2.0</a
+          >. El motor de iluminación, los plugins de salida y la librería de focos vienen de
+          <a href="https://www.qlcplus.org/">QLC+</a>, de Massimo Callegari y su comunidad, que continúa Q
+          Light Controller, de Heikki Junnila (<a href={url('/legal/licencias/')}>créditos</a>). ¿Algo
+          falla? <a href={`${GITHUB}/issues`}>Avísalo en GitHub</a>. ¿Te es útil?
+          <a href={url('/apoya/')}>Apóyalo</a>.
+        </p>
+      )
+    }
+    <nav class="legal caption" aria-label={textos.legal} lang="es">
       <a href={url('/legal/aviso-legal/')}>Aviso legal</a>
       <a href={url('/legal/privacidad/')}>Privacidad y cookies</a>
       <a href={url('/legal/licencias/')}>Licencias y créditos</a>

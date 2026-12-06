@@ -1,7 +1,9 @@
 # La web de OrchidLights
 
 Esta carpeta es la web pública del proyecto: la portada, las descargas, los
-nueve tutoriales, el manual de uso y las páginas legales. Es un sitio estático hecho con
+nueve tutoriales, dos páginas para quien busca algo concreto (luces para DJ y
+QLC+), la calculadora de direcciones DMX, el manual de uso y las páginas
+legales. Casi todo está en español y en inglés. Es un sitio estático hecho con
 [Astro](https://astro.build), que se publica en Vercel en
 [`https://www.orchidlights.org`](https://www.orchidlights.org).
 
@@ -20,17 +22,22 @@ pnpm dev          # http://localhost:4321/
 
 `pnpm build` deja la web en `dist/`, y `pnpm preview` la sirve tal cual.
 Después de construir, `node scripts/comprobar.mjs` recorre `dist/` y avisa de
-cualquier enlace, imagen o ancla que no exista. El workflow lo ejecuta siempre.
+cualquier enlace, imagen o ancla que no exista, y de lo que un buscador
+leería mal (ver [Lo que leen los buscadores](#lo-que-leen-los-buscadores)).
+El workflow lo ejecuta siempre.
 
 ## De dónde sale cada cosa
 
 | Parte | Dónde se edita |
 |---|---|
 | Portada | `src/components/Portada.astro`: una sola pantalla, con el vídeo de fondo |
-| Cómo funciona | `src/pages/como-funciona.astro` y `src/components/Sala.astro` (la demo) |
-| Tutoriales | `src/content/tutoriales/*.md` |
+| Cómo funciona | `src/vistas/ComoFunciona.astro` y `src/components/Sala.astro` (la demo) |
+| Tutoriales | `src/content/tutoriales/*.md` (español) y `src/content/tutorials/*.md` (inglés) |
+| Luces para DJ | `src/vistas/LucesDj.astro` |
+| OrchidLights y QLC+ | `src/vistas/QlcPlus.astro` |
+| Calculadora DMX | `src/vistas/CalculadoraDmx.astro` |
 | Manual | `docs/manual/*.md`, en la raíz del repositorio |
-| Descargas | La última release de GitHub, leída al construir |
+| Descargas | `src/vistas/PaginaDescargas.astro`; los archivos, de la última release de GitHub, leída al construir |
 | Páginas legales | `src/content/legal/*.md`: aviso legal, privacidad y cookies, licencias y créditos |
 | Estilos | `src/styles/global.css` (los tokens y las clases del sistema de diseño) y el `<style>` de cada componente |
 
@@ -52,8 +59,16 @@ duration: 20 min
 level: Intermedio             # Básico, Intermedio o Avanzado
 manual: [03-patch, 05-consola]   # capítulos relacionados, por su nombre de archivo
 cover: img/03-perfiles-entrada.png   # opcional: la imagen al compartirlo, del manual
+seoTitle: Controlar luces DMX con un controlador MIDI   # opcional: el título en Google
 ---
 ```
+
+Los tutoriales en inglés llevan la misma cabecera, con `level` en inglés
+(`Beginner`, `Intermediate` o `Advanced`) y un campo más, `es`, con el nombre
+del tutorial en español que traducen: es lo que une las dos páginas. El nombre
+de archivo en inglés es el de la dirección (`midi-controller.md` sale en
+`/en/tutorials/midi-controller/`), y la pareja de nombres está en
+`TUTORIALES_EN`, en `src/lib/idioma.ts`.
 
 **Las páginas legales son Markdown, como los tutoriales**, con `title`,
 `description`, `order` y `updated` (la fecha en que cambió lo que dicen, como
@@ -78,6 +93,56 @@ gh api repos/AlexAlvarezAlmendros/OrchidLights/releases/latest \
          assets: [.assets[] | {name, size, digest, browser_download_url}]}' \
   > src/lib/release-respaldo.json
 ```
+
+## Dos idiomas
+
+El español va en la raíz y el inglés debajo de `/en/`, con direcciones en
+inglés (`/descargas/` y `/en/download/`), porque quien busca en inglés escribe
+esas palabras. El inglés no es una traducción de compromiso: es donde está casi
+toda la gente que busca un programa de luces DMX.
+
+- **El idioma lo dice la dirección.** `idiomaDe()`, en `src/lib/idioma.ts`, lo
+  saca de la ruta, y cada componente elige sus textos con él. Ahí están
+  también las parejas de páginas (`PARES`) y las rutas de cada idioma
+  (`RUTAS`): un enlace se escribe `url(RUTAS[idioma].descargas)`, nunca a mano.
+- **Una página, dos rutas.** Lo que se ve está en `src/vistas/`, con los textos
+  de los dos idiomas juntos; `src/pages/descargas.astro` y
+  `src/pages/en/download.astro` solo la pintan. Así las dos versiones no se
+  separan.
+- **El manual y las páginas legales solo están en español.** Desde el inglés,
+  cada enlace al manual lo dice («(in Spanish)»).
+- **La aplicación está en inglés a medias** (Ajustes › Idioma). Las páginas en
+  inglés lo dicen donde importa: en las preguntas de *How it works* y en un
+  aviso en cada tutorial, porque las capturas son de la interfaz en español.
+
+## Lo que leen los buscadores
+
+Cada página lleva en su `<head>` lo que necesita un buscador, y casi todo sale
+de `src/layouts/Base.astro`:
+
+- **El título de la pestaña y el titular no son lo mismo.** `titulo` es lo que
+  se ve; `tituloSeo`, si lo hay, es lo que sale en Google, escrito con las
+  palabras que la gente busca (por ejemplo, «Software DMX gratis para Windows,
+  Mac y Linux»). La página añade « · OrchidLights».
+- **Canonical, `hreflang` y `og:locale`** se escriben solos a partir de
+  `PARES`: cada página dice su dirección, la de su traducción y cuál es la de
+  por defecto (la inglesa).
+- **Datos estructurados (JSON-LD).** `src/lib/datos.ts` describe la
+  organización, el sitio, la aplicación (gratis, con sus sistemas, su versión
+  y sus capturas, sin valoraciones inventadas), las migas, los artículos y las
+  preguntas frecuentes. Las preguntas que se pasan a `<Preguntas>` son las
+  mismas que van a los datos: lo que dicen los datos es lo que se ve.
+- **`sitemap.xml`** lo escribe `src/lib/mapa-del-sitio.mjs` al terminar de
+  construir, leyendo las páginas ya hechas: su canonical, sus traducciones y su
+  fecha (solo si la tiene de verdad). Una página con `noindex` no entra.
+- **`robots.txt`** (`src/pages/robots.txt.ts`) lo deja todo abierto, también a
+  los asistentes que buscan en la web.
+- **`llms.txt`** (`src/pages/llms.txt.ts`) es la web en una página de Markdown
+  para esos asistentes, escrita desde las mismas colecciones.
+- **`comprobar.mjs` vigila todo esto**: que cada página indexable tenga título
+  propio, descripción, un solo `h1`, un canonical que se nombre a sí misma,
+  un JSON-LD que se pueda leer y unas traducciones que se nombren entre ellas
+  (Google ignora un `hreflang` que la otra página no devuelve).
 
 ## El diseño
 
@@ -237,14 +302,19 @@ repositorio:
   hook va en el secreto `VERCEL_DEPLOY_HOOK` del repositorio; sin él, el
   workflow avisa y las descargas esperan al siguiente push.
 
-El mismo workflow construye la web y comprueba los enlaces en cada pull
-request y en cada push a `main`: Vercel publica y el workflow vigila.
+El mismo workflow construye la web y comprueba los enlaces y el SEO en cada
+pull request y en cada push a `main`: Vercel publica y el workflow vigila.
 
 **Cómo la construye Vercel no está en un fichero, sino en el proyecto**
 (*Settings → Build and Deployment*), porque tiene que valer también en las
 ramas que no tienen `site/`: con `site/` como carpeta raíz, Vercel falla en
-ellas antes de poder saltarse la construcción. El proyecto parte de la raíz
-del repositorio:
+ellas antes de poder saltarse la construcción. El `vercel.json` de la raíz del
+repositorio solo lleva dos redirecciones: `orchidlights.vercel.app` va a
+`www.orchidlights.org` (308), para que Google no vea la misma web en dos
+dominios, y una dirección sin la barra final va a la que la lleva
+(`/luces-dj` → `/luces-dj/`), que es la que dice el canonical. Los archivos con
+extensión (`/robots.txt`, `/sitemap.xml`) no se tocan. El proyecto parte de la
+raíz del repositorio:
 
 | Ajuste | Valor |
 |---|---|
@@ -258,7 +328,12 @@ del repositorio:
 
 La orden de saltarse la construcción sale con 0, y Vercel no construye, cuando
 la rama no tiene `site/` o cuando el último commit no toca la web, el manual
-ni el logo. El pnpm va con su versión porque en la raíz no hay
+ni el logo. La web copia además dos iconos de la aplicación
+(`desktop/src-tauri/icons/icon.png` y `128x128@2x.png`, para el logo de los
+datos estructurados y el icono de iOS), y la orden no los mira: un commit que
+solo cambie esos iconos o el `vercel.json` no se publica hasta el siguiente que
+toque `site/`. Para que se publique, añade `desktop/src-tauri/icons
+vercel.json` al final de la orden, en el proyecto. El pnpm va con su versión porque en la raíz no hay
 `pnpm-lock.yaml` del que Vercel la deduzca, y el pnpm que pone por su cuenta
 no lee el de `site/`.
 

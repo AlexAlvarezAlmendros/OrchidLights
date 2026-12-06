@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'astro/config'
 import { enlacesDelManual } from './src/lib/enlaces.mjs'
+import { mapaDelSitio } from './src/lib/mapa-del-sitio.mjs'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
 const repo = join(aqui, '..')
@@ -26,6 +27,10 @@ function materialDelRepo() {
     ['docs/manual/img', 'public/manual/img'],
     ['docs/manual/sala-orquidea.qxw', 'public/manual/sala-orquidea.qxw'],
     ['resources/icons/svg/orchidlights.svg', 'public/orchidlights.svg'],
+    // The desktop app's icon, as the site's raster logo (structured data,
+    // search results) and the icon a phone keeps on its home screen.
+    ['desktop/src-tauri/icons/icon.png', 'public/logo.png'],
+    ['desktop/src-tauri/icons/128x128@2x.png', 'public/apple-touch-icon.png'],
   ]
   return {
     name: 'orchidlights:material-del-repo',
@@ -36,7 +41,7 @@ function materialDelRepo() {
           mkdirSync(dirname(destino), { recursive: true })
           cpSync(join(repo, desde), destino, { recursive: true, force: true })
         }
-        logger.info('capturas del manual, show de demostración y logo copiados a public/')
+        logger.info('capturas del manual, show de demostración y logos copiados a public/')
       },
     },
   }
@@ -50,7 +55,7 @@ export default defineConfig({
   // the next line ("normalmente<em>"), gluing them together. The pages are
   // small; readable text matters more than the bytes.
   compressHTML: false,
-  integrations: [materialDelRepo()],
+  integrations: [materialDelRepo(), mapaDelSitio()],
   markdown: {
     remarkPlugins: [enlacesDelManual({ base, repo: 'AlexAlvarezAlmendros/OrchidLights', rama })],
     shikiConfig: { theme: 'github-dark-dimmed', wrap: true },

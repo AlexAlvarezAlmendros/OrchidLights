@@ -1,0 +1,46 @@
+---
+import { getCollection } from 'astro:content'
+import ListaTutoriales from '../../../components/ListaTutoriales.astro'
+import Titular from '../../../components/Titular.astro'
+import Base from '../../../layouts/Base.astro'
+import { url } from '../../../lib/sitio'
+
+const tutoriales = (await getCollection('tutorials')).sort((a, b) => a.data.order - b.data.order)
+---
+
+<Base
+  titulo="Tutorials"
+  tituloSeo="DMX lighting tutorials, step by step · OrchidLights"
+  descripcion="Nine tutorials to learn OrchidLights: install it, build your first show, control it from your phone, connect a MIDI controller, the 3D stage, the autopilot and more."
+>
+  <section class="envoltura pagina">
+    <div class="cabeza-seccion centrada">
+      <Titular nivel="h1" entrada="carga" texto="Learn OrchidLights *step by step*" />
+      <p class="lead entradilla">
+        Each tutorial is one task from start to finish: what you will get, what you need, the steps
+        and what to do if something doesn't work.
+      </p>
+    </div>
+    <ListaTutoriales tutoriales={tutoriales} titulo="From zero to show" />
+    <p class="nota">
+      They all work with no fixtures connected: with the <a href={url('/manual/sala-orquidea.qxw')}
+        >demo show</a
+      > you see on screen the same as in the screenshots. Looking for what a particular button does?
+      The <a href={url('/manual/')} hreflang="es">user manual</a> (in Spanish) goes through every
+      screen.
+    </p>
+  </section>
+</Base>
+
+<style>
+  .pagina {
+    padding-top: var(--space-9);
+    max-width: 52rem;
+  }
+
+  .nota {
+    margin-top: var(--space-7);
+    color: var(--ink-muted);
+    text-align: center;
+  }
+</style>

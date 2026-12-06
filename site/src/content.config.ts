@@ -14,6 +14,27 @@ const tutoriales = defineCollection({
     /** Chapters of the manual the tutorial relies on, by file name. */
     manual: z.array(z.string()).default([]),
     cover: z.string().optional(),
+    /** The title a search result shows, when it should say more than the
+     *  heading (without « · OrchidLights», which the page adds). */
+    seoTitle: z.string().optional(),
+  }),
+})
+
+/** The tutorials in English: each one translates a Spanish tutorial and
+ *  names it in `es`, which is how the two pages find each other. */
+const tutorials = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/tutorials' }),
+  schema: z.object({
+    title: z.string(),
+    seoTitle: z.string().optional(),
+    description: z.string(),
+    order: z.number(),
+    duration: z.string(),
+    level: z.enum(['Beginner', 'Intermediate', 'Advanced']),
+    manual: z.array(z.string()).default([]),
+    cover: z.string().optional(),
+    /** The Spanish tutorial this one translates, by its slug. */
+    es: z.string(),
   }),
 })
 
@@ -36,4 +57,4 @@ const legal = defineCollection({
   }),
 })
 
-export const collections = { tutoriales, manual, legal }
+export const collections = { tutoriales, tutorials, manual, legal }

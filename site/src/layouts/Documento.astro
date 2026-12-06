@@ -3,6 +3,7 @@
 // day theme, which is for long reading. Navigation on the left, the text in
 // the middle, and the page's sections on the right.
 import type { MarkdownHeading } from 'astro'
+import { type Traducciones, idiomaDe } from '../lib/idioma'
 import Base from './Base.astro'
 
 interface Props {
@@ -12,13 +13,29 @@ interface Props {
   encabezados?: MarkdownHeading[]
   /** What the navigation on the left is called on a phone, where it folds. */
   nombreLateral: string
+  tituloSeo?: string
+  traducciones?: Traducciones
+  datos?: Record<string, unknown>[]
+  modificada?: string
 }
 
-const { titulo, descripcion, imagen, encabezados = [], nombreLateral } = Astro.props
+const { titulo, descripcion, imagen, encabezados = [], nombreLateral, tituloSeo, traducciones, datos, modificada } =
+  Astro.props
 const secciones = encabezados.filter((e) => e.depth === 2)
+const enEstaPagina = idiomaDe(Astro.url.pathname) === 'en' ? 'On this page' : 'En esta página'
 ---
 
-<Base titulo={titulo} descripcion={descripcion} imagen={imagen} tema="dia">
+<Base
+  titulo={titulo}
+  tituloSeo={tituloSeo}
+  descripcion={descripcion}
+  imagen={imagen}
+  tema="dia"
+  tipo="article"
+  traducciones={traducciones}
+  datos={datos}
+  modificada={modificada}
+>
   <div class="envoltura documento">
     <aside class="lateral">
       <details class="plegable" open>
@@ -42,8 +59,8 @@ const secciones = encabezados.filter((e) => e.depth === 2)
 
     {
       secciones.length > 2 && (
-        <nav class="indice" aria-label="En esta página">
-          <p class="eyebrow">En esta página</p>
+        <nav class="indice" aria-label={enEstaPagina}>
+          <p class="eyebrow">{enEstaPagina}</p>
           <ul>
             {secciones.map((s) => (
               <li>

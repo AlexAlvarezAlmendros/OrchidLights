@@ -2,18 +2,26 @@
 // The tutorials as a numbered list on a card: a step per row, its level and
 // time on the right, and the one you are reading marked in orchid.
 import type { CollectionEntry } from 'astro:content'
+import { idiomaDe } from '../lib/idioma'
 import { url } from '../lib/sitio'
 import Icono from './Icono.astro'
 
 interface Props {
-  tutoriales: CollectionEntry<'tutoriales'>[]
+  /** The Spanish tutorials or the English ones: the list links in the
+      language of the page it is on. */
+  tutoriales: (CollectionEntry<'tutoriales'> | CollectionEntry<'tutorials'>)[]
   titulo?: string
   /** The slug of the tutorial being read, lit as the running cue. */
   actual?: string
   compacta?: boolean
 }
 
-const { tutoriales, titulo = 'Tutoriales', actual, compacta = false } = Astro.props
+const idioma = idiomaDe(Astro.url.pathname)
+const textos = {
+  es: { titulo: 'Tutoriales', empezar: 'Empezar', primero: 'Empezar por el primero', carpeta: '/tutoriales/' },
+  en: { titulo: 'Tutorials', empezar: 'Start', primero: 'Start with the first one', carpeta: '/en/tutorials/' },
+}[idioma]
+const { tutoriales, titulo = textos.titulo, actual, compacta = false } = Astro.props
 const primero = tutoriales[0]
 ---
 
@@ -24,10 +32,10 @@ const primero = tutoriales[0]
       !actual && primero && (
         <a
           class="ol-btn ol-btn--s ol-btn--primary link"
-          href={url(`/tutoriales/${primero.id}/`)}
-          aria-label={`Empezar por el primero: ${primero.data.title}`}
+          href={url(`${textos.carpeta}${primero.id}/`)}
+          aria-label={`${textos.primero}: ${primero.data.title}`}
         >
-          Empezar <Icono nombre="flecha" />
+          {textos.empezar} <Icono nombre="flecha" />
         </a>
       )
     }
@@ -37,7 +45,7 @@ const primero = tutoriales[0]
       tutoriales.map((t, i) => (
         <li>
           <a
-            href={url(`/tutoriales/${t.id}/`)}
+            href={url(`${textos.carpeta}${t.id}/`)}
             aria-current={t.id === actual ? 'page' : undefined}
           >
             <span class="n data">{String(i + 1).padStart(2, '0')}</span>

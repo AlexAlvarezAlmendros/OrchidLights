@@ -8,6 +8,7 @@
 // be (the element marked data-cabecera-tras), and then slides down; back up
 // the page, it goes away again. Without JavaScript it never shows.
 import type { Tema } from '../layouts/Base.astro'
+import { IDIOMAS, NOMBRE_IDIOMA, RUTAS, type Traducciones, idiomaDe } from '../lib/idioma'
 import { GITHUB, url } from '../lib/sitio'
 import Flor from './Flor.astro'
 import Icono from './Icono.astro'
@@ -15,16 +16,35 @@ import Icono from './Icono.astro'
 interface Props {
   tema: Tema
   flotante?: boolean
+  /** The page in each language, for the switch. */
+  traducciones?: Traducciones
 }
 
-const { tema, flotante = false } = Astro.props
+const { tema, flotante = false, traducciones = {} } = Astro.props
 const ruta = Astro.url.pathname
-const enlaces = [
-  { href: url('/como-funciona/'), texto: 'Cómo funciona', activo: ruta.includes('/como-funciona') },
-  { href: url('/descargas/'), texto: 'Descargas', activo: ruta.includes('/descargas') },
-  { href: url('/tutoriales/'), texto: 'Tutoriales', activo: ruta.includes('/tutoriales') },
-  { href: url('/manual/'), texto: 'Manual', activo: ruta.includes('/manual') },
-]
+const idioma = idiomaDe(ruta)
+const r = RUTAS[idioma]
+const enlaces =
+  idioma === 'en'
+    ? [
+        { href: url(r.comoFunciona), texto: 'How it works', activo: ruta.includes('/how-it-works') },
+        { href: url(r.descargas), texto: 'Download', activo: ruta.includes('/download') },
+        { href: url(r.tutoriales), texto: 'Tutorials', activo: ruta.includes('/tutorials') },
+        { href: url(r.dj), texto: 'DJ lighting', activo: ruta.includes('/dj-lighting') },
+      ]
+    : [
+        { href: url(r.comoFunciona), texto: 'Cómo funciona', activo: ruta.includes('/como-funciona') },
+        { href: url(r.descargas), texto: 'Descargas', activo: ruta.includes('/descargas') },
+        { href: url(r.tutoriales), texto: 'Tutoriales', activo: ruta.includes('/tutoriales') },
+        { href: url(r.manual), texto: 'Manual', activo: ruta.includes('/manual') },
+      ]
+// The other language: this very page translated, or that language's home.
+const otro = IDIOMAS.find((i) => i !== idioma)!
+const alOtro = url(traducciones[otro] ?? RUTAS[otro].inicio)
+const textos = {
+  es: { inicio: 'OrchidLights, inicio', github: 'Código en GitHub', descargar: 'Descargar', menu: 'Menú', nav: 'Principal' },
+  en: { inicio: 'OrchidLights, home', github: 'Source code on GitHub', descargar: 'Download', menu: 'Menu', nav: 'Main' },
+}[idioma]
 ---
 
 <header
@@ -36,7 +56,7 @@ const enlaces = [
   inert={flotante ? true : undefined}
 >
   <div class="barra">
-    <a class="ol-lockup lockup marca" href={url('/')} aria-label="OrchidLights, inicio">
+    <a class="ol-lockup lockup marca" href={url(r.inicio)} aria-label={textos.inicio}>
       {
         tema === 'dia' ? (
           <span class="ol-tile">
@@ -49,7 +69,7 @@ const enlaces = [
       <span>OrchidLights</span>
     </a>
 
-    <nav aria-label="Principal" class="nav-ancha link">
+    <nav aria-label={textos.nav} class="nav-ancha link">
       <ul>
         {
           enlaces.map((e) => (
@@ -61,7 +81,12 @@ const enlaces = [
           ))
         }
         <li>
-          <a href={GITHUB} class="github" aria-label="Código en GitHub">
+          <a href={alOtro} class="idioma" hreflang={otro} lang={otro} aria-label={NOMBRE_IDIOMA[otro]}>
+            {otro.toUpperCase()}
+          </a>
+        </li>
+        <li>
+          <a href={GITHUB} class="github" aria-label={textos.github}>
             <Icono nombre="github" tamano={18} />
             <span>GitHub</span>
           </a>
@@ -69,13 +94,13 @@ const enlaces = [
       </ul>
     </nav>
 
-    <a class="ol-btn ol-btn--s link descargar" href={url('/descargas/')}>Descargar</a>
+    <a class="ol-btn ol-btn--s link descargar" href={url(r.descargas)}>{textos.descargar}</a>
 
     <details class="menu-movil">
-      <summary aria-label="Menú">
+      <summary aria-label={textos.menu}>
         <span></span><span></span>
       </summary>
-      <nav aria-label="Principal" class="link">
+      <nav aria-label={textos.nav} class="link">
         <ul>
           {
             enlaces.map((e) => (
@@ -86,7 +111,8 @@ const enlaces = [
               </li>
             ))
           }
-          <li><a href={GITHUB}>Código en GitHub</a></li>
+          <li><a href={alOtro} hreflang={otro} lang={otro}>{NOMBRE_IDIOMA[otro]}</a></li>
+          <li><a href={GITHUB}>{textos.github}</a></li>
         </ul>
       </nav>
     </details>

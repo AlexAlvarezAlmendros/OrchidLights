@@ -19,6 +19,8 @@ on:
       - site/**
       - docs/manual/**
       - resources/icons/svg/orchidlights.svg
+      - desktop/src-tauri/icons/icon.png
+      - desktop/src-tauri/icons/128x128@2x.png
       - .github/workflows/site.yml
   pull_request:
     branches: [main]
@@ -26,6 +28,8 @@ on:
       - site/**
       - docs/manual/**
       - resources/icons/svg/orchidlights.svg
+      - desktop/src-tauri/icons/icon.png
+      - desktop/src-tauri/icons/128x128@2x.png
       - .github/workflows/site.yml
   release:
     types: [published]
@@ -72,7 +76,7 @@ jobs:
           RAMA: main
         run: pnpm build
 
-      - name: Comprobar enlaces
+      - name: Comprobar enlaces y SEO
         working-directory: site
         run: node scripts/comprobar.mjs
 

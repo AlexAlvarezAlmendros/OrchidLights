@@ -6,6 +6,7 @@ duration: "15 min"
 level: "Básico"
 manual: ["01-primeros-pasos", "02-barra-del-show", "03-patch", "07-planta-y-escenario", "10-dispositivos-y-acceso", "12-escritorio-y-agentes", "13-problemas-y-glosario"]
 cover: "img/01-ventana.png"
+seoTitle: "Instalar software DMX gratis en Windows, Mac y Linux"
 ---
 
 Este tutorial explica cómo instalar OrchidLights en un ordenador con Windows, macOS o Linux, y cómo abrir el show de demostración, llamado «Sala Orquídea». Sirve para tener el programa funcionando y ver un show completo antes de montar el tuyo: por ejemplo, para pulsar sus botones y ver en pantalla de qué color se pone cada foco, sin tener ningún foco conectado.
