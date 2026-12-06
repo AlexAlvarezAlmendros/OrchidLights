@@ -105,6 +105,11 @@ private:
      *  <AppDir>/usr/bin/exe -> <AppDir>/<relative>. */
     static QStringList anchoredToBinary(const QString &relative);
 
+    /** Where the Windows and macOS installs keep <leaf>: next to the
+     *  executable on Windows, in Contents/Resources on macOS. Empty
+     *  elsewhere. */
+    static QStringList nativeData(const QString &leaf);
+
     /** First candidate that exists and contains a file named marker. */
     static QString firstWithFile(const QStringList &candidates, const QString &marker);
 

@@ -1,6 +1,6 @@
 [package]
 name = "orchidlights-desktop"
-version = "0.2.0"
+version = "0.3.0"
 description = "OrchidLights desktop shell: the engine daemon in a native window"
 edition = "2021"
 license = "Apache-2.0"
@@ -24,13 +24,15 @@ tauri-plugin-global-shortcut = "2"
 # Blocking HTTP is all the shell needs: readiness polls and one shutdown POST.
 # A full async client would be the heaviest dependency in the binary.
 ureq = { version = "2", features = ["json"] }
+# Paths into eval strings travel as JSON: nothing an operator names a file
+# can break out of the string and into the page.
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
 # SIGTERM must run the same orderly shutdown as the window's close button: a
 # logout or a kill delivered to the shell must not orphan a daemon that keeps
 # driving the rig with its window gone.
 signal-hook = "0.3"
-# Paths into eval strings travel as JSON: nothing an operator names a file
-# can break out of the string and into the page.
-serde_json = "1"
 
 [profile.release]
 # The shell should stay a small binary next to a large daemon.

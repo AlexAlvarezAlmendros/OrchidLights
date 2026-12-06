@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Merged by the Tauri bundler into the app's own Info.plist on macOS.
+
+  The daemon runs as the app's child, so macOS asks on the app's behalf and
+  shows these sentences. Without the microphone one the system kills the
+  daemon the moment it listens for the beat; without the local network one
+  macOS 15 silently drops the Art-Net and sACN on their way to the rig, and
+  the phones never reach the desk.
+-->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>OrchidLights escucha la música para seguir el tempo y la energía de la sala.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>OrchidLights envía DMX por la red (Art-Net, sACN) y sirve la mesa a los móviles y tabletas de la sala.</string>
+</dict>
+</plist>

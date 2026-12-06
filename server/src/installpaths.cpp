@@ -66,6 +66,23 @@ QStringList InstallPaths::anchoredToBinary(const QString &relative)
            << QDir(bin + QStringLiteral("/../../") + relative).absolutePath();
 }
 
+QStringList InstallPaths::nativeData(const QString &leaf)
+{
+    /* Windows and macOS keep QLC+'s own layouts, where the data sits next to
+       the executable (flat on Windows, in Contents/Resources on macOS)
+       instead of under share/orchidlights. */
+#if defined(Q_OS_WIN)
+    return QStringList() << QDir(QCoreApplication::applicationDirPath()
+                                 + QChar('/') + leaf).absolutePath();
+#elif defined(Q_OS_MACOS)
+    return QStringList() << QDir(QCoreApplication::applicationDirPath()
+                                 + QStringLiteral("/../Resources/") + leaf).absolutePath();
+#else
+    Q_UNUSED(leaf)
+    return QStringList();
+#endif
+}
+
 QString InstallPaths::firstWithFile(const QStringList &candidates, const QString &marker)
 {
     for (const QString &candidate : candidates)
@@ -209,6 +226,7 @@ QString InstallPaths::webRoot()
         candidates << qEnvironmentVariable("ORCHID_WEB_DIR");
 
     candidates << anchoredToBinary(QStringLiteral("share/orchidlights/web"));
+    candidates << nativeData(QStringLiteral("web"));
 
     /* Uninstalled: the daemon sits in build/server/src/ and Vite writes to
        web/dist in the source tree. */
@@ -226,6 +244,7 @@ QString InstallPaths::apiContract()
         candidates << QFileInfo(qEnvironmentVariable("ORCHID_API_CONTRACT")).path();
 
     candidates << anchoredToBinary(QStringLiteral("share/orchidlights/api"));
+    candidates << nativeData(QStringLiteral("api"));
 
     /* Uninstalled: the daemon sits in build/server/src/ and the generated
        contract is still in the source tree next to the YAML it comes from. */

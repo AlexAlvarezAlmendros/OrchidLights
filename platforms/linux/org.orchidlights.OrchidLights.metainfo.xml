@@ -43,6 +43,14 @@
   </categories>
 
   <releases>
+    <release version="0.3.0" date="2026-12-04">
+      <description>
+        <p>Windows and macOS, as installers of the same desktop application;
+        an autopilot that changes looks, colours and positions on the lines of
+        the music; style guides that give the assistant a designer's taste;
+        and a user manual, feature by feature.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-11-10">
       <description>
         <p>The project as a text document for agents, with an MCP server and a
