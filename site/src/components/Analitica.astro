@@ -1,0 +1,34 @@
+---
+// The visit statistics, with the site's own Umami. Its tracker counts the
+// page views, where each visit comes from (UTM tags included) and how fast
+// the page loaded and answered (data-performance); lib/analitica.ts adds
+// what people do on each page. No cookies, nothing kept in the browser.
+//
+// data-domains leaves local builds and Vercel's previews out of the
+// numbers: only the published site counts. data-tag is the page's
+// language, to filter the whole dashboard by it.
+import type { Idioma } from '../lib/idioma'
+
+interface Props {
+  idioma: Idioma
+}
+
+const { idioma } = Astro.props
+const TRACKER = 'https://analiticas.alexalvarez.dev/script.js'
+const WEB = '38273e24-0764-4887-9c9d-d3b47149daf1'
+const dominio = Astro.site!.hostname
+---
+
+<script
+  is:inline
+  defer
+  src={TRACKER}
+  data-website-id={WEB}
+  data-domains={dominio}
+  data-tag={idioma}
+  data-performance="true"></script>
+<script>
+  import { arranca } from '../lib/analitica'
+
+  arranca()
+</script>

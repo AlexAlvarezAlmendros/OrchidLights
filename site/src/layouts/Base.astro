@@ -3,6 +3,7 @@ import '@fontsource-variable/inter/opsz.css'
 import '@fontsource/meie-script/400.css'
 import '@fontsource-variable/jetbrains-mono'
 import '../styles/global.css'
+import Analitica from '../components/Analitica.astro'
 import Cabecera from '../components/Cabecera.astro'
 import FlorDefs from '../components/FlorDefs.astro'
 import Pie from '../components/Pie.astro'
@@ -91,6 +92,7 @@ const grafo = jsonLd([organizacion(Astro.site!), ...datos])
       // JavaScript to give it to them.
       document.documentElement.classList.add('js')
     </script>
+    <Analitica idioma={idioma} />
   </head>
 <body>
     <FlorDefs />
