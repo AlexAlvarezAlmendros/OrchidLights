@@ -2,7 +2,7 @@
 title: Aviso legal
 description: Quién publica este sitio, para qué sirve y en qué condiciones se usan el sitio y el programa.
 order: 1
-updated: '2026-12-04'
+updated: '2026-12-07'
 ---
 
 ## Quién publica este sitio
@@ -37,8 +37,8 @@ en dólares, las fija y las cobra GitHub, y en la donación eliges tú el
 importe.
 
 El sitio no muestra publicidad, no tiene cuentas de usuario ni formularios, y
-no recoge datos de quien lo visita. Lo explica
-[Privacidad y cookies](/legal/privacidad/).
+de quien lo visita solo recoge estadísticas de uso anónimas, sin cookies. Lo
+explica [Privacidad y cookies](/legal/privacidad/).
 
 ## Propiedad intelectual
 

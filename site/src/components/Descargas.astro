@@ -149,6 +149,7 @@ const sumas = version.archivos.find((a) => a.clase === 'sumas')
                   class:list={['ol-btn', 'ol-btn--s', 'link', { 'ol-btn--primary': i === 0 }]}
                   href={a.url}
                   download
+                  data-descarga={a.clase}
                 >
                   <Icono nombre="descarga" />
                   <span class="data">
