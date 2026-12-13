@@ -144,6 +144,63 @@ de `src/layouts/Base.astro`:
   un JSON-LD que se pueda leer y unas traducciones que se nombren entre ellas
   (Google ignora un `hreflang` que la otra página no devuelve).
 
+## Las estadísticas
+
+Las estadísticas dicen qué páginas se leen, de dónde llega la gente y qué la
+lleva a descargar o a abrir el manual. Se hacen con un **Umami propio**
+(`analiticas.alexalvarez.dev`), sin cookies y sin guardar nada en el
+navegador.
+
+- `src/components/Analitica.astro` carga el script de Umami en todas las
+  páginas, desde `Base.astro`. Umami cuenta solo las visitas, la procedencia
+  (también las etiquetas `utm_*`), la velocidad de la página
+  (`data-performance`) y el idioma de la página (`data-tag`, para filtrar el
+  panel entero por idioma). `data-domains` deja fuera `pnpm dev`, `pnpm
+  preview` y las previews de Vercel: solo cuenta el dominio de `SITE_URL`.
+- `src/lib/analitica.ts` añade los eventos. Cada uno lleva `pagina` (dónde
+  pasó) y, si es un clic, `zona` (en qué parte de la página: `cabecera`,
+  `portada`, `pie`, `linux`, `indice`, `texto`…) y `texto` (lo que pone el
+  enlace o el botón). La zona sale del `data-zona`, el `id` o el
+  `aria-labelledby` más cercano, así que una sección nueva ya tiene nombre.
+
+| Evento | Cuándo | Datos propios |
+|---|---|---|
+| `descarga` | Un archivo de una release de GitHub | `archivo`, `formato`, `sistema`, `arquitectura`, `version`, `principal` |
+| `descarga-demo` | El show de demostración (`.qxw`) | `archivo` |
+| `ir-a-descargas` | Un enlace a la página de descargas | `destino`, `sistema` (el `#` que puso la portada) |
+| `ir-al-manual` | Un enlace al manual | `destino`, `capitulo` |
+| `ir-a-tutorial` | Un enlace a un tutorial o a la lista | `destino`, `tutorial` |
+| `ir-a-apoya` · `ir-a-herramienta` | Un enlace a Apoya o a la calculadora | `destino`, `via` · `herramienta` |
+| `navegacion` | Cualquier otro enlace interno | `destino` |
+| `ancla` | Un enlace a otra parte de la misma página | `seccion` |
+| `cambio-idioma` | El enlace al otro idioma | `de`, `a`, `destino` |
+| `apoyo-pago` | Stripe o GitHub Sponsors | `via` |
+| `ir-a-github` | El repositorio (issues, README…) | `seccion`, `destino` |
+| `enlace-externo` · `correo` | Cualquier otro sitio · un `mailto:` | `dominio`, `destino` |
+| `desplegable` | Abrir o cerrar un `<details>` | `accion`, `texto`, `zona` |
+| `demo-mesa` | La mesa de demostración de *Cómo funciona* | `accion` (`look`, `blackout`, `grand-master`), `valor` |
+| `calculadora` | Un campo o un interruptor de la calculadora DMX | `campo`, `valor` |
+| `boton` | Cualquier otro botón | `texto`, `zona` |
+| `scroll` | Al pasar del 25, 50, 75 y 100 % de la página | `profundidad` |
+| `seccion-vista` | Una sección o un `h2` del manual a la vista un segundo | `seccion` |
+| `tiempo-activo` | A los 10, 30, 60, 120, 300 y 600 s con la página delante y alguien usándola | `segundos` |
+| `copiar` | Copiar texto: de un bloque de código, la orden | `tipo`, `codigo` o `caracteres` |
+| `clic-sin-accion` · `clics-repetidos` | Un clic en una imagen, tarjeta o titular que no lleva a nada · tres seguidos en el mismo sitio | `elemento`, `texto`, `zona` |
+| `imprimir` | Imprimir la página | — |
+| `error-404` | La página que no existe | `ruta`, `referente` |
+| `error-js` · `recurso-fallido` | Un error de JavaScript · una imagen o un vídeo que no carga | `mensaje`, `fuente` · `elemento`, `recurso` |
+
+Además, la visita lleva tres datos de sesión (`umami.identify`): `tactil`,
+`tema-oscuro` y `menos-movimiento`.
+
+**Nunca se manda texto que escriba el visitante.** El sitio no tiene campos de
+texto, y si un día los tiene, se quedan fuera. Y lo que se mide está contado en
+la [página de privacidad](src/content/legal/privacidad.md): un evento nuevo
+cambia los dos sitios.
+
+Los embudos (portada → descargas → `descarga`), los objetivos y los recorridos
+no se programan aquí: se montan en el panel de Umami con estos eventos.
+
 ## El diseño
 
 La web sigue el sistema de diseño de OrchidLights: una flor iluminada en una
