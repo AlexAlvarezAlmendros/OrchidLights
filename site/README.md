@@ -313,8 +313,16 @@ repositorio solo lleva dos redirecciones: `orchidlights.vercel.app` va a
 `www.orchidlights.org` (308), para que Google no vea la misma web en dos
 dominios, y una dirección sin la barra final va a la que la lleva
 (`/luces-dj` → `/luces-dj/`), que es la que dice el canonical. Los archivos con
-extensión (`/robots.txt`, `/sitemap.xml`) no se tocan. El proyecto parte de la
-raíz del repositorio:
+extensión (`/robots.txt`, `/sitemap.xml`) no se tocan. La regla del dominio
+usa `/:path(.*)` y no `/:path*`: con la barra final activada, `/:path*` no
+casa con las direcciones que acaban en `/`, y `orchidlights.vercel.app/en/`
+seguía sirviendo la página en vez de redirigir. Para comprobarlo:
+
+```bash
+curl -sI https://orchidlights.vercel.app/en/ | grep -i -E "^(HTTP|location)"
+```
+
+El proyecto parte de la raíz del repositorio:
 
 | Ajuste | Valor |
 |---|---|
